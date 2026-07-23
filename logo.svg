@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Coral Village Residence">
+  <rect width="100" height="100" rx="20" fill="#E8604C"/>
+
+  <!-- anel do emblema -->
+  <circle cx="50" cy="53" r="37" fill="none" stroke="#ffffff" stroke-width="3.4"/>
+
+  <!-- raios de sol (leque no topo) -->
+  <g stroke="#ffffff" stroke-width="3" stroke-linecap="round">
+    <line x1="47" y1="27" x2="46" y2="17"/>
+    <line x1="54" y1="27" x2="55" y2="17"/>
+    <line x1="61" y1="29" x2="63" y2="19"/>
+    <line x1="67" y1="32" x2="71" y2="24"/>
+    <line x1="72" y1="37" x2="78" y2="31"/>
+    <line x1="75" y1="43" x2="82" y2="39"/>
+  </g>
+
+  <!-- corpo do passaro (preenchido) -->
+  <path fill="#ffffff" d="M20 42
+    C18 40, 19 38, 22 38
+    C25 34, 30 31, 36 31
+    C47 31, 56 35, 64 41
+    C71 46, 77 51, 80 57
+    C76 58, 71 58, 66 57
+    C70 61, 72 65, 71 69
+    C66 66, 60 64, 54 63
+    C57 67, 58 72, 56 76
+    C50 71, 43 68, 36 67
+    C30 66, 25 62, 22 56
+    C20 52, 19 47, 20 44
+    C18 44, 17 43, 20 42 Z"/>
+
+  <!-- olho -->
+  <circle cx="30" cy="40" r="2.1" fill="#E8604C"/>
+
+  <!-- separacoes das penas (cor do fundo, "cortam" o branco) -->
+  <g fill="none" stroke="#E8604C" stroke-width="2.6" stroke-linecap="round">
+    <path d="M34 42 C45 40, 58 44, 74 54"/>
+    <path d="M31 49 C43 47, 57 51, 69 60"/>
+    <path d="M31 57 C41 55, 51 58, 60 63"/>
+  </g>
+</svg>

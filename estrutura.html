@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estrutura & Lazer — Coral Village Residence</title>
+<meta name="description" content="Amenidades do Coral Village Residence: piscinas, academia 24h, salão de festas, churrasqueira, car wash e mais.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-inner">
+    <a class="marca" href="index.html">
+      <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
+      <span class="marca-txt"><strong>Coral Village</strong><span>Residence</span></span>
+    </a>
+    <button class="menu-btn" onclick="document.getElementById('nav').classList.toggle('aberto')">☰</button>
+    <nav class="nav" id="nav">
+      <a href="index.html">Início</a>
+      <a href="o-condominio.html">O Condomínio</a>
+      <a href="estrutura.html" class="ativo">Estrutura & Lazer</a>
+      <a href="normas.html">Normas</a>
+      <a href="reservas.html">Reservas</a>
+      <a href="guia.html">Guia do Morador</a>
+      <a href="documentos.html">Documentos</a>
+      <a href="portais.html">Portais</a>
+      <a href="administracao.html">Administração</a>
+      <a href="contato.html">Contato</a>
+    </nav>
+  </div>
+</header>
+
+<section class="pagina-topo com-foto">
+  <div class="topo-bg">
+    <picture><source srcset="imagens/lazer-aereo.webp" type="image/webp"><img src="imagens/lazer-aereo.jpg" alt="" aria-hidden="true"></picture>
+  </div>
+  <div class="container">
+    <div class="migalha"><a href="index.html">Início</a> · Estrutura & Lazer</div>
+    <h1>Estrutura & Lazer</h1>
+    <p>Amenidades pensadas para o bem-estar de todos os moradores.</p>
+  </div>
+</section>
+
+<!-- Amenidades em destaque com fotos reais -->
+<section class="secao">
+  <div class="container">
+    <h2 class="centro">Áreas de lazer</h2>
+    <p class="sub centro">Espaços reais do Coral Village para o bem-estar de toda a família.</p>
+    <div class="grade g3">
+      <article class="card-foto">
+        <div class="foto"><span class="selo-canto">8h–23h</span>
+          <picture><source srcset="imagens/lazer-aereo.webp" type="image/webp"><img src="imagens/lazer-aereo.jpg" alt="Piscinas e quadras vistas do alto" loading="lazy"></picture>
+        </div>
+        <div class="corpo"><h3>Piscinas & quadras</h3><p>Área aquática para toda a família, com beach tennis e campinho ao lado.</p><span class="tag-agua">Piscina fecha 2ª p/ limpeza</span></div>
+      </article>
+      <article class="card-foto">
+        <div class="foto"><span class="selo-canto">24h</span>
+          <picture><source srcset="imagens/academia.webp" type="image/webp"><img src="imagens/academia.jpg" alt="Academia do Coral Village" loading="lazy"></picture>
+        </div>
+        <div class="corpo"><h3>Academia</h3><p>Espaço fitness equipado, aberto 24 horas.</p><span class="tag">Menores de 12 anos não permitidos</span></div>
+      </article>
+      <article class="card-foto">
+        <div class="foto"><span class="selo-canto">Reservável</span>
+          <picture><source srcset="imagens/confraria.webp" type="image/webp"><img src="imagens/confraria.jpg" alt="Espaço gourmet / confraria" loading="lazy"></picture>
+        </div>
+        <div class="corpo"><h3>Espaço gourmet & churrasqueira</h3><p>Ambiente de confraternização para eventos, com churrasqueira.</p><span class="tag">9h às 22h</span></div>
+      </article>
+      <article class="card-foto">
+        <div class="foto">
+          <picture><source srcset="imagens/espaco-mulher.webp" type="image/webp"><img src="imagens/espaco-mulher.jpg" alt="Espaço Mulher" loading="lazy"></picture>
+        </div>
+        <div class="corpo"><h3>Espaço Mulher</h3><p>Ambiente de beleza e bem-estar dedicado às moradoras.</p></div>
+      </article>
+      <article class="card-foto">
+        <div class="foto"><span class="selo-canto">5h30–22h</span>
+          <picture><source srcset="imagens/campinho.webp" type="image/webp"><img src="imagens/campinho.jpg" alt="Campinho society do Coral Village" loading="lazy"></picture>
+        </div>
+        <div class="corpo"><h3>Campinho</h3><p>Área esportiva (uso com chuteira). Segunda fechado p/ manutenção.</p></div>
+      </article>
+      <article class="card-foto">
+        <div class="foto"><span class="selo-canto">5h30–22h</span>
+          <picture><source srcset="imagens/lazer-aereo.webp" type="image/webp"><img src="imagens/lazer-aereo.jpg" alt="Quadra de beach tennis" loading="lazy"></picture>
+        </div>
+        <div class="corpo"><h3>Quadra de Beach Tennis</h3><p>Uso diário, sem interdição semanal fixa.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Demais comodidades -->
+<section class="secao secao-alt">
+  <div class="container">
+    <h2 class="centro">Mais comodidades</h2>
+    <p class="sub centro">Serviços e estrutura que completam o dia a dia no condomínio.</p>
+    <div class="grade g3">
+      <div class="card"><span class="ic">🎉</span><h3>Salão de festas</h3><p>Ambiente para até 80 pessoas.</p><span class="tag">Reservável</span></div>
+      <div class="card"><span class="ic">🚗</span><h3>Car Wash</h3><p>Espaço para lavagem de veículos.</p><span class="tag">Agendamento no app</span></div>
+      <div class="card"><span class="ic">🛒</span><h3>Minimercado autônomo</h3><p>Loja de conveniência interna.</p><span class="tag">Aberto 24h</span></div>
+      <div class="card"><span class="ic">🎥</span><h3>Segurança / CFTV</h3><p>Circuito fechado de câmeras e monitoramento.</p></div>
+      <div class="card"><span class="ic">🛗</span><h3>Elevadores</h3><p>Em todos os três blocos.</p></div>
+      <div class="card"><span class="ic">🌳</span><h3>Áreas verdes</h3><p>Paisagismo com manutenção contínua.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="secao">
+  <div class="container">
+    <h2 class="centro">Horários de funcionamento</h2>
+    <p class="sub centro">Resumo dos horários das principais áreas.</p>
+    <div class="tabela-wrap">
+      <table class="dados">
+        <thead><tr><th>Área</th><th>Funcionamento</th><th>Observação</th></tr></thead>
+        <tbody>
+          <tr><td>Piscinas</td><td>Ter a dom, 8h às 23h</td><td>Segunda-feira fechada para tratamento e limpeza</td></tr>
+          <tr><td>Campinho</td><td>5h30 às 22h</td><td>Segunda interditado (manutenção) · uso com chuteira</td></tr>
+          <tr><td>Beach Tennis</td><td>5h30 às 22h</td><td>Uso diário, sem interdição fixa</td></tr>
+          <tr><td>Churrasqueira</td><td>9h às 22h</td><td>Capacidade para 11 pessoas · reservável</td></tr>
+          <tr><td>Salão de festas</td><td>Sob reserva</td><td>Capacidade para 80 pessoas</td></tr>
+          <tr><td>Academia</td><td>24 horas</td><td>Menores de 12 anos não permitidos</td></tr>
+          <tr><td>Car Wash</td><td>Sob reserva (app)</td><td>Uso de até 2h</td></tr>
+          <tr><td>Minimercado</td><td>24 horas</td><td>Autônomo</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="nota" style="margin-top:24px">As regras detalhadas de uso de cada área (idade mínima, acompanhantes, itens proibidos) estão na página <a href="normas.html">Normas de convivência</a>. Para reservar salão, churrasqueira ou car wash, veja <a href="reservas.html">Reservas de áreas</a>.</p>
+  </div>
+</section>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape-grid">
+      <div>
+        <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
+        <h4>Coral Village Residence</h4>
+        <p style="font-size:14px">Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058</p>
+      </div>
+      <div>
+        <h4>Navegação</h4>
+        <a href="o-condominio.html">O Condomínio</a>
+        <a href="estrutura.html">Estrutura & Lazer</a>
+        <a href="normas.html">Normas</a>
+        <a href="reservas.html">Reservas</a>
+      <a href="guia.html">Guia do Morador</a>
+      <a href="documentos.html">Documentos</a>
+      <a href="portais.html">Portais</a>
+      </div>
+      <div>
+        <h4>Atendimento</h4>
+        <a href="tel:+5579991058273">📞 (79) 99105-8273</a>
+        <a href="administracao.html">Administração</a>
+        <a href="contato.html">Contato</a>
+      </div>
+    </div>
+    <div class="rodape-base">© 2026 Coral Village Residence · Portal informativo do condomínio</div>
+  </div>
+</footer>
+
+</body>
+</html>

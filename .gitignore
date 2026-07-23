@@ -1,0 +1,38 @@
+# =====================================================
+# Coral Village Residence — versiona apenas o site
+# Ignora tudo na raiz e libera só o necessário (whitelist)
+# =====================================================
+/*
+
+# Páginas e estilo
+!/*.html
+!/estilo.css
+
+# Logo e ícones
+!/logo.svg
+!/logo.png
+!/logo.webp
+!/favicon.ico
+!/favicon.svg
+!/apple-touch-icon.png
+
+# Imagens otimizadas do site
+!/imagens/
+
+# Documentos para download
+!/documentos/
+
+# Arquivos do repositório
+!/README.md
+!/.gitignore
+!/.nojekyll
+
+# Temporários / originais dentro de documentos
+documentos/plantas/zi*
+documentos/plantas/*.rar
+documentos/**/*.tmp
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
