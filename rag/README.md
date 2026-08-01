@@ -38,15 +38,23 @@ rag/ingerir.py  →  lê .md/.txt  →  divide em trechos  →  embeddings (Open
 2. **Nunca** cole a chave em chat, commit ou arquivo versionado.
 
 ### 3. Preparar o acervo (o que entra no RAG)
-- Só **texto** entra: convenção, regimento, manual do proprietário, anexos, atas,
-  contratos, comunicados. Plantas/CAD/imagens **não** entram.
-- Coloque os arquivos como `.md` ou `.txt` numa pasta (ex.: `rag/corpus/`, já ignorada pelo git).
-- PDFs precisam ter **texto selecionável** (escaneados → OCR antes). Converta os PDFs
-  para texto/markdown antes de ingerir.
-- Ponto de partida pronto: `coral_village_knowledge_base_v2.md` (base curada já existente).
-- **Fonte citável:** o rótulo vem da 1ª linha `FONTE: ...` do arquivo; sem ela, é
-  derivado do nome. Nomeie de forma que a citação faça sentido ao morador
-  (ex.: `regimento-interno.md` → "Regimento Interno").
+Use o script [`preparar_corpus.py`](preparar_corpus.py), que varre o acervo inteiro
+(todas as subpastas), converte os documentos textuais para `.md`, pula plantas/CAD/
+imagens, de-duplica (DOCX no lugar do PDF equivalente) e sinaliza PDFs escaneados
+(sem texto) num `_relatorio.txt` para OCR posterior.
+
+```bash
+pip install "markitdown[all]"
+python rag/preparar_corpus.py --raiz "C:\Users\JOAOSA\Claude\Projects\Coral-Village"
+```
+Saída padrão: `rag/corpus/` (já ignorada pelo git). Depois **revise** os `.md` gerados,
+principalmente a 1ª linha `FONTE:` (rótulo citável ao morador). PDFs listados no
+`_relatorio.txt` como "sem texto" precisam de OCR antes de entrar.
+
+- Só **texto** entra: convenção, regimento, manual, anexos, atas, contratos, comunicados.
+- **Fonte citável:** a 1ª linha `FONTE: ...` de cada `.md` é o que o assistente cita.
+- Ponto de partida pronto: `coral_village_knowledge_base_v2.md` (base curada existente) —
+  copie para a pasta do corpus se quiser incluí-la.
 
 ### 4. Ingestão local
 ```bash

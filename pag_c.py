@@ -17,7 +17,7 @@ GESTAO = [
 
 CONSELHO_FISCAL = [
     ("marilda", "Marilda da Silva Marques", "MM"),
-    ("__sem__", "Jéssica Santos", "JS"),
+    ("jessica", "Jéssica Santos", "JS"),
     ("eriberto", "Eriberto Tavares Neto", "ET"),
 ]
 
