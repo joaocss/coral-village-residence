@@ -4,38 +4,67 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Normas de Convivência — Coral Village Residence</title>
-<meta name="description" content="Regras de convivência do Coral Village Residence: silêncio, obras, animais, garagens, coleta de lixo e uso das áreas de lazer.">
+<meta name="description" content="Horários de silêncio, obras e reformas, animais, garagem, piscina, coleta de lixo e penalidades no Coral Village Residence.">
+<meta property="og:title" content="Normas de Convivência — Coral Village Residence">
+<meta property="og:description" content="Horários de silêncio, obras e reformas, animais, garagem, piscina, coleta de lixo e penalidades no Coral Village Residence.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="imagens/aerea.jpg">
+<meta name="theme-color" content="#E8604C">
+<link rel="canonical" href="https://joaocss.github.io/coral-village-residence/normas.html">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 
+<a href="#conteudo" class="oculto">Ir para o conteúdo</a>
+
 <header class="topo">
   <div class="topo-inner">
     <a class="marca" href="index.html">
-      <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
+      <img class="marca-logo" src="logo.svg" alt="">
       <span class="marca-txt"><strong>Coral Village</strong><span>Residence</span></span>
     </a>
-    <button class="menu-btn" onclick="document.getElementById('nav').classList.toggle('aberto')">☰</button>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" aria-label="Navegação principal">
       <a href="index.html">Início</a>
-      <a href="o-condominio.html">O Condomínio</a>
-      <a href="estrutura.html">Estrutura & Lazer</a>
-      <a href="normas.html" class="ativo">Normas</a>
-      <a href="reservas.html">Reservas</a>
-      <a href="guia.html">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
-      <a href="administracao.html">Administração</a>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">O Condomínio</button>
+        <div class="submenu">
+          <a href="o-condominio.html">Identidade & blocos<small>História, tipologias e plantas</small></a>
+          <a href="estrutura.html">Estrutura & lazer<small>Piscinas, academia, salão e mais</small></a>
+          <a href="documentos.html">Documentos & plantas<small>Manual, garantias e as-built</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo ativo" data-grupo>
+        <button type="button" aria-expanded="false">Convivência</button>
+        <div class="submenu">
+          <a href="normas.html">Normas de convivência<small>Silêncio, obras, pets e garagem</small></a>
+          <a href="reservas.html">Reservas de áreas<small>Prazos, taxas e como reservar</small></a>
+          <a href="guia.html">Guia do morador<small>Cartilha, telefones e dúvidas</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Gestão</button>
+        <div class="submenu">
+          <a href="governanca.html">Governança<small>Síndico, subsíndico e conselhos</small></a>
+          <a href="transparencia.html">Transparência<small>Orçamento, despesas e contratos</small></a>
+          <a href="portais.html">Portais & links úteis<small>Boletos, chamados e serviços</small></a>
+        </div>
+      </div>
       <a href="contato.html">Contato</a>
     </nav>
+    <div class="topo-acoes">
+      <a href="coral-assist.html" class="btn btn-coral btn-sm">Coral Assist</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+    </div>
   </div>
 </header>
 
+<main id="conteudo">
 <section class="pagina-topo">
   <div class="container">
     <div class="migalha"><a href="index.html">Início</a> · Normas</div>
@@ -46,118 +75,192 @@
 
 <section class="secao">
   <div class="container">
-    <div class="grade g2">
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🔇 Horário de silêncio</h3>
-        <ul class="regra-lista">
-          <li><strong>Dias úteis:</strong> 22h às 7h</li>
-          <li><strong>Sábados, domingos e feriados:</strong> 22h às 9h</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🔨 Obras e reformas</h3>
-        <ul class="regra-lista">
-          <li><strong>Segunda a sexta:</strong> 8h–12h e 14h–18h</li>
-          <li><strong>Sábados:</strong> 8h–13h</li>
-          <li><strong>Domingos e feriados:</strong> proibido</li>
-          <li>Alterações estruturais exigem apresentação de <strong>ART/RRT</strong>.</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🐾 Animais</h3>
-        <ul class="regra-lista">
-          <li>Permitidos nas unidades.</li>
-          <li>Áreas comuns: obrigatório <strong>coleira e guia curta</strong>.</li>
-          <li>Proibidos nas áreas de lazer (piscina, salão, churrasqueira, campinho, academia).</li>
-          <li>Raças perigosas: uso obrigatório de <strong>focinheira</strong>.</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🚗 Garagens</h3>
-        <ul class="regra-lista">
-          <li>Uso exclusivo da vaga da unidade.</li>
-          <li>Proibido aluguel ou cessão de vaga a não residentes.</li>
-          <li>Vagas de visitantes por ordem de chegada, sem reserva.</li>
-          <li>Proibido lavar veículos ou fazer reparos — usar o <strong>Car Wash</strong>.</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🗑️ Coleta de lixo</h3>
-        <ul class="regra-lista">
-          <li><strong>Segunda a sexta:</strong> das 14h às 15h.</li>
-          <li>Utilizar a placa de identificação na porta da unidade.</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🏊 Piscina</h3>
-        <ul class="regra-lista">
-          <li>Funcionamento: terça a domingo, 8h às 23h. Segunda fechada para tratamento.</li>
-          <li>Proibido som na área da piscina.</li>
-          <li>Proibido circular pelo condomínio de biquíni, sunga ou sem camisa — vá vestido da unidade à piscina e volte.</li>
-          <li><strong>Proibido vidro</strong> (copos, garrafas, taças) na área da piscina — sujeito a multa.</li>
-          <li>Proibido levar alimentos, bebidas, mobiliário ou churrasqueira móvel.</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🔊 Sossego e ruído</h3>
-        <ul class="regra-lista">
-          <li>Som alto que incomode o vizinho: comunicar a portaria, que interfona a unidade.</li>
-          <li>Persistindo, é infração legal — passível de acionamento da Polícia Militar (190).</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🏋️ Outras áreas</h3>
-        <ul class="regra-lista">
-          <li><strong>Academia:</strong> proibido menores de 12 anos; de 12 a 16 anos, acompanhados.</li>
-          <li><strong>Campinho:</strong> 5h30 às 22h, uso com chuteira; segunda interditado.</li>
-          <li><strong>Beach Tennis:</strong> 5h30 às 22h, todos os dias.</li>
-        </ul>
-      </div>
-
+    <div class="busca">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/></svg>
+      <input type="search" id="buscaNormas" placeholder="Buscar em todas as normas (ex.: furadeira, cachorro, vidro)" aria-label="Buscar normas">
     </div>
+    <div class="grade g2" id="listaNormas">
+      <div class="card card-borda" data-busca="horário de silêncio <strong>dias úteis:</strong> das 22h às 7h. <strong>sábados, domingos e feriados:</strong> das 22h às 9h. som alto que incomode o vizinho deve ser comunicado à portaria, que interfona a unidade. persistindo, trata-se de infração legal, passível de acionamento da polícia militar (190).">
+        <span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg></span>
+        <h3>Horário de silêncio</h3>
+        <ul class="regra-lista mt-8">
+            <li><strong>Dias úteis:</strong> das 22h às 7h.</li>
+            <li><strong>Sábados, domingos e feriados:</strong> das 22h às 9h.</li>
+            <li>Som alto que incomode o vizinho deve ser comunicado à portaria, que interfona a unidade.</li>
+            <li>Persistindo, trata-se de infração legal, passível de acionamento da Polícia Militar (190).</li>
+        </ul>
+      </div>
+      <div class="card card-borda" data-busca="obras e reformas <strong>segunda a sexta:</strong> das 8h às 12h e das 14h às 18h. <strong>sábados:</strong> das 8h às 13h. <strong>domingos e feriados:</strong> proibido. alterações estruturais exigem a apresentação de <strong>art ou rrt</strong>. comunique a obra previamente pelo e-mail condominiocoralvillage@gmail.com.">
+        <span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="m14.5 5.5 4 4-8.2 8.2a2.8 2.8 0 0 1-4-4L14.5 5.5Z"/><path d="m13 4 6.5 6.5 2-2L15 2l-2 2Z"/></svg></span>
+        <h3>Obras e reformas</h3>
+        <ul class="regra-lista mt-8">
+            <li><strong>Segunda a sexta:</strong> das 8h às 12h e das 14h às 18h.</li>
+            <li><strong>Sábados:</strong> das 8h às 13h.</li>
+            <li><strong>Domingos e feriados:</strong> proibido.</li>
+            <li>Alterações estruturais exigem a apresentação de <strong>ART ou RRT</strong>.</li>
+            <li>Comunique a obra previamente pelo e-mail condominiocoralvillage@gmail.com.</li>
+        </ul>
+      </div>
+      <div class="card card-borda" data-busca="animais de estimação permitidos nas unidades. nas áreas comuns: obrigatório <strong>coleira e guia curta</strong>. proibidos nas áreas de lazer (piscina, salão, churrasqueira, campinho e academia). raças consideradas perigosas: uso obrigatório de <strong>focinheira</strong>. o tutor deve recolher as fezes do animal.">
+        <span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><ellipse cx="7" cy="8" rx="1.9" ry="2.5"/><ellipse cx="12" cy="6.2" rx="1.9" ry="2.6"/><ellipse cx="17" cy="8" rx="1.9" ry="2.5"/><path d="M12 21c-3 0-5.2-1.6-5.2-3.8 0-2.3 2.3-3.4 3.6-5 .6-.8 1-1.4 1.6-1.4s1 .6 1.6 1.4c1.3 1.6 3.6 2.7 3.6 5C17.2 19.4 15 21 12 21Z"/></svg></span>
+        <h3>Animais de estimação</h3>
+        <ul class="regra-lista mt-8">
+            <li>Permitidos nas unidades.</li>
+            <li>Nas áreas comuns: obrigatório <strong>coleira e guia curta</strong>.</li>
+            <li>Proibidos nas áreas de lazer (piscina, salão, churrasqueira, campinho e academia).</li>
+            <li>Raças consideradas perigosas: uso obrigatório de <strong>focinheira</strong>.</li>
+            <li>O tutor deve recolher as fezes do animal.</li>
+        </ul>
+      </div>
+      <div class="card card-borda" data-busca="garagem e estacionamento uso exclusivo da vaga vinculada à unidade. <strong>proibido</strong> alugar ou ceder a vaga a não residentes. vagas de visitantes por ordem de chegada, sem reserva. proibido lavar veículos ou fazer reparos na garagem — utilize o car wash.">
+        <span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M4.5 16.5h15M6 16.5v2h2.5v-2M15.5 16.5v2H18v-2"/><path d="M4.2 16.5 5.6 10a2 2 0 0 1 1.9-1.5h9a2 2 0 0 1 1.9 1.5l1.4 6.5"/><path d="M6 13h12"/><circle cx="7.5" cy="13.8" r=".6"/><circle cx="16.5" cy="13.8" r=".6"/></svg></span>
+        <h3>Garagem e estacionamento</h3>
+        <ul class="regra-lista mt-8">
+            <li>Uso exclusivo da vaga vinculada à unidade.</li>
+            <li><strong>Proibido</strong> alugar ou ceder a vaga a não residentes.</li>
+            <li>Vagas de visitantes por ordem de chegada, sem reserva.</li>
+            <li>Proibido lavar veículos ou fazer reparos na garagem — utilize o car wash.</li>
+        </ul>
+      </div>
+      <div class="card card-borda" data-busca="piscina funcionamento de terça a domingo, das 8h às 23h. segunda fechada para tratamento. menores de 12 anos somente acompanhados. <strong>proibido vidro</strong> de qualquer tipo na área da piscina — sujeito a multa. proibido som, alimentos, bebidas, mobiliário e churrasqueira móvel. não circule pelo condomínio de biquíni, sunga ou sem camisa.">
+        <span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M2 16c1.6 0 1.6 1.3 3.2 1.3S6.8 16 8.4 16s1.6 1.3 3.2 1.3S13.2 16 14.8 16s1.6 1.3 3.2 1.3S19.6 16 22 16"/><path d="M2 20.5c1.6 0 1.6 1.3 3.2 1.3s1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 2.4-1.3 4-1.3"/><path d="M7 15V4.5A2 2 0 0 1 11 4.5V13"/><path d="M17 15V4.5A2 2 0 0 0 13 4.5V13"/><path d="M7 8.5h10"/></svg></span>
+        <h3>Piscina</h3>
+        <ul class="regra-lista mt-8">
+            <li>Funcionamento de terça a domingo, das 8h às 23h. Segunda fechada para tratamento.</li>
+            <li>Menores de 12 anos somente acompanhados.</li>
+            <li><strong>Proibido vidro</strong> de qualquer tipo na área da piscina — sujeito a multa.</li>
+            <li>Proibido som, alimentos, bebidas, mobiliário e churrasqueira móvel.</li>
+            <li>Não circule pelo condomínio de biquíni, sunga ou sem camisa.</li>
+        </ul>
+      </div>
+      <div class="card card-borda" data-busca="coleta de lixo <strong>segunda a sexta,</strong> das 14h às 15h. utilize a placa de identificação na porta da unidade. proibido deixar sacos no corredor fora do horário de coleta.">
+        <span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5 7.5 21h9l1-14.5"/><path d="M10.5 10.5v6M13.5 10.5v6"/></svg></span>
+        <h3>Coleta de lixo</h3>
+        <ul class="regra-lista mt-8">
+            <li><strong>Segunda a sexta,</strong> das 14h às 15h.</li>
+            <li>Utilize a placa de identificação na porta da unidade.</li>
+            <li>Proibido deixar sacos no corredor fora do horário de coleta.</li>
+        </ul>
+      </div>
+      <div class="card card-borda" data-busca="demais áreas comuns <strong>academia:</strong> proibido menores de 12 anos; de 12 a 16 anos, acompanhados. <strong>campinho:</strong> das 5h30 às 22h, uso com chuteira; segunda interditado. <strong>beach tennis:</strong> das 5h30 às 22h, todos os dias. <strong>salão de festas:</strong> silêncio a partir das 22h.">
+        <span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M6.5 6.5v11M3 9v6M17.5 6.5v11M21 9v6M6.5 12h11"/></svg></span>
+        <h3>Demais áreas comuns</h3>
+        <ul class="regra-lista mt-8">
+            <li><strong>Academia:</strong> proibido menores de 12 anos; de 12 a 16 anos, acompanhados.</li>
+            <li><strong>Campinho:</strong> das 5h30 às 22h, uso com chuteira; segunda interditado.</li>
+            <li><strong>Beach tennis:</strong> das 5h30 às 22h, todos os dias.</li>
+            <li><strong>Salão de festas:</strong> silêncio a partir das 22h.</li>
+        </ul>
+      </div>
+      <div class="card card-borda" data-busca="unidade e fachada rede de proteção: obrigatoriamente na cor <strong>preta</strong>. película (fumê) liberada em portas e janelas. cortina de vidro: somente vidros <strong>transparentes</strong>. voltagem do chuveiro: <strong>220v</strong>. <strong>proibido</strong> atirar comida, bitucas ou objetos pelas janelas e sacadas.">
+        <span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>
+        <h3>Unidade e fachada</h3>
+        <ul class="regra-lista mt-8">
+            <li>Rede de proteção: obrigatoriamente na cor <strong>preta</strong>.</li>
+            <li>Película (fumê) liberada em portas e janelas.</li>
+            <li>Cortina de vidro: somente vidros <strong>transparentes</strong>.</li>
+            <li>Voltagem do chuveiro: <strong>220v</strong>.</li>
+            <li><strong>Proibido</strong> atirar comida, bitucas ou objetos pelas janelas e sacadas.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="sem-resultado" id="semResultado">Nenhuma norma encontrada. Tente outra palavra ou pergunte ao <a href="coral-assist.html">Coral Assist</a>.</p>
+  </div>
+</section>
 
-    <div class="nota" style="margin-top:28px">
-      <strong>Prestadores de serviço:</strong> respeitem os horários de obras e de coleta acima, a apresentação de ART/RRT quando exigida, e as orientações da portaria no acesso ao condomínio. Dúvidas sobre acesso podem ser encaminhadas pela página de <a href="contato.html">Contato</a>.
+<section class="secao secao-alt">
+  <div class="container">
+    <span class="olho">Penalidades</span>
+    <h2>O que acontece quando uma regra é descumprida</h2>
+    <p class="sub">O procedimento está previsto no Regimento Interno e segue a gradação abaixo.</p>
+    <div class="grade g3">
+      <div class="card"><span class="icone-caixa mar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M6 2.5h8L19 8v13.5H6V2.5Z"/><path d="M14 2.5V8h5"/><path d="M9 13h7M9 16.5h7"/></svg></span><h3>1. Advertência</h3><p>Comunicação por escrito ao responsável pela unidade, registrando a ocorrência.</p></div>
+      <div class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 3.5v17M7 20.5h10"/><path d="M12 6.5 5 9M12 6.5 19 9"/><path d="M2 15a3 3 0 0 0 6 0L5 9 2 15ZM16 15a3 3 0 0 0 6 0l-3-6-3 6Z"/></svg></span><h3>2. Multa</h3><p>Em caso de reincidência, multa de <strong>50% a 400%</strong> da cota condominial, conforme a gravidade.</p></div>
+      <div class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6"/><path d="M16.5 5.2a3.3 3.3 0 0 1 0 6.3M17.5 14.8c2.4.6 4 2.5 4 5.2"/></svg></span><h3>3. Recurso</h3><p>O morador pode recorrer. O <strong>Conselho Consultivo</strong> tem 10 dias úteis para julgar.</p></div>
+    </div>
+    <div class="nota alerta mt-32">
+      <strong>Inadimplência.</strong> O atraso no pagamento da taxa condominial gera multa de 2%, juros de 1% ao mês e correção monetária pelo IPCA. Após 30 dias, incidem ainda 20% de honorários de cobrança.
     </div>
   </div>
 </section>
 
+<section class="secao">
+  <div class="container">
+    <div class="nota">
+      <strong>Prestadores de serviço:</strong> respeitem os horários de obras e de coleta, apresentem ART/RRT quando exigido e sigam as orientações da portaria no acesso ao condomínio. Dúvidas podem ser encaminhadas pela página de <a href="contato.html">Contato</a>.
+    </div>
+    <div class="nota coral mt-16">
+      <strong>Esta página é um resumo.</strong> O texto integral das regras está na Convenção de Condomínio (aprovada em 15/09/2025) e no Regimento Interno (aprovado em 25/11/2025), disponíveis no aplicativo GRUVI. Em caso de divergência, prevalece o documento oficial.
+    </div>
+  </div>
+</section>
+
+</main>
+
 <footer class="rodape">
   <div class="container">
     <div class="rodape-grid">
-      <div>
-        <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
-        <h4>Coral Village Residence</h4>
-        <p style="font-size:14px">Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058</p>
+      <div class="rodape-marca">
+        <img class="marca-logo" src="logo.svg" alt="">
+        <strong>Coral Village Residence</strong>
+        <p>Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058<br>CNPJ 63.656.388/0001-01</p>
+        <div class="rodape-social">
+          <a href="https://wa.me/5579991058273" target="_blank" rel="noopener" aria-label="WhatsApp da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></a>
+          <a href="mailto:condominiocoralvillage@gmail.com" aria-label="E-mail do condomínio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6.5 9 6.5 9-6.5"/></svg></a>
+          <a href="tel:+5579991058273" aria-label="Telefone da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21 16.9v2.6a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.6 1.9 1.9 0 0 1 4 2.5h2.6a1.9 1.9 0 0 1 1.9 1.6c.12.9.34 1.8.65 2.6a1.9 1.9 0 0 1-.43 2L7.7 9.9a15 15 0 0 0 5.7 5.7l1.2-1.05a1.9 1.9 0 0 1 2-.43c.85.31 1.73.53 2.63.65a1.9 1.9 0 0 1 1.6 1.95Z"/></svg></a>
+        </div>
       </div>
       <div>
-        <h4>Navegação</h4>
-        <a href="o-condominio.html">O Condomínio</a>
-        <a href="estrutura.html">Estrutura & Lazer</a>
+        <h4>O Condomínio</h4>
+        <a href="o-condominio.html">Identidade &amp; blocos</a>
+        <a href="estrutura.html">Estrutura &amp; lazer</a>
+        <a href="documentos.html">Documentos</a>
+        <a href="coral-assist.html">Coral Assist (IA)</a>
+      </div>
+      <div>
+        <h4>Convivência</h4>
         <a href="normas.html">Normas</a>
         <a href="reservas.html">Reservas</a>
-      <a href="guia.html">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
+        <a href="guia.html">Guia do morador</a>
+        <a href="portais.html">Portais &amp; links</a>
       </div>
       <div>
-        <h4>Atendimento</h4>
-        <a href="tel:+5579991058273">📞 (79) 99105-8273</a>
-        <a href="administracao.html">Administração</a>
+        <h4>Gestão</h4>
+        <a href="governanca.html">Governança</a>
+        <a href="transparencia.html">Transparência</a>
         <a href="contato.html">Contato</a>
+        <a href="area-morador.html">Área do morador</a>
       </div>
     </div>
-    <div class="rodape-base">© 2026 Coral Village Residence · Portal informativo do condomínio</div>
+    <div class="rodape-base">
+      <span>© 2026 Coral Village Residence · Portal oficial do condomínio</span>
+      <span>Gestão 2025–2027 · Síndico Tarcísio Malta · Subsíndico João Cosme Sena Sá</span>
+    </div>
   </div>
 </footer>
 
+<button class="assist-lanca" id="assistLanca" type="button" aria-label="Abrir o Coral Assist">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5-2-6.5L3.5 11 10 9l2-6.5Z"/><path d="M18.5 3.5 19.2 5.8 21.5 6.5 19.2 7.2 18.5 9.5 17.8 7.2 15.5 6.5 17.8 5.8 18.5 3.5Z"/></svg><span class="txt">Coral Assist</span><span class="ponto"></span>
+</button>
+
+<section class="assist-painel" id="assistPainel" aria-label="Coral Assist">
+  <div class="assist-topo">
+    <span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M20.5 12.8c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.4L3.5 21l1.5-4.1A6.8 6.8 0 0 1 3.5 12.8c0-4 3.8-7.3 8.5-7.3s8.5 3.3 8.5 7.3Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span>
+    <div><b>Coral Assist</b><small>Responde com base nos documentos oficiais</small></div>
+    <button class="assist-fechar" id="assistFechar" type="button" aria-label="Fechar">×</button>
+  </div>
+  <div class="assist-corpo" id="assistCorpo"></div>
+  <div class="assist-sugestoes" id="assistSugestoes"></div>
+  <div class="assist-rodape">
+    <form class="assist-form" id="assistForm">
+      <input type="text" id="assistEntrada" placeholder="Pergunte sobre o condomínio…" autocomplete="off">
+      <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21.5 2.5 11 13"/><path d="M21.5 2.5 15 21.5l-4-8.5-8.5-4 19-6.5Z"/></svg></button>
+    </form>
+    <p class="assist-aviso">Respostas geradas a partir da convenção, do regimento e dos documentos oficiais.</p>
+  </div>
+</section>
+
+
+<script src="assets/site.js" defer></script>
 </body>
 </html>

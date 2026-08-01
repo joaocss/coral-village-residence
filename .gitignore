@@ -8,6 +8,16 @@
 !/*.html
 !/estilo.css
 
+# Comportamento (JS do site)
+!/assets/
+
+# Fonte da build (gerador Python + conteúdo das páginas)
+!/build.py
+!/paginas.py
+!/pag_a.py
+!/pag_b.py
+!/pag_c.py
+
 # Logo e ícones
 !/logo.svg
 !/logo.png
@@ -25,6 +35,7 @@
 # Arquivos do repositório
 !/README.md
 !/.gitignore
+!/.gitattributes
 !/.nojekyll
 
 # Temporários / originais dentro de documentos
@@ -36,3 +47,4 @@ documentos/**/*.tmp
 .DS_Store
 Thumbs.db
 desktop.ini
+__pycache__/

@@ -3,192 +3,323 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Coral Village Residence — Condomínio litorâneo em Barra dos Coqueiros/SE</title>
-<meta name="description" content="Portal do condomínio Coral Village Residence: estrutura, normas de convivência, reservas de áreas e contato da administração.">
+<title>Coral Village Residence — Portal oficial do condomínio</title>
+<meta name="description" content="Portal oficial do Coral Village Residence, em Barra dos Coqueiros/SE: áreas comuns, normas de convivência, reservas, documentos, gestão e o assistente de IA Coral Assist.">
+<meta property="og:title" content="Coral Village Residence — Portal oficial do condomínio">
+<meta property="og:description" content="Portal oficial do Coral Village Residence, em Barra dos Coqueiros/SE: áreas comuns, normas de convivência, reservas, documentos, gestão e o assistente de IA Coral Assist.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="imagens/aerea.jpg">
+<meta name="theme-color" content="#E8604C">
+<link rel="canonical" href="https://joaocss.github.io/coral-village-residence/index.html">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 
+<a href="#conteudo" class="oculto">Ir para o conteúdo</a>
+
 <header class="topo">
   <div class="topo-inner">
     <a class="marca" href="index.html">
-      <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
+      <img class="marca-logo" src="logo.svg" alt="">
       <span class="marca-txt"><strong>Coral Village</strong><span>Residence</span></span>
     </a>
-    <button class="menu-btn" onclick="document.getElementById('nav').classList.toggle('aberto')">☰</button>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" aria-label="Navegação principal">
       <a href="index.html" class="ativo">Início</a>
-      <a href="o-condominio.html">O Condomínio</a>
-      <a href="estrutura.html">Estrutura & Lazer</a>
-      <a href="normas.html">Normas</a>
-      <a href="reservas.html">Reservas</a>
-      <a href="guia.html">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
-      <a href="administracao.html">Administração</a>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">O Condomínio</button>
+        <div class="submenu">
+          <a href="o-condominio.html">Identidade & blocos<small>História, tipologias e plantas</small></a>
+          <a href="estrutura.html">Estrutura & lazer<small>Piscinas, academia, salão e mais</small></a>
+          <a href="documentos.html">Documentos & plantas<small>Manual, garantias e as-built</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Convivência</button>
+        <div class="submenu">
+          <a href="normas.html">Normas de convivência<small>Silêncio, obras, pets e garagem</small></a>
+          <a href="reservas.html">Reservas de áreas<small>Prazos, taxas e como reservar</small></a>
+          <a href="guia.html">Guia do morador<small>Cartilha, telefones e dúvidas</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Gestão</button>
+        <div class="submenu">
+          <a href="governanca.html">Governança<small>Síndico, subsíndico e conselhos</small></a>
+          <a href="transparencia.html">Transparência<small>Orçamento, despesas e contratos</small></a>
+          <a href="portais.html">Portais & links úteis<small>Boletos, chamados e serviços</small></a>
+        </div>
+      </div>
       <a href="contato.html">Contato</a>
     </nav>
+    <div class="topo-acoes">
+      <a href="coral-assist.html" class="btn btn-coral btn-sm">Coral Assist</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+    </div>
   </div>
 </header>
+
+<main id="conteudo">
 
 <section class="hero">
   <div class="hero-bg">
     <picture>
       <source media="(max-width: 700px)" srcset="imagens/aerea-mobile.webp" type="image/webp">
       <source srcset="imagens/aerea.webp" type="image/webp">
-      <img src="imagens/aerea.jpg" alt="Vista aérea do Coral Village Residence em Barra dos Coqueiros/SE" fetchpriority="high">
+      <img src="imagens/aerea.jpg" alt="Vista aérea do Coral Village Residence" fetchpriority="high">
     </picture>
   </div>
   <div class="container">
     <span class="selo">Barra dos Coqueiros · Sergipe</span>
-    <h1>Coral Village Residence</h1>
-    <p>Viver à beira-mar com conceito resort. 192 apartamentos em três blocos temáticos inspirados nos destinos mais paradisíacos do mundo.</p>
+    <h1>Viver à beira-mar com <em>clima de férias</em> o ano inteiro</h1>
+    <p>192 apartamentos em três blocos inspirados nos destinos mais paradisíacos do mundo. Este é o portal oficial do Coral Village Residence: estrutura, normas, documentos e gestão, tudo em um só lugar.</p>
     <div class="hero-acoes">
-      <a href="portais.html" class="btn btn-coral">Chamados & Boletos</a>
-      <a href="documentos.html" class="btn btn-claro">Documentos</a>
-      <a href="normas.html" class="btn btn-linha">Normas</a>
+      <a href="coral-assist.html" class="btn btn-coral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5-2-6.5L3.5 11 10 9l2-6.5Z"/><path d="M18.5 3.5 19.2 5.8 21.5 6.5 19.2 7.2 18.5 9.5 17.8 7.2 15.5 6.5 17.8 5.8 18.5 3.5Z"/></svg> Perguntar ao Coral Assist</a>
+      <a href="estrutura.html" class="btn btn-linha">Conhecer as áreas comuns</a>
     </div>
   </div>
 </section>
 
-<!-- Boas-vindas com foto da entrada -->
+<div class="barra-numeros">
+  <div class="container">
+    <div class="caixa">
+      <div class="item"><b>192</b><span>apartamentos</span></div>
+      <div class="item"><b>3</b><span>blocos temáticos</span></div>
+      <div class="item"><b>84–109</b><span>m² por unidade</span></div>
+      <div class="item"><b>24h</b><span>portaria e monitoramento</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Coral Assist em destaque -->
 <section class="secao">
   <div class="container">
     <div class="faixa-img">
-      <div class="midia">
-        <picture>
-          <source srcset="imagens/entrada.webp" type="image/webp">
-          <img src="imagens/entrada.jpg" alt="Entrada principal e portaria do Coral Village Residence" loading="lazy">
-        </picture>
-      </div>
       <div>
-        <span class="selo-secao">Bem-vindo ao Coral</span>
-        <h2>Um endereço com clima de férias o ano inteiro</h2>
-        <p>Na Costa Paradiso, em Barra dos Coqueiros, o Coral Village Residence reúne segurança, áreas verdes e lazer completo a poucos minutos das praias do litoral sergipano.</p>
-        <p>Este é o portal oficial dos moradores: aqui você encontra normas, reservas, documentos, contatos da administração e tudo o que precisa para o dia a dia no condomínio.</p>
-        <a href="o-condominio.html" class="btn btn-coral">Conheça o condomínio</a>
+        <span class="olho">Novidade</span>
+        <h2>Sua dúvida respondida na hora, com base nos documentos oficiais</h2>
+        <p>O <strong>Coral Assist</strong> é o assistente de inteligência artificial do condomínio. Ele lê a convenção, o regimento interno, o manual do proprietário, as atas e os comunicados da gestão, e responde em linguagem simples — sempre indicando de qual documento veio a informação.</p>
+        <ul class="regra-lista">
+          <li><strong>Sem interpretação dúbia:</strong> toda resposta cita o artigo ou o documento de origem.</li>
+          <li><strong>Disponível 24 horas:</strong> sem depender do grupo de WhatsApp ou da portaria.</li>
+          <li><strong>Sempre atualizado:</strong> quando um documento muda, a base é reindexada.</li>
+        </ul>
+        <div class="hero-acoes" style="margin-top:26px">
+          <a href="coral-assist.html" class="btn btn-coral">Conversar com o Coral Assist</a>
+        </div>
+      </div>
+      <div class="midia" style="background:var(--marinho);padding:26px;display:flex;align-items:center">
+        <div style="width:100%;display:flex;flex-direction:column;gap:12px">
+          <div class="msg eu" style="align-self:flex-end;max-width:78%">Posso furar parede no domingo de manhã?</div>
+          <div class="msg bot" style="max-width:88%">
+            <p>Não. Obras e serviços com ruído são <strong>proibidos aos domingos e feriados</strong>.</p>
+            <p>Os horários permitidos são de segunda a sexta, das 8h às 12h e das 14h às 18h, e aos sábados das 8h às 13h.</p>
+            <span class="fonte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M6 2.5h8L19 8v13.5H6V2.5Z"/><path d="M14 2.5V8h5"/><path d="M9 13h7M9 16.5h7"/></svg> Regimento Interno · Reformas e Obras</span>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Destaques com fotos reais -->
+<!-- Boas-vindas -->
 <section class="secao secao-alt">
-  <div class="container centro">
-    <h2>Um condomínio pensado para o bem viver</h2>
-    <p class="sub">Lazer completo, segurança e comodidade dentro de casa, em um dos endereços mais desejados do litoral sergipano.</p>
-    <div class="grade g4">
-      <article class="card-foto">
-        <div class="foto"><span class="selo-canto">24h</span>
-          <picture><source srcset="imagens/academia.webp" type="image/webp"><img src="imagens/academia.jpg" alt="Academia equipada do Coral Village" loading="lazy"></picture>
-        </div>
-        <div class="corpo"><h3>Academia 24h</h3><p>Espaço fitness completo, disponível a qualquer hora do dia.</p></div>
-      </article>
-      <article class="card-foto">
-        <div class="foto">
-          <picture><source srcset="imagens/lazer-aereo.webp" type="image/webp"><img src="imagens/lazer-aereo.jpg" alt="Área de piscinas e quadras do Coral Village" loading="lazy"></picture>
-        </div>
-        <div class="corpo"><h3>Piscinas & quadras</h3><p>Áreas aquáticas, beach tennis e campinho para toda a família.</p></div>
-      </article>
-      <article class="card-foto">
-        <div class="foto"><span class="selo-canto">Reservável</span>
-          <picture><source srcset="imagens/confraria.webp" type="image/webp"><img src="imagens/confraria.jpg" alt="Espaço gourmet / confraria do Coral Village" loading="lazy"></picture>
-        </div>
-        <div class="corpo"><h3>Espaço gourmet</h3><p>Ambiente de confraternização com churrasqueira para eventos.</p></div>
-      </article>
-      <article class="card-foto">
-        <div class="foto">
-          <picture><source srcset="imagens/espaco-mulher.webp" type="image/webp"><img src="imagens/espaco-mulher.jpg" alt="Espaço Mulher do Coral Village" loading="lazy"></picture>
-        </div>
-        <div class="corpo"><h3>Espaço Mulher</h3><p>Ambiente de beleza e bem-estar dedicado às moradoras.</p></div>
-      </article>
+  <div class="container">
+    <div class="faixa-img inverso">
+      <div class="midia"><picture><source srcset="imagens/entrada.webp" type="image/webp"><img src="imagens/entrada.jpg" alt="Entrada principal e portaria do Coral Village Residence" class="" ></picture></div>
+      <div>
+        <span class="olho">Bem-vindo ao Coral</span>
+        <h2>Um endereço com segurança, áreas verdes e lazer completo</h2>
+        <p>Na Costa Paradiso, em Barra dos Coqueiros, o Coral Village Residence reúne infraestrutura de resort a poucos minutos das praias do litoral sergipano.</p>
+        <p>Aqui você encontra as normas de convivência, as regras de cada área comum, os documentos oficiais, os canais de atendimento e as informações da gestão do condomínio.</p>
+        <a href="o-condominio.html" class="btn btn-contorno">Conheça o condomínio</a>
+      </div>
     </div>
-    <div style="margin-top:28px"><a href="estrutura.html" class="btn btn-coral">Ver toda a estrutura & lazer</a></div>
   </div>
 </section>
 
-<!-- Numeros -->
+<!-- Áreas comuns -->
 <section class="secao">
-  <div class="container">
-    <div class="grade g4 centro">
-      <div class="card card-borda"><h3 style="font-size:32px;color:var(--coral-escuro)">192</h3><p>apartamentos</p></div>
-      <div class="card card-borda"><h3 style="font-size:32px;color:var(--coral-escuro)">3</h3><p>blocos temáticos</p></div>
-      <div class="card card-borda"><h3 style="font-size:32px;color:var(--coral-escuro)">84–109</h3><p>m² por unidade</p></div>
-      <div class="card card-borda"><h3 style="font-size:32px;color:var(--coral-escuro)">24h</h3><p>segurança e monitoramento</p></div>
+  <div class="container centro">
+    <span class="olho">Áreas comuns</span>
+    <h2>Estrutura pensada para o bem viver</h2>
+    <p class="sub">Cada espaço tem horário e regra própria. Toque no cartão para ver as condições de uso.</p>
+    <div class="grade g4" style="text-align:left">
+      <article class="card-foto">
+  <div class="foto"><span class="selo-canto">8h–23h</span><picture><source srcset="imagens/lazer-aereo.webp" type="image/webp"><img src="imagens/lazer-aereo.jpg" alt="Piscinas" class="" ></picture></div>
+  <div class="corpo"><h3>Piscinas</h3><p>Área aquática para toda a família. Segunda-feira fechada para tratamento.</p><span class="tag tag-agua">Proibido vidro e animais</span></div>
+</article>
+      <article class="card-foto">
+  <div class="foto"><span class="selo-canto">24h</span><picture><source srcset="imagens/academia.webp" type="image/webp"><img src="imagens/academia.jpg" alt="Academia" class="" ></picture></div>
+  <div class="corpo"><h3>Academia</h3><p>Espaço fitness equipado, aberto a qualquer hora do dia.</p><span class="tag tag-agua">Proibido menores de 12 anos</span></div>
+</article>
+      <article class="card-foto">
+  <div class="foto"><span class="selo-canto">Reservável</span><picture><source srcset="imagens/confraria.webp" type="image/webp"><img src="imagens/confraria.jpg" alt="Espaço gourmet" class="" ></picture></div>
+  <div class="corpo"><h3>Espaço gourmet</h3><p>Ambiente de confraternização com churrasqueira, para até 11 pessoas.</p><span class="tag tag-agua">9h às 22h</span></div>
+</article>
+      <article class="card-foto">
+  <div class="foto"><span class="selo-canto">Livre</span><picture><source srcset="imagens/espaco-mulher.webp" type="image/webp"><img src="imagens/espaco-mulher.jpg" alt="Espaço Mulher" class="" ></picture></div>
+  <div class="corpo"><h3>Espaço Mulher</h3><p>Ambiente de beleza e bem-estar dedicado às moradoras.</p><span class="tag tag-agua">Uso compartilhado</span></div>
+</article>
     </div>
+    <div class="mt-32"><a href="estrutura.html" class="btn btn-coral">Ver toda a estrutura &amp; lazer</a></div>
   </div>
 </section>
 
 <!-- Blocos -->
 <section class="secao secao-alt">
   <div class="container centro">
+    <span class="olho">Onde você mora</span>
     <h2>Três blocos, três paraísos</h2>
     <p class="sub">Cada bloco leva o nome de um destino litorâneo icônico.</p>
-    <div class="grade g3">
-      <div class="card bloco-card"><div class="capa com-img"><picture><source srcset="imagens/bloco-bali.webp" type="image/webp"><img src="imagens/bloco-bali.jpg" alt="Bloco Bali" loading="lazy"></picture><span class="rotulo">🌴</span></div><div class="corpo"><h3>Bali</h3><span class="num">Bloco A</span></div></div>
-      <div class="card bloco-card"><div class="capa com-img"><picture><source srcset="imagens/bloco-capri.webp" type="image/webp"><img src="imagens/bloco-capri.jpg" alt="Bloco Capri" loading="lazy"></picture><span class="rotulo">⛵</span></div><div class="corpo"><h3>Capri</h3><span class="num">Bloco B</span></div></div>
-      <div class="card bloco-card"><div class="capa com-img"><picture><source srcset="imagens/bloco-maldivas.webp" type="image/webp"><img src="imagens/bloco-maldivas.jpg" alt="Bloco Maldivas" loading="lazy"></picture><span class="rotulo">🏝️</span></div><div class="corpo"><h3>Maldivas</h3><span class="num">Bloco C</span></div></div>
+    <div class="grade g3" style="text-align:left">
+      <div class="card bloco-card">
+  <div class="capa"><picture><source srcset="imagens/bloco-bali.webp" type="image/webp"><img src="imagens/bloco-bali.jpg" alt="Bloco Bali" class="" ></picture><span class="rotulo">🌴</span></div>
+  <div class="corpo" style="text-align:center"><h3>Bali</h3><span class="num">Bloco 1</span></div>
+</div>
+      <div class="card bloco-card">
+  <div class="capa"><picture><source srcset="imagens/bloco-capri.webp" type="image/webp"><img src="imagens/bloco-capri.jpg" alt="Bloco Capri" class="" ></picture><span class="rotulo">⛵</span></div>
+  <div class="corpo" style="text-align:center"><h3>Capri</h3><span class="num">Bloco 2</span></div>
+</div>
+      <div class="card bloco-card">
+  <div class="capa"><picture><source srcset="imagens/bloco-maldivas.webp" type="image/webp"><img src="imagens/bloco-maldivas.jpg" alt="Bloco Maldivas" class="" ></picture><span class="rotulo">🏝️</span></div>
+  <div class="corpo" style="text-align:center"><h3>Maldivas</h3><span class="num">Bloco 3</span></div>
+</div>
     </div>
   </div>
 </section>
 
-<!-- Atalhos -->
+<!-- Acesso rápido -->
 <section class="secao">
-  <div class="container centro">
-    <h2>Acesso rápido</h2>
-    <p class="sub">Tudo o que moradores, inquilinos e prestadores de serviço precisam saber.</p>
+  <div class="container">
+    <span class="olho">Acesso rápido</span>
+    <h2>O que você precisa resolver hoje?</h2>
+    <p class="sub">Os caminhos mais procurados por moradores, inquilinos e prestadores de serviço.</p>
     <div class="grade g3">
-      <a href="portais.html" class="card card-borda" style="text-decoration:none"><span class="ic">🛠️</span><h3>Chamados & Boletos</h3><p>Portais da construtora e da garantidora.</p></a>
-      <a href="documentos.html" class="card card-borda" style="text-decoration:none"><span class="ic">📄</span><h3>Documentos</h3><p>Manual, garantias, manutenção e plantas.</p></a>
-      <a href="normas.html" class="card" style="text-decoration:none"><span class="ic">📋</span><h3>Normas de convivência</h3><p>Horários de silêncio, obras, animais, garagens e lixo.</p></a>
-      <a href="reservas.html" class="card" style="text-decoration:none"><span class="ic">📅</span><h3>Reservas de áreas</h3><p>Salão, churrasqueira e car wash: prazos e regras.</p></a>
-      <a href="contato.html" class="card" style="text-decoration:none"><span class="ic">📞</span><h3>Contato & portaria</h3><p>Fale com a administração ou com o síndico.</p></a>
+      <a href="portais.html" class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19M6 14.5h4"/></svg></span><h3>Boletos &amp; 2ª via</h3><p>Portal da garantidora DSC para emissão e consulta de cobranças.</p></a>
+      <a href="portais.html" class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M14.2 6.4a4.5 4.5 0 0 1 6 5.9l-8.6 8.6a2.4 2.4 0 0 1-3.4-3.4l8.2-8.2"/><path d="M9.8 17.6a4.5 4.5 0 0 1-6-5.9l3.4 3.4"/></svg></span><h3>Chamados da unidade</h3><p>Assistência técnica e garantias junto à construtora PRIMASA.</p></a>
+      <a href="reservas.html" class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/><circle cx="8.5" cy="14.5" r=".9"/><circle cx="12" cy="14.5" r=".9"/></svg></span><h3>Reservar uma área</h3><p>Salão de festas, churrasqueira e car wash pelo app GRUVI.</p></a>
+      <a href="normas.html" class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 3.5v17M7 20.5h10"/><path d="M12 6.5 5 9M12 6.5 19 9"/><path d="M2 15a3 3 0 0 0 6 0L5 9 2 15ZM16 15a3 3 0 0 0 6 0l-3-6-3 6Z"/></svg></span><h3>Normas de convivência</h3><p>Silêncio, obras, animais, garagem, piscina e coleta de lixo.</p></a>
+      <a href="documentos.html" class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M6 2.5h8L19 8v13.5H6V2.5Z"/><path d="M14 2.5V8h5"/><path d="M9 13h7M9 16.5h7"/></svg></span><h3>Documentos &amp; plantas</h3><p>Manual do proprietário, garantias, manutenção e as-built.</p></a>
+      <a href="contato.html" class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></span><h3>Falar com alguém</h3><p>Portaria, administradora, sindicância e telefones de emergência.</p></a>
     </div>
   </div>
 </section>
 
-<!-- CTA -->
+<!-- Gestão -->
+<section class="secao secao-areia">
+  <div class="container">
+    <div class="grade g23" style="align-items:center">
+      <div>
+        <span class="olho">Governança</span>
+        <h2>Uma gestão que presta contas</h2>
+        <p class="sub" style="margin-bottom:24px">O Coral Village é administrado por síndico e subsíndico eleitos em assembleia, com o apoio de um Conselho Fiscal e de um Conselho Consultivo, cada um com três membros titulares. O mandato atual vai de 15/09/2025 a 15/09/2027.</p>
+        <div class="hero-acoes" style="margin-top:0">
+          <a href="governanca.html" class="btn btn-marinho">Conhecer a gestão</a>
+          <a href="transparencia.html" class="btn btn-contorno">Ver transparência</a>
+        </div>
+      </div>
+      <div class="pessoas" style="grid-template-columns:repeat(2,1fr)">
+        <div class="pessoa">
+          <div class="retrato"><picture><source srcset="imagens/gestao/sindico.webp" type="image/webp"><img src="imagens/gestao/sindico.jpg" alt="Tarcísio Rosa Malta, síndico" class="" ></picture></div>
+          <span class="cargo coral">Síndico</span>
+          <h3>Tarcísio Malta</h3>
+          <p class="obs">2025–2027</p>
+        </div>
+        <div class="pessoa">
+          <div class="retrato"><picture><source srcset="imagens/gestao/joao.webp" type="image/webp"><img src="imagens/gestao/joao.jpg" alt="João Cosme Sena Sá, subsíndico" class="" ></picture></div>
+          <span class="cargo">Subsíndico</span>
+          <h3>João Cosme Sena Sá</h3>
+          <p class="obs">2025–2027</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="faixa-cta">
   <div class="container">
-    <h2>É prestador de serviço?</h2>
-    <p>Consulte as regras de acesso, horários de obras e coleta antes de agendar seu atendimento no condomínio.</p>
-    <a href="normas.html" class="btn btn-claro">Ver regras de acesso</a>
+    <span class="olho claro">Precisa de ajuda?</span>
+    <h2>Pergunte ao Coral Assist ou fale com a portaria</h2>
+    <p>Antes de escrever no grupo, consulte o assistente: ele responde sobre normas, reservas, horários, garantias e procedimentos, sempre com base nos documentos oficiais do condomínio.</p>
+    <div class="btn-grupo">
+      <a href="coral-assist.html" class="btn btn-claro">Abrir o Coral Assist</a>
+      <a href="https://wa.me/5579991058273" target="_blank" rel="noopener" class="btn btn-linha">WhatsApp da portaria</a>
+    </div>
   </div>
 </section>
+
+</main>
 
 <footer class="rodape">
   <div class="container">
     <div class="rodape-grid">
-      <div>
-        <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
-        <h4>Coral Village Residence</h4>
-        <p style="font-size:14px">Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058</p>
+      <div class="rodape-marca">
+        <img class="marca-logo" src="logo.svg" alt="">
+        <strong>Coral Village Residence</strong>
+        <p>Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058<br>CNPJ 63.656.388/0001-01</p>
+        <div class="rodape-social">
+          <a href="https://wa.me/5579991058273" target="_blank" rel="noopener" aria-label="WhatsApp da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></a>
+          <a href="mailto:condominiocoralvillage@gmail.com" aria-label="E-mail do condomínio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6.5 9 6.5 9-6.5"/></svg></a>
+          <a href="tel:+5579991058273" aria-label="Telefone da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21 16.9v2.6a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.6 1.9 1.9 0 0 1 4 2.5h2.6a1.9 1.9 0 0 1 1.9 1.6c.12.9.34 1.8.65 2.6a1.9 1.9 0 0 1-.43 2L7.7 9.9a15 15 0 0 0 5.7 5.7l1.2-1.05a1.9 1.9 0 0 1 2-.43c.85.31 1.73.53 2.63.65a1.9 1.9 0 0 1 1.6 1.95Z"/></svg></a>
+        </div>
       </div>
       <div>
-        <h4>Navegação</h4>
-        <a href="o-condominio.html">O Condomínio</a>
-        <a href="estrutura.html">Estrutura & Lazer</a>
+        <h4>O Condomínio</h4>
+        <a href="o-condominio.html">Identidade &amp; blocos</a>
+        <a href="estrutura.html">Estrutura &amp; lazer</a>
+        <a href="documentos.html">Documentos</a>
+        <a href="coral-assist.html">Coral Assist (IA)</a>
+      </div>
+      <div>
+        <h4>Convivência</h4>
         <a href="normas.html">Normas</a>
         <a href="reservas.html">Reservas</a>
-      <a href="guia.html">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
+        <a href="guia.html">Guia do morador</a>
+        <a href="portais.html">Portais &amp; links</a>
       </div>
       <div>
-        <h4>Atendimento</h4>
-        <a href="tel:+5579991058273">📞 (79) 99105-8273</a>
-        <a href="administracao.html">Administração</a>
+        <h4>Gestão</h4>
+        <a href="governanca.html">Governança</a>
+        <a href="transparencia.html">Transparência</a>
         <a href="contato.html">Contato</a>
+        <a href="area-morador.html">Área do morador</a>
       </div>
     </div>
-    <div class="rodape-base">© 2026 Coral Village Residence · Portal informativo do condomínio</div>
+    <div class="rodape-base">
+      <span>© 2026 Coral Village Residence · Portal oficial do condomínio</span>
+      <span>Gestão 2025–2027 · Síndico Tarcísio Malta · Subsíndico João Cosme Sena Sá</span>
+    </div>
   </div>
 </footer>
 
+<button class="assist-lanca" id="assistLanca" type="button" aria-label="Abrir o Coral Assist">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5-2-6.5L3.5 11 10 9l2-6.5Z"/><path d="M18.5 3.5 19.2 5.8 21.5 6.5 19.2 7.2 18.5 9.5 17.8 7.2 15.5 6.5 17.8 5.8 18.5 3.5Z"/></svg><span class="txt">Coral Assist</span><span class="ponto"></span>
+</button>
+
+<section class="assist-painel" id="assistPainel" aria-label="Coral Assist">
+  <div class="assist-topo">
+    <span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M20.5 12.8c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.4L3.5 21l1.5-4.1A6.8 6.8 0 0 1 3.5 12.8c0-4 3.8-7.3 8.5-7.3s8.5 3.3 8.5 7.3Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span>
+    <div><b>Coral Assist</b><small>Responde com base nos documentos oficiais</small></div>
+    <button class="assist-fechar" id="assistFechar" type="button" aria-label="Fechar">×</button>
+  </div>
+  <div class="assist-corpo" id="assistCorpo"></div>
+  <div class="assist-sugestoes" id="assistSugestoes"></div>
+  <div class="assist-rodape">
+    <form class="assist-form" id="assistForm">
+      <input type="text" id="assistEntrada" placeholder="Pergunte sobre o condomínio…" autocomplete="off">
+      <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21.5 2.5 11 13"/><path d="M21.5 2.5 15 21.5l-4-8.5-8.5-4 19-6.5Z"/></svg></button>
+    </form>
+    <p class="assist-aviso">Respostas geradas a partir da convenção, do regimento e dos documentos oficiais.</p>
+  </div>
+</section>
+
+
+<script src="assets/site.js" defer></script>
 </body>
 </html>

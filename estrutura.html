@@ -4,162 +4,275 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Estrutura & Lazer — Coral Village Residence</title>
-<meta name="description" content="Amenidades do Coral Village Residence: piscinas, academia 24h, salão de festas, churrasqueira, car wash e mais.">
+<meta name="description" content="Piscinas, academia 24h, salão de festas, churrasqueira, campinho, beach tennis e car wash: horários, capacidade e regras de uso.">
+<meta property="og:title" content="Estrutura & Lazer — Coral Village Residence">
+<meta property="og:description" content="Piscinas, academia 24h, salão de festas, churrasqueira, campinho, beach tennis e car wash: horários, capacidade e regras de uso.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="imagens/aerea.jpg">
+<meta name="theme-color" content="#E8604C">
+<link rel="canonical" href="https://joaocss.github.io/coral-village-residence/estrutura.html">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 
+<a href="#conteudo" class="oculto">Ir para o conteúdo</a>
+
 <header class="topo">
   <div class="topo-inner">
     <a class="marca" href="index.html">
-      <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
+      <img class="marca-logo" src="logo.svg" alt="">
       <span class="marca-txt"><strong>Coral Village</strong><span>Residence</span></span>
     </a>
-    <button class="menu-btn" onclick="document.getElementById('nav').classList.toggle('aberto')">☰</button>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" aria-label="Navegação principal">
       <a href="index.html">Início</a>
-      <a href="o-condominio.html">O Condomínio</a>
-      <a href="estrutura.html" class="ativo">Estrutura & Lazer</a>
-      <a href="normas.html">Normas</a>
-      <a href="reservas.html">Reservas</a>
-      <a href="guia.html">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
-      <a href="administracao.html">Administração</a>
+      <div class="nav-grupo ativo" data-grupo>
+        <button type="button" aria-expanded="false">O Condomínio</button>
+        <div class="submenu">
+          <a href="o-condominio.html">Identidade & blocos<small>História, tipologias e plantas</small></a>
+          <a href="estrutura.html">Estrutura & lazer<small>Piscinas, academia, salão e mais</small></a>
+          <a href="documentos.html">Documentos & plantas<small>Manual, garantias e as-built</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Convivência</button>
+        <div class="submenu">
+          <a href="normas.html">Normas de convivência<small>Silêncio, obras, pets e garagem</small></a>
+          <a href="reservas.html">Reservas de áreas<small>Prazos, taxas e como reservar</small></a>
+          <a href="guia.html">Guia do morador<small>Cartilha, telefones e dúvidas</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Gestão</button>
+        <div class="submenu">
+          <a href="governanca.html">Governança<small>Síndico, subsíndico e conselhos</small></a>
+          <a href="transparencia.html">Transparência<small>Orçamento, despesas e contratos</small></a>
+          <a href="portais.html">Portais & links úteis<small>Boletos, chamados e serviços</small></a>
+        </div>
+      </div>
       <a href="contato.html">Contato</a>
     </nav>
+    <div class="topo-acoes">
+      <a href="coral-assist.html" class="btn btn-coral btn-sm">Coral Assist</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+    </div>
   </div>
 </header>
 
+<main id="conteudo">
 <section class="pagina-topo com-foto">
-  <div class="topo-bg">
-    <picture><source srcset="imagens/lazer-aereo.webp" type="image/webp"><img src="imagens/lazer-aereo.jpg" alt="" aria-hidden="true"></picture>
-  </div>
+  <div class="topo-bg"><picture><source srcset="imagens/lazer-aereo.webp" type="image/webp"><img src="imagens/lazer-aereo.jpg" alt="" class="" aria-hidden=true></picture></div>
   <div class="container">
-    <div class="migalha"><a href="index.html">Início</a> · Estrutura & Lazer</div>
-    <h1>Estrutura & Lazer</h1>
-    <p>Amenidades pensadas para o bem-estar de todos os moradores.</p>
+    <div class="migalha"><a href="index.html">Início</a> · Estrutura &amp; Lazer</div>
+    <h1>Estrutura &amp; Lazer</h1>
+    <p>Conheça cada área comum do condomínio, com horários, capacidade e regras de uso.</p>
   </div>
 </section>
 
-<!-- Amenidades em destaque com fotos reais -->
 <section class="secao">
   <div class="container">
-    <h2 class="centro">Áreas de lazer</h2>
-    <p class="sub centro">Espaços reais do Coral Village para o bem-estar de toda a família.</p>
-    <div class="grade g3">
+    <span class="olho">Áreas de lazer</span>
+    <h2 class="centro">Espaços reais do Coral Village</h2>
+    <p class="sub centro">Cada área tem horário próprio e regras específicas. Leia antes de usar — evita multa e desentendimento.</p>
+    <div class="grade g3 mt-40">
+
       <article class="card-foto">
-        <div class="foto"><span class="selo-canto">8h–23h</span>
-          <picture><source srcset="imagens/lazer-aereo.webp" type="image/webp"><img src="imagens/lazer-aereo.jpg" alt="Piscinas e quadras vistas do alto" loading="lazy"></picture>
+        <div class="foto"><span class="selo-canto coral">8h – 23h</span><picture><source srcset="imagens/lazer-aereo.webp" type="image/webp"><img src="imagens/lazer-aereo.jpg" alt="Piscinas e quadras vistas do alto" class="" ></picture></div>
+        <div class="corpo">
+          <h3>Piscinas</h3>
+          <p>Área aquática para toda a família, ao lado do campinho e da quadra de beach tennis.</p>
+          <ul class="regra-lista">
+            <li>Terça a domingo, das <strong>8h às 23h</strong>. Segunda fechada para tratamento.</li>
+            <li>Menores de 12 anos somente acompanhados.</li>
+            <li><strong>Proibido vidro</strong> (copos, garrafas, taças) — sujeito a multa.</li>
+            <li>Proibido som, animais, alimentos, mobiliário e churrasqueira móvel.</li>
+            <li>Não circule pelo condomínio de biquíni, sunga ou sem camisa.</li>
+          </ul>
         </div>
-        <div class="corpo"><h3>Piscinas & quadras</h3><p>Área aquática para toda a família, com beach tennis e campinho ao lado.</p><span class="tag-agua">Piscina fecha 2ª p/ limpeza</span></div>
       </article>
+
       <article class="card-foto">
-        <div class="foto"><span class="selo-canto">24h</span>
-          <picture><source srcset="imagens/academia.webp" type="image/webp"><img src="imagens/academia.jpg" alt="Academia do Coral Village" loading="lazy"></picture>
+        <div class="foto"><span class="selo-canto coral">24 horas</span><picture><source srcset="imagens/academia.webp" type="image/webp"><img src="imagens/academia.jpg" alt="Academia do Coral Village" class="" ></picture></div>
+        <div class="corpo">
+          <h3>Academia</h3>
+          <p>Espaço fitness equipado, aberto todos os dias, o dia inteiro.</p>
+          <ul class="regra-lista">
+            <li>Funcionamento <strong>24 horas</strong>.</li>
+            <li>Proibido o acesso de menores de 12 anos.</li>
+            <li>De 12 a 16 anos, somente acompanhados de responsável.</li>
+            <li>Proibida a entrada de animais.</li>
+          </ul>
         </div>
-        <div class="corpo"><h3>Academia</h3><p>Espaço fitness equipado, aberto 24 horas.</p><span class="tag">Menores de 12 anos não permitidos</span></div>
       </article>
+
       <article class="card-foto">
-        <div class="foto"><span class="selo-canto">Reservável</span>
-          <picture><source srcset="imagens/confraria.webp" type="image/webp"><img src="imagens/confraria.jpg" alt="Espaço gourmet / confraria" loading="lazy"></picture>
+        <div class="foto"><span class="selo-canto">Reservável</span><picture><source srcset="imagens/confraria.webp" type="image/webp"><img src="imagens/confraria.jpg" alt="Espaço gourmet e churrasqueira" class="" ></picture></div>
+        <div class="corpo">
+          <h3>Espaço gourmet &amp; churrasqueira</h3>
+          <p>Ambiente de confraternização com churrasqueira, para encontros menores.</p>
+          <ul class="regra-lista">
+            <li>Funcionamento das <strong>9h às 22h</strong>.</li>
+            <li>Capacidade para <strong>11 pessoas</strong>.</li>
+            <li>Reserva de 5 a 60 dias de antecedência.</li>
+            <li>Taxa de 5% da taxa condominial ordinária.</li>
+          </ul>
         </div>
-        <div class="corpo"><h3>Espaço gourmet & churrasqueira</h3><p>Ambiente de confraternização para eventos, com churrasqueira.</p><span class="tag">9h às 22h</span></div>
       </article>
+
       <article class="card-foto">
-        <div class="foto">
-          <picture><source srcset="imagens/espaco-mulher.webp" type="image/webp"><img src="imagens/espaco-mulher.jpg" alt="Espaço Mulher" loading="lazy"></picture>
+        <div class="foto"><span class="selo-canto">Reservável</span><div class="foto-vazia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3.5 20.5 9 8l7 7-12.5 5.5Z"/><path d="m12.5 4.5.7 1.6M17 3.2l-.4 1.7M20.8 6.5l-1.6.7M21 12l-1.7-.4M15 8.5c1.5-2 4-1.5 5.5 0"/></svg><b>Foto em breve</b></div></div>
+        <div class="corpo">
+          <h3>Salão de festas</h3>
+          <p>O maior espaço de eventos do condomínio, para aniversários e confraternizações.</p>
+          <ul class="regra-lista">
+            <li>Capacidade para <strong>80 pessoas</strong>.</li>
+            <li>Reserva de 24 horas a 90 dias de antecedência.</li>
+            <li>Taxa de 20% da taxa condominial ordinária.</li>
+            <li><strong>Silêncio a partir das 22h.</strong></li>
+          </ul>
         </div>
-        <div class="corpo"><h3>Espaço Mulher</h3><p>Ambiente de beleza e bem-estar dedicado às moradoras.</p></div>
       </article>
+
       <article class="card-foto">
-        <div class="foto"><span class="selo-canto">5h30–22h</span>
-          <picture><source srcset="imagens/campinho.webp" type="image/webp"><img src="imagens/campinho.jpg" alt="Campinho society do Coral Village" loading="lazy"></picture>
+        <div class="foto"><span class="selo-canto">5h30 – 22h</span><picture><source srcset="imagens/campinho.webp" type="image/webp"><img src="imagens/campinho.jpg" alt="Campinho society do Coral Village" class="" ></picture></div>
+        <div class="corpo">
+          <h3>Campinho</h3>
+          <p>Área esportiva para futebol society e atividades ao ar livre.</p>
+          <ul class="regra-lista">
+            <li>Funcionamento das <strong>5h30 às 22h</strong>.</li>
+            <li>Uso obrigatório de chuteira apropriada.</li>
+            <li>Segunda-feira interditado para manutenção.</li>
+            <li>Proibida a entrada de animais.</li>
+          </ul>
         </div>
-        <div class="corpo"><h3>Campinho</h3><p>Área esportiva (uso com chuteira). Segunda fechado p/ manutenção.</p></div>
       </article>
+
       <article class="card-foto">
-        <div class="foto"><span class="selo-canto">5h30–22h</span>
-          <picture><source srcset="imagens/lazer-aereo.webp" type="image/webp"><img src="imagens/lazer-aereo.jpg" alt="Quadra de beach tennis" loading="lazy"></picture>
+        <div class="foto"><span class="selo-canto">Livre</span><picture><source srcset="imagens/espaco-mulher.webp" type="image/webp"><img src="imagens/espaco-mulher.jpg" alt="Espaço Mulher" class="" ></picture></div>
+        <div class="corpo">
+          <h3>Espaço Mulher</h3>
+          <p>Ambiente de beleza e bem-estar dedicado às moradoras do condomínio.</p>
+          <ul class="regra-lista">
+            <li>Uso compartilhado entre as moradoras.</li>
+            <li>Deixe o espaço limpo e organizado para a próxima.</li>
+          </ul>
         </div>
-        <div class="corpo"><h3>Quadra de Beach Tennis</h3><p>Uso diário, sem interdição semanal fixa.</p></div>
       </article>
+
     </div>
   </div>
 </section>
 
-<!-- Demais comodidades -->
 <section class="secao secao-alt">
   <div class="container">
-    <h2 class="centro">Mais comodidades</h2>
-    <p class="sub centro">Serviços e estrutura que completam o dia a dia no condomínio.</p>
-    <div class="grade g3">
-      <div class="card"><span class="ic">🎉</span><h3>Salão de festas</h3><p>Ambiente para até 80 pessoas.</p><span class="tag">Reservável</span></div>
-      <div class="card"><span class="ic">🚗</span><h3>Car Wash</h3><p>Espaço para lavagem de veículos.</p><span class="tag">Agendamento no app</span></div>
-      <div class="card"><span class="ic">🛒</span><h3>Minimercado autônomo</h3><p>Loja de conveniência interna.</p><span class="tag">Aberto 24h</span></div>
-      <div class="card"><span class="ic">🎥</span><h3>Segurança / CFTV</h3><p>Circuito fechado de câmeras e monitoramento.</p></div>
-      <div class="card"><span class="ic">🛗</span><h3>Elevadores</h3><p>Em todos os três blocos.</p></div>
-      <div class="card"><span class="ic">🌳</span><h3>Áreas verdes</h3><p>Paisagismo com manutenção contínua.</p></div>
+    <span class="olho">Mais comodidades</span>
+    <h2 class="centro">Serviços que completam o dia a dia</h2>
+    <div class="grade g3 mt-40">
+      <div class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M2 16c1.6 0 1.6 1.3 3.2 1.3S6.8 16 8.4 16s1.6 1.3 3.2 1.3S13.2 16 14.8 16s1.6 1.3 3.2 1.3S19.6 16 22 16"/><path d="M2 20.5c1.6 0 1.6 1.3 3.2 1.3s1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 2.4-1.3 4-1.3"/><path d="M7 15V4.5A2 2 0 0 1 11 4.5V13"/><path d="M17 15V4.5A2 2 0 0 0 13 4.5V13"/><path d="M7 8.5h10"/></svg></span><h3>Quadra de beach tennis</h3><p>Das 5h30 às 22h, todos os dias, sem interdição semanal fixa.</p><span class="tag tag-agua">Uso diário</span></div>
+      <div class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M4.5 16.5h15M6 16.5v2h2.5v-2M15.5 16.5v2H18v-2"/><path d="M4.2 16.5 5.6 10a2 2 0 0 1 1.9-1.5h9a2 2 0 0 1 1.9 1.5l1.4 6.5"/><path d="M6 13h12"/><circle cx="7.5" cy="13.8" r=".6"/><circle cx="16.5" cy="13.8" r=".6"/></svg></span><h3>Car wash</h3><p>Espaço para lavagem de veículos, com reserva de 48h de antecedência e uso de até 2 horas.</p><span class="tag">Taxa de 4%</span></div>
+      <div class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.2l2.6 12.2h11.4l2.3-8.7H6.3"/></svg></span><h3>Minimercado autônomo</h3><p>Loja de conveniência interna operada pela Home Market, aberta 24 horas.</p><span class="tag tag-agua">24h</span></div>
+      <div class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M2.5 8.5 18 4l1.6 5.5L4 14 2.5 8.5Z"/><path d="M4 14v5.5h16V9"/><circle cx="9" cy="9.5" r="1.6"/></svg></span><h3>Segurança &amp; CFTV</h3><p>Circuito fechado de câmeras cobrindo as áreas comuns, com portaria 24 horas.</p></div>
+      <div class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span><h3>Elevadores</h3><p>Presentes nos três blocos, com contrato de manutenção preventiva mensal.</p></div>
+      <div class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 21v-6"/><path d="M12 15c-4 0-6.5-2.4-6.5-5.4 0-1.4.6-2.6 1.5-3.4-.2-2 1.3-3.7 3.3-3.7 1 0 1.9.4 2.5 1a3.4 3.4 0 0 1 2.5-1c2 0 3.5 1.7 3.3 3.7a4.5 4.5 0 0 1 1.5 3.4c0 3-2.6 5.4-6.6 5.4Z"/></svg></span><h3>Áreas verdes</h3><p>Paisagismo com manutenção contínua em todo o perímetro do condomínio.</p></div>
     </div>
   </div>
 </section>
 
 <section class="secao">
   <div class="container">
+    <span class="olho">Resumo</span>
     <h2 class="centro">Horários de funcionamento</h2>
-    <p class="sub centro">Resumo dos horários das principais áreas.</p>
-    <div class="tabela-wrap">
+    <p class="sub centro">Guarde esta tabela: ela responde a maior parte das dúvidas do grupo.</p>
+    <div class="tabela-wrap mt-40">
       <table class="dados">
-        <thead><tr><th>Área</th><th>Funcionamento</th><th>Observação</th></tr></thead>
+        <thead><tr><th>Área</th><th>Funcionamento</th><th>Capacidade</th><th>Observação</th></tr></thead>
         <tbody>
-          <tr><td>Piscinas</td><td>Ter a dom, 8h às 23h</td><td>Segunda-feira fechada para tratamento e limpeza</td></tr>
-          <tr><td>Campinho</td><td>5h30 às 22h</td><td>Segunda interditado (manutenção) · uso com chuteira</td></tr>
-          <tr><td>Beach Tennis</td><td>5h30 às 22h</td><td>Uso diário, sem interdição fixa</td></tr>
-          <tr><td>Churrasqueira</td><td>9h às 22h</td><td>Capacidade para 11 pessoas · reservável</td></tr>
-          <tr><td>Salão de festas</td><td>Sob reserva</td><td>Capacidade para 80 pessoas</td></tr>
-          <tr><td>Academia</td><td>24 horas</td><td>Menores de 12 anos não permitidos</td></tr>
-          <tr><td>Car Wash</td><td>Sob reserva (app)</td><td>Uso de até 2h</td></tr>
-          <tr><td>Minimercado</td><td>24 horas</td><td>Autônomo</td></tr>
+          <tr><td><strong>Piscinas</strong></td><td>Ter a dom · 8h às 23h</td><td>—</td><td>Segunda fechada para tratamento e limpeza</td></tr>
+          <tr><td><strong>Academia</strong></td><td>24 horas</td><td>—</td><td>Proibido menores de 12 anos</td></tr>
+          <tr><td><strong>Campinho</strong></td><td>5h30 às 22h</td><td>—</td><td>Uso com chuteira · segunda interditado</td></tr>
+          <tr><td><strong>Beach tennis</strong></td><td>5h30 às 22h</td><td>—</td><td>Uso diário, sem interdição fixa</td></tr>
+          <tr><td><strong>Churrasqueira</strong></td><td>9h às 22h</td><td>11 pessoas</td><td>Reserva de 5 a 60 dias · taxa de 5%</td></tr>
+          <tr><td><strong>Salão de festas</strong></td><td>Sob reserva</td><td>80 pessoas</td><td>Reserva de 24h a 90 dias · taxa de 20% · silêncio às 22h</td></tr>
+          <tr><td><strong>Car wash</strong></td><td>Sob reserva</td><td>1 veículo</td><td>Antecedência de 48h · uso de até 2h · taxa de 4%</td></tr>
+          <tr><td><strong>Minimercado</strong></td><td>24 horas</td><td>—</td><td>Autônomo, sem operador</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="nota" style="margin-top:24px">As regras detalhadas de uso de cada área (idade mínima, acompanhantes, itens proibidos) estão na página <a href="normas.html">Normas de convivência</a>. Para reservar salão, churrasqueira ou car wash, veja <a href="reservas.html">Reservas de áreas</a>.</p>
+    <p class="nota mt-24">As taxas de reserva são calculadas sobre a <strong>taxa condominial ordinária</strong>. As regras completas estão no <a href="normas.html">Regimento Interno</a>; para reservar, veja <a href="reservas.html">Reservas de áreas</a>.</p>
   </div>
 </section>
+
+</main>
 
 <footer class="rodape">
   <div class="container">
     <div class="rodape-grid">
-      <div>
-        <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
-        <h4>Coral Village Residence</h4>
-        <p style="font-size:14px">Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058</p>
+      <div class="rodape-marca">
+        <img class="marca-logo" src="logo.svg" alt="">
+        <strong>Coral Village Residence</strong>
+        <p>Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058<br>CNPJ 63.656.388/0001-01</p>
+        <div class="rodape-social">
+          <a href="https://wa.me/5579991058273" target="_blank" rel="noopener" aria-label="WhatsApp da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></a>
+          <a href="mailto:condominiocoralvillage@gmail.com" aria-label="E-mail do condomínio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6.5 9 6.5 9-6.5"/></svg></a>
+          <a href="tel:+5579991058273" aria-label="Telefone da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21 16.9v2.6a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.6 1.9 1.9 0 0 1 4 2.5h2.6a1.9 1.9 0 0 1 1.9 1.6c.12.9.34 1.8.65 2.6a1.9 1.9 0 0 1-.43 2L7.7 9.9a15 15 0 0 0 5.7 5.7l1.2-1.05a1.9 1.9 0 0 1 2-.43c.85.31 1.73.53 2.63.65a1.9 1.9 0 0 1 1.6 1.95Z"/></svg></a>
+        </div>
       </div>
       <div>
-        <h4>Navegação</h4>
-        <a href="o-condominio.html">O Condomínio</a>
-        <a href="estrutura.html">Estrutura & Lazer</a>
+        <h4>O Condomínio</h4>
+        <a href="o-condominio.html">Identidade &amp; blocos</a>
+        <a href="estrutura.html">Estrutura &amp; lazer</a>
+        <a href="documentos.html">Documentos</a>
+        <a href="coral-assist.html">Coral Assist (IA)</a>
+      </div>
+      <div>
+        <h4>Convivência</h4>
         <a href="normas.html">Normas</a>
         <a href="reservas.html">Reservas</a>
-      <a href="guia.html">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
+        <a href="guia.html">Guia do morador</a>
+        <a href="portais.html">Portais &amp; links</a>
       </div>
       <div>
-        <h4>Atendimento</h4>
-        <a href="tel:+5579991058273">📞 (79) 99105-8273</a>
-        <a href="administracao.html">Administração</a>
+        <h4>Gestão</h4>
+        <a href="governanca.html">Governança</a>
+        <a href="transparencia.html">Transparência</a>
         <a href="contato.html">Contato</a>
+        <a href="area-morador.html">Área do morador</a>
       </div>
     </div>
-    <div class="rodape-base">© 2026 Coral Village Residence · Portal informativo do condomínio</div>
+    <div class="rodape-base">
+      <span>© 2026 Coral Village Residence · Portal oficial do condomínio</span>
+      <span>Gestão 2025–2027 · Síndico Tarcísio Malta · Subsíndico João Cosme Sena Sá</span>
+    </div>
   </div>
 </footer>
 
+<button class="assist-lanca" id="assistLanca" type="button" aria-label="Abrir o Coral Assist">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5-2-6.5L3.5 11 10 9l2-6.5Z"/><path d="M18.5 3.5 19.2 5.8 21.5 6.5 19.2 7.2 18.5 9.5 17.8 7.2 15.5 6.5 17.8 5.8 18.5 3.5Z"/></svg><span class="txt">Coral Assist</span><span class="ponto"></span>
+</button>
+
+<section class="assist-painel" id="assistPainel" aria-label="Coral Assist">
+  <div class="assist-topo">
+    <span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M20.5 12.8c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.4L3.5 21l1.5-4.1A6.8 6.8 0 0 1 3.5 12.8c0-4 3.8-7.3 8.5-7.3s8.5 3.3 8.5 7.3Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span>
+    <div><b>Coral Assist</b><small>Responde com base nos documentos oficiais</small></div>
+    <button class="assist-fechar" id="assistFechar" type="button" aria-label="Fechar">×</button>
+  </div>
+  <div class="assist-corpo" id="assistCorpo"></div>
+  <div class="assist-sugestoes" id="assistSugestoes"></div>
+  <div class="assist-rodape">
+    <form class="assist-form" id="assistForm">
+      <input type="text" id="assistEntrada" placeholder="Pergunte sobre o condomínio…" autocomplete="off">
+      <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21.5 2.5 11 13"/><path d="M21.5 2.5 15 21.5l-4-8.5-8.5-4 19-6.5Z"/></svg></button>
+    </form>
+    <p class="assist-aviso">Respostas geradas a partir da convenção, do regimento e dos documentos oficiais.</p>
+  </div>
+</section>
+
+
+<script src="assets/site.js" defer></script>
 </body>
 </html>

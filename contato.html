@@ -4,144 +4,225 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Contato — Coral Village Residence</title>
-<meta name="description" content="Fale com a administração e a portaria do Coral Village Residence.">
+<meta name="description" content="WhatsApp da portaria, administradora, garantidora e construtora, além de e-mail e endereço do Coral Village Residence.">
+<meta property="og:title" content="Contato — Coral Village Residence">
+<meta property="og:description" content="WhatsApp da portaria, administradora, garantidora e construtora, além de e-mail e endereço do Coral Village Residence.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="imagens/aerea.jpg">
+<meta name="theme-color" content="#E8604C">
+<link rel="canonical" href="https://joaocss.github.io/coral-village-residence/contato.html">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 
+<a href="#conteudo" class="oculto">Ir para o conteúdo</a>
+
 <header class="topo">
   <div class="topo-inner">
     <a class="marca" href="index.html">
-      <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
+      <img class="marca-logo" src="logo.svg" alt="">
       <span class="marca-txt"><strong>Coral Village</strong><span>Residence</span></span>
     </a>
-    <button class="menu-btn" onclick="document.getElementById('nav').classList.toggle('aberto')">☰</button>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" aria-label="Navegação principal">
       <a href="index.html">Início</a>
-      <a href="o-condominio.html">O Condomínio</a>
-      <a href="estrutura.html">Estrutura & Lazer</a>
-      <a href="normas.html">Normas</a>
-      <a href="reservas.html">Reservas</a>
-      <a href="guia.html">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
-      <a href="administracao.html">Administração</a>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">O Condomínio</button>
+        <div class="submenu">
+          <a href="o-condominio.html">Identidade & blocos<small>História, tipologias e plantas</small></a>
+          <a href="estrutura.html">Estrutura & lazer<small>Piscinas, academia, salão e mais</small></a>
+          <a href="documentos.html">Documentos & plantas<small>Manual, garantias e as-built</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Convivência</button>
+        <div class="submenu">
+          <a href="normas.html">Normas de convivência<small>Silêncio, obras, pets e garagem</small></a>
+          <a href="reservas.html">Reservas de áreas<small>Prazos, taxas e como reservar</small></a>
+          <a href="guia.html">Guia do morador<small>Cartilha, telefones e dúvidas</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Gestão</button>
+        <div class="submenu">
+          <a href="governanca.html">Governança<small>Síndico, subsíndico e conselhos</small></a>
+          <a href="transparencia.html">Transparência<small>Orçamento, despesas e contratos</small></a>
+          <a href="portais.html">Portais & links úteis<small>Boletos, chamados e serviços</small></a>
+        </div>
+      </div>
       <a href="contato.html" class="ativo">Contato</a>
     </nav>
+    <div class="topo-acoes">
+      <a href="coral-assist.html" class="btn btn-coral btn-sm">Coral Assist</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+    </div>
   </div>
 </header>
 
+<main id="conteudo">
 <section class="pagina-topo">
   <div class="container">
     <div class="migalha"><a href="index.html">Início</a> · Contato</div>
     <h1>Contato</h1>
-    <p>Fale com a administração, a portaria ou a sindicância.</p>
+    <p>Fale com a portaria, a administração ou a sindicância pelo canal certo.</p>
   </div>
 </section>
 
 <section class="secao">
   <div class="container">
-    <div class="contato-grid">
-
-      <div>
-        <h2>Canais de atendimento</h2>
-        <p class="sub">Canais oficiais do condomínio.</p>
-
-        <div class="info-linha">
-          <span class="ic">📍</span>
-          <div><strong>Endereço</strong>Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058</div>
-        </div>
-        <div class="info-linha">
-          <span class="ic">☎️</span>
-          <div><strong>Telefone</strong><a href="tel:+5579991058273">(79) 99105-8273</a></div>
-        </div>
-        <div class="info-linha">
-          <span class="ic">💬</span>
-          <div><strong>WhatsApp</strong><a href="https://wa.me/5579991058273" target="_blank" rel="noopener" class="ext">Falar no WhatsApp</a></div>
-        </div>
-        <div class="info-linha">
-          <span class="ic">✉️</span>
-          <div><strong>E-mail do condomínio</strong><a href="mailto:condominiocoralvillage@gmail.com">condominiocoralvillage@gmail.com</a></div>
-        </div>
-        <div class="info-linha">
-          <span class="ic">🏢</span>
-          <div><strong>Administradora (Excelência)</strong><a href="https://wa.me/5579981494415" target="_blank" rel="noopener" class="ext">WhatsApp (79) 98149-4415</a></div>
-        </div>
-
-        <div class="nota" style="margin-top:12px">Para chamados, boletos, água, energia e emergências, veja a lista completa de <a href="guia.html">Telefones úteis no Guia do Morador</a>.</div>
-      </div>
-
-      <div class="card">
-        <h3 style="color:var(--azul-escuro);margin-bottom:6px">Envie uma mensagem</h3>
-        <p style="color:var(--texto-suave);font-size:14px;margin-bottom:18px">Formulário para moradores, inquilinos e prestadores.</p>
-        <form onsubmit="event.preventDefault(); document.getElementById('ok').style.display='block'; this.reset();">
-          <div class="form-campo">
-            <label for="nome">Nome</label>
-            <input id="nome" type="text" required placeholder="Seu nome completo">
-          </div>
-          <div class="form-campo">
-            <label for="perfil">Você é</label>
-            <select id="perfil">
-              <option>Morador</option>
-              <option>Inquilino</option>
-              <option>Prestador de serviço</option>
-              <option>Visitante</option>
-            </select>
-          </div>
-          <div class="form-campo">
-            <label for="unidade">Bloco / Unidade (se aplicável)</label>
-            <input id="unidade" type="text" placeholder="Ex.: Bali · Apto 101">
-          </div>
-          <div class="form-campo">
-            <label for="email">E-mail ou telefone</label>
-            <input id="email" type="text" required placeholder="Para retorno">
-          </div>
-          <div class="form-campo">
-            <label for="msg">Mensagem</label>
-            <textarea id="msg" required placeholder="Como podemos ajudar?"></textarea>
-          </div>
-          <button type="submit" class="btn btn-coral" style="width:100%">Enviar mensagem</button>
-          <p id="ok" style="display:none;color:var(--azul);margin-top:14px;font-weight:600">✓ Mensagem registrada. (Formulário demonstrativo — para envio real é preciso conectar um serviço de e-mail.)</p>
-        </form>
-      </div>
-
+    <span class="olho">WhatsApp</span>
+    <h2>Fale direto pelo canal certo</h2>
+    <p class="sub">Cada assunto tem um responsável. Escolher o canal certo acelera a resposta.</p>
+    <div class="grade g2">
+      <a class="zap-card" href="https://wa.me/5579991058273" target="_blank" rel="noopener">
+        <span class="zap-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></span>
+        <span><b>Portaria</b><span>(79) 99105-8273 · 24 horas</span></span>
+      </a>
+      <a class="zap-card" href="https://wa.me/5579981494415" target="_blank" rel="noopener">
+        <span class="zap-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></span>
+        <span><b>Administradora Excelência</b><span>(79) 98149-4415 · cadastro e financeiro</span></span>
+      </a>
+      <a class="zap-card" href="https://wa.me/5511995530560" target="_blank" rel="noopener">
+        <span class="zap-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></span>
+        <span><b>DSC Condominial</b><span>(11) 99553-0560 · boletos e quitação</span></span>
+      </a>
+      <a class="zap-card" href="https://wa.me/5579996106296" target="_blank" rel="noopener">
+        <span class="zap-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></span>
+        <span><b>PRIMASA Engenharia</b><span>(79) 99610-6296 · garantias da unidade</span></span>
+      </a>
+      <a class="zap-card" href="https://wa.me/5579981010715" target="_blank" rel="noopener">
+        <span class="zap-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></span>
+        <span><b>Energisa</b><span>(79) 98101-0715 · ligação de energia</span></span>
+      </a>
+      <a class="zap-card" href="https://wa.me/558004004482" target="_blank" rel="noopener">
+        <span class="zap-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></span>
+        <span><b>IGUÁ Saneamento</b><span>0800 400 4482 · ligação de água</span></span>
+      </a>
     </div>
   </div>
 </section>
 
+<section class="secao secao-alt">
+  <div class="container">
+    <div class="contato-grid">
+      <div>
+        <span class="olho">Canais oficiais</span>
+        <h2>Coral Village Residence</h2>
+        <p class="sub" style="margin-bottom:20px">Dados de contato do condomínio.</p>
+
+        <div class="info-linha">
+          <span class="icone-caixa mar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 21.5s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10.2" r="2.7"/></svg></span>
+          <div><strong>Endereço</strong><span>Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058</span></div>
+        </div>
+        <div class="info-linha">
+          <span class="icone-caixa mar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21 16.9v2.6a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.6 1.9 1.9 0 0 1 4 2.5h2.6a1.9 1.9 0 0 1 1.9 1.6c.12.9.34 1.8.65 2.6a1.9 1.9 0 0 1-.43 2L7.7 9.9a15 15 0 0 0 5.7 5.7l1.2-1.05a1.9 1.9 0 0 1 2-.43c.85.31 1.73.53 2.63.65a1.9 1.9 0 0 1 1.6 1.95Z"/></svg></span>
+          <div><strong>Portaria</strong><a href="tel:+5579991058273">(79) 99105-8273</a></div>
+        </div>
+        <div class="info-linha">
+          <span class="icone-caixa mar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6.5 9 6.5 9-6.5"/></svg></span>
+          <div><strong>E-mail do condomínio</strong><a href="mailto:condominiocoralvillage@gmail.com">condominiocoralvillage@gmail.com</a></div>
+        </div>
+        <div class="info-linha">
+          <span class="icone-caixa mar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M6 2.5h8L19 8v13.5H6V2.5Z"/><path d="M14 2.5V8h5"/><path d="M9 13h7M9 16.5h7"/></svg></span>
+          <div><strong>Liberação de obras</strong><a href="mailto:condominiocoralvillage@gmail.com?subject=Solicita%C3%A7%C3%A3o%20de%20libera%C3%A7%C3%A3o%20de%20obra">Solicitar por e-mail</a></div>
+        </div>
+        <div class="info-linha">
+          <span class="icone-caixa mar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 3.5v17M7 20.5h10"/><path d="M12 6.5 5 9M12 6.5 19 9"/><path d="M2 15a3 3 0 0 0 6 0L5 9 2 15ZM16 15a3 3 0 0 0 6 0l-3-6-3 6Z"/></svg></span>
+          <div><strong>CNPJ</strong><span>63.656.388/0001-01</span></div>
+        </div>
+
+        <div class="nota mt-24">Para dúvidas sobre normas, reservas, horários e procedimentos, o <a href="coral-assist.html">Coral Assist</a> responde na hora, 24 horas por dia.</div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:20px">Envie uma mensagem</h3>
+        <p style="color:var(--texto-suave);font-size:14px;margin-bottom:20px">Para moradores, inquilinos e prestadores de serviço.</p>
+        <form id="formContato">
+          <div class="form-campo"><label for="nome">Nome</label><input id="nome" type="text" required placeholder="Seu nome completo"></div>
+          <div class="form-campo"><label for="perfil">Você é</label><select id="perfil"><option>Morador proprietário</option><option>Inquilino</option><option>Prestador de serviço</option><option>Visitante</option></select></div>
+          <div class="form-campo"><label for="unidade">Bloco e unidade</label><input id="unidade" type="text" placeholder="Ex.: Bali · apto 101"></div>
+          <div class="form-campo"><label for="retorno">E-mail ou telefone</label><input id="retorno" type="text" required placeholder="Para retorno"></div>
+          <div class="form-campo"><label for="assunto">Assunto</label><select id="assunto"><option>Dúvida sobre normas</option><option>Reserva de área comum</option><option>Solicitação de obra</option><option>Reclamação</option><option>Sugestão</option><option>Outro</option></select></div>
+          <div class="form-campo"><label for="msg">Mensagem</label><textarea id="msg" required placeholder="Como podemos ajudar?"></textarea></div>
+          <button type="submit" class="btn btn-coral btn-bloco">Enviar mensagem</button>
+          <p id="okContato" class="oculto" style="color:var(--turquesa);margin-top:14px;font-weight:600;text-align:center">✓ Mensagem registrada.<br><span style="font-weight:400;font-size:13px">Protótipo: para envio real, conecte um serviço de formulário.</span></p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
 <footer class="rodape">
   <div class="container">
     <div class="rodape-grid">
-      <div>
-        <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
-        <h4>Coral Village Residence</h4>
-        <p style="font-size:14px">Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058</p>
+      <div class="rodape-marca">
+        <img class="marca-logo" src="logo.svg" alt="">
+        <strong>Coral Village Residence</strong>
+        <p>Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058<br>CNPJ 63.656.388/0001-01</p>
+        <div class="rodape-social">
+          <a href="https://wa.me/5579991058273" target="_blank" rel="noopener" aria-label="WhatsApp da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></a>
+          <a href="mailto:condominiocoralvillage@gmail.com" aria-label="E-mail do condomínio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6.5 9 6.5 9-6.5"/></svg></a>
+          <a href="tel:+5579991058273" aria-label="Telefone da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21 16.9v2.6a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.6 1.9 1.9 0 0 1 4 2.5h2.6a1.9 1.9 0 0 1 1.9 1.6c.12.9.34 1.8.65 2.6a1.9 1.9 0 0 1-.43 2L7.7 9.9a15 15 0 0 0 5.7 5.7l1.2-1.05a1.9 1.9 0 0 1 2-.43c.85.31 1.73.53 2.63.65a1.9 1.9 0 0 1 1.6 1.95Z"/></svg></a>
+        </div>
       </div>
       <div>
-        <h4>Navegação</h4>
-        <a href="o-condominio.html">O Condomínio</a>
-        <a href="estrutura.html">Estrutura & Lazer</a>
+        <h4>O Condomínio</h4>
+        <a href="o-condominio.html">Identidade &amp; blocos</a>
+        <a href="estrutura.html">Estrutura &amp; lazer</a>
+        <a href="documentos.html">Documentos</a>
+        <a href="coral-assist.html">Coral Assist (IA)</a>
+      </div>
+      <div>
+        <h4>Convivência</h4>
         <a href="normas.html">Normas</a>
         <a href="reservas.html">Reservas</a>
-      <a href="guia.html">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
+        <a href="guia.html">Guia do morador</a>
+        <a href="portais.html">Portais &amp; links</a>
       </div>
       <div>
-        <h4>Atendimento</h4>
-        <a href="tel:+5579991058273">📞 (79) 99105-8273</a>
-        <a href="administracao.html">Administração</a>
+        <h4>Gestão</h4>
+        <a href="governanca.html">Governança</a>
+        <a href="transparencia.html">Transparência</a>
         <a href="contato.html">Contato</a>
+        <a href="area-morador.html">Área do morador</a>
       </div>
     </div>
-    <div class="rodape-base">© 2026 Coral Village Residence · Portal informativo do condomínio</div>
+    <div class="rodape-base">
+      <span>© 2026 Coral Village Residence · Portal oficial do condomínio</span>
+      <span>Gestão 2025–2027 · Síndico Tarcísio Malta · Subsíndico João Cosme Sena Sá</span>
+    </div>
   </div>
 </footer>
 
+<button class="assist-lanca" id="assistLanca" type="button" aria-label="Abrir o Coral Assist">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5-2-6.5L3.5 11 10 9l2-6.5Z"/><path d="M18.5 3.5 19.2 5.8 21.5 6.5 19.2 7.2 18.5 9.5 17.8 7.2 15.5 6.5 17.8 5.8 18.5 3.5Z"/></svg><span class="txt">Coral Assist</span><span class="ponto"></span>
+</button>
+
+<section class="assist-painel" id="assistPainel" aria-label="Coral Assist">
+  <div class="assist-topo">
+    <span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M20.5 12.8c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.4L3.5 21l1.5-4.1A6.8 6.8 0 0 1 3.5 12.8c0-4 3.8-7.3 8.5-7.3s8.5 3.3 8.5 7.3Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span>
+    <div><b>Coral Assist</b><small>Responde com base nos documentos oficiais</small></div>
+    <button class="assist-fechar" id="assistFechar" type="button" aria-label="Fechar">×</button>
+  </div>
+  <div class="assist-corpo" id="assistCorpo"></div>
+  <div class="assist-sugestoes" id="assistSugestoes"></div>
+  <div class="assist-rodape">
+    <form class="assist-form" id="assistForm">
+      <input type="text" id="assistEntrada" placeholder="Pergunte sobre o condomínio…" autocomplete="off">
+      <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21.5 2.5 11 13"/><path d="M21.5 2.5 15 21.5l-4-8.5-8.5-4 19-6.5Z"/></svg></button>
+    </form>
+    <p class="assist-aviso">Respostas geradas a partir da convenção, do regimento e dos documentos oficiais.</p>
+  </div>
+</section>
+
+
+<script src="assets/site.js" defer></script>
 </body>
 </html>

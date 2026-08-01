@@ -4,200 +4,229 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Guia do Morador — Coral Village Residence</title>
-<meta name="description" content="Cartilha de convivência e informações do Coral Village: taxas, app GRUVI, telefones úteis e dúvidas frequentes.">
+<meta name="description" content="Taxa de condomínio, app GRUVI, telefones úteis e as dúvidas mais frequentes dos moradores do Coral Village.">
+<meta property="og:title" content="Guia do Morador — Coral Village Residence">
+<meta property="og:description" content="Taxa de condomínio, app GRUVI, telefones úteis e as dúvidas mais frequentes dos moradores do Coral Village.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="imagens/aerea.jpg">
+<meta name="theme-color" content="#E8604C">
+<link rel="canonical" href="https://joaocss.github.io/coral-village-residence/guia.html">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 
+<a href="#conteudo" class="oculto">Ir para o conteúdo</a>
+
 <header class="topo">
   <div class="topo-inner">
     <a class="marca" href="index.html">
-      <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
+      <img class="marca-logo" src="logo.svg" alt="">
       <span class="marca-txt"><strong>Coral Village</strong><span>Residence</span></span>
     </a>
-    <button class="menu-btn" onclick="document.getElementById('nav').classList.toggle('aberto')">☰</button>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" aria-label="Navegação principal">
       <a href="index.html">Início</a>
-      <a href="o-condominio.html">O Condomínio</a>
-      <a href="estrutura.html">Estrutura & Lazer</a>
-      <a href="normas.html">Normas</a>
-      <a href="reservas.html">Reservas</a>
-      <a href="guia.html" class="ativo">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
-      <a href="administracao.html">Administração</a>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">O Condomínio</button>
+        <div class="submenu">
+          <a href="o-condominio.html">Identidade & blocos<small>História, tipologias e plantas</small></a>
+          <a href="estrutura.html">Estrutura & lazer<small>Piscinas, academia, salão e mais</small></a>
+          <a href="documentos.html">Documentos & plantas<small>Manual, garantias e as-built</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo ativo" data-grupo>
+        <button type="button" aria-expanded="false">Convivência</button>
+        <div class="submenu">
+          <a href="normas.html">Normas de convivência<small>Silêncio, obras, pets e garagem</small></a>
+          <a href="reservas.html">Reservas de áreas<small>Prazos, taxas e como reservar</small></a>
+          <a href="guia.html">Guia do morador<small>Cartilha, telefones e dúvidas</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Gestão</button>
+        <div class="submenu">
+          <a href="governanca.html">Governança<small>Síndico, subsíndico e conselhos</small></a>
+          <a href="transparencia.html">Transparência<small>Orçamento, despesas e contratos</small></a>
+          <a href="portais.html">Portais & links úteis<small>Boletos, chamados e serviços</small></a>
+        </div>
+      </div>
       <a href="contato.html">Contato</a>
     </nav>
+    <div class="topo-acoes">
+      <a href="coral-assist.html" class="btn btn-coral btn-sm">Coral Assist</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+    </div>
   </div>
 </header>
 
+<main id="conteudo">
 <section class="pagina-topo">
   <div class="container">
     <div class="migalha"><a href="index.html">Início</a> · Guia do Morador</div>
     <h1>Guia do Morador</h1>
-    <p>Cartilha de convivência e informações. Leia sempre que tiver dúvida.</p>
+    <p>Cartilha de convivência, telefones úteis e respostas para as dúvidas mais frequentes.</p>
   </div>
 </section>
 
-<!-- Informacoes basicas -->
 <section class="secao">
   <div class="container">
-    <h2>Informações básicas</h2>
-    <p class="sub">Dados essenciais do dia a dia do condomínio.</p>
+    <span class="olho">O essencial</span>
+    <h2>Informações básicas do dia a dia</h2>
+    <p class="sub">O que todo morador precisa saber antes de perguntar no grupo.</p>
     <div class="grade g3">
-      <div class="card"><span class="ic">💰</span><h3>Taxa de condomínio</h3><p><strong>R$ 395,00</strong> · vencimento todo dia <strong>10</strong>.</p></div>
-      <div class="card"><span class="ic">🧾</span><h3>Taxa extra</h3><p>Parcelável em 6x (R$ 31,88) ou 15x (R$ 72,80).</p></div>
-      <div class="card"><span class="ic">🅿️</span><h3>Estacionamento</h3><p>Uma vaga por unidade.</p></div>
-      <div class="card"><span class="ic">🔥</span><h3>Gás</h3><p>Fornecimento pela Supergasbras.</p></div>
-      <div class="card"><span class="ic">💳</span><h3>Boletos</h3><p>Emitidos pela garantidora DSC.</p></div>
-      <div class="card"><span class="ic">🏢</span><h3>Administradora</h3><p>Excelência Condominial.</p></div>
+      <div class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19M6 14.5h4"/></svg></span><h3>Taxa de condomínio</h3><p><strong>R$ 395,00</strong> com bônus de adimplência · R$ 445,00 sem bônus. Vencimento todo dia <strong>10</strong>.</p></div>
+      <div class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M6 2.5h8L19 8v13.5H6V2.5Z"/><path d="M14 2.5V8h5"/><path d="M9 13h7M9 16.5h7"/></svg></span><h3>Taxa extra</h3><p>Parcelável em 6x de R$ 31,88 ou 15x de R$ 72,80.</p></div>
+      <div class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M4.5 16.5h15M6 16.5v2h2.5v-2M15.5 16.5v2H18v-2"/><path d="M4.2 16.5 5.6 10a2 2 0 0 1 1.9-1.5h9a2 2 0 0 1 1.9 1.5l1.4 6.5"/><path d="M6 13h12"/><circle cx="7.5" cy="13.8" r=".6"/><circle cx="16.5" cy="13.8" r=".6"/></svg></span><h3>Estacionamento</h3><p>Uma vaga por unidade. Visitantes usam as vagas laterais, fora do condomínio.</p></div>
+      <div class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 22c3.9 0 7-3 7-6.8 0-4.2-4-5.6-4-9.2-2 .8-3 2.4-3 4-1.2-.7-1.8-2-1.8-3.4C7.4 8.2 5 11 5 15.2 5 19 8.1 22 12 22Z"/><path d="M12 22c1.7 0 3-1.4 3-3.1 0-2-1.8-2.6-1.8-4.3-1.5.8-2.2 2.2-2.2 3.6 0 2 .6 3.8 1 3.8Z"/></svg></span><h3>Gás</h3><p>Fornecimento pela Supergasbras, com medição individual por unidade.</p></div>
+      <div class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19M6 14.5h4"/></svg></span><h3>Boletos</h3><p>Emitidos pela garantidora DSC Condominial.</p></div>
+      <div class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6"/><path d="M16.5 5.2a3.3 3.3 0 0 1 0 6.3M17.5 14.8c2.4.6 4 2.5 4 5.2"/></svg></span><h3>Administradora</h3><p>Excelência Condominial — cadastro, financeiro e assembleias.</p></div>
     </div>
   </div>
 </section>
 
-<!-- App GRUVI -->
 <section class="secao secao-alt">
   <div class="container">
-    <div class="grade g2" style="align-items:center">
+    <div class="faixa-img">
       <div>
-        <h2>App GRUVI</h2>
-        <p style="color:var(--texto-suave);margin-bottom:14px">O aplicativo oficial para moradores. Baixe na loja do seu celular (App Store ou Play Store) buscando por <strong>"Gruvi"</strong>.</p>
+        <span class="olho">Aplicativo oficial</span>
+        <h2>Tudo o que o GRUVI resolve</h2>
+        <p>O GRUVI é o aplicativo oficial dos moradores do Coral Village. Baixe na loja do seu celular buscando por <strong>"Gruvi"</strong>.</p>
         <ul class="regra-lista">
-          <li>Reserva de áreas comuns (salão, churrasqueira, car wash).</li>
+          <li>Reserva de áreas comuns: salão, churrasqueira e car wash.</li>
           <li>Agendamento de <strong>mudanças</strong>.</li>
-          <li>Acesso a <strong>atas de assembleia</strong>, <strong>regimento interno</strong>, <strong>convenção</strong> e demais documentos.</li>
+          <li>Acesso a <strong>atas de assembleia</strong>, <strong>regimento interno</strong> e <strong>convenção</strong>.</li>
+          <li>Comunicados oficiais da administração.</li>
         </ul>
       </div>
       <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">Atualização de cadastro</h3>
-        <p style="color:var(--texto-suave)">Novos proprietários e inquilinos devem atualizar o cadastro com a administradora Excelência pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a>, enviando: nome completo, CPF, apartamento, bloco, e-mail, e se é proprietário ou inquilino (com matrícula do imóvel ou contrato de locação digitalizado).</p>
+        <h3>Atualização de cadastro</h3>
+        <p style="color:var(--texto-suave);margin-bottom:14px">Novos proprietários e inquilinos devem atualizar o cadastro com a administradora Excelência pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a>, enviando:</p>
+        <ul class="regra-lista">
+          <li>Nome completo e CPF</li>
+          <li>Bloco e número do apartamento</li>
+          <li>E-mail e telefone de contato</li>
+          <li>Se é proprietário ou inquilino</li>
+          <li>Matrícula do imóvel ou contrato de locação digitalizado</li>
+        </ul>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Telefones uteis -->
 <section class="secao">
   <div class="container">
+    <span class="olho">Contatos</span>
     <h2>Telefones úteis</h2>
-    <p class="sub">Leia antes de perguntar no grupo. Cada assunto tem o canal certo.</p>
+    <p class="sub">Cada assunto tem o canal certo. Leia antes de perguntar no grupo.</p>
     <div class="tabela-wrap">
       <table class="dados">
-        <thead><tr><th>Assunto</th><th>Contato</th></tr></thead>
+        <thead><tr><th>Assunto</th><th>Canal</th></tr></thead>
         <tbody>
-          <tr><td>2ª via de boleto / declaração de quitação (DSC)</td><td>WhatsApp (11) 99553-0560</td></tr>
-          <tr><td>Abrir chamado da unidade — PRIMASA</td><td>WhatsApp (79) 99610-6296 · contato@primasaengenharia.com.br</td></tr>
-          <tr><td>Portaria</td><td>WhatsApp (79) 99105-8273</td></tr>
-          <tr><td>Cadastro e acesso ao app GRUVI (Excelência)</td><td>WhatsApp (79) 98149-4415</td></tr>
+          <tr><td><strong>Portaria</strong> (24h)</td><td>WhatsApp (79) 99105-8273</td></tr>
+          <tr><td>2ª via de boleto e declaração de quitação</td><td>DSC · WhatsApp (11) 99553-0560</td></tr>
+          <tr><td>Chamado de garantia da unidade</td><td>PRIMASA · WhatsApp (79) 99610-6296 · contato@primasaengenharia.com.br</td></tr>
+          <tr><td>Cadastro e acesso ao app GRUVI</td><td>Excelência · WhatsApp (79) 98149-4415</td></tr>
           <tr><td>Liberação de obras na unidade</td><td>condominiocoralvillage@gmail.com</td></tr>
-          <tr><td>Ligação de água — IGUÁ</td><td>0800 400 4482 (WhatsApp)</td></tr>
-          <tr><td>Ligação de energia — Energisa</td><td>WhatsApp (79) 98101-0715</td></tr>
-          <tr><td>Briga ou muito barulho — Polícia Militar</td><td>190 (e avisar a portaria)</td></tr>
-          <tr><td>Emergência médica — SAMU</td><td>192</td></tr>
-          <tr><td>Incêndio — Bombeiros</td><td>193</td></tr>
+          <tr><td>Ligação de água</td><td>IGUÁ · 0800 400 4482 (WhatsApp)</td></tr>
+          <tr><td>Ligação de energia</td><td>Energisa · WhatsApp (79) 98101-0715</td></tr>
+          <tr><td><strong>Briga ou barulho excessivo</strong></td><td>Polícia Militar · 190 (e avise a portaria)</td></tr>
+          <tr><td><strong>Emergência médica</strong></td><td>SAMU · 192</td></tr>
+          <tr><td><strong>Incêndio</strong></td><td>Corpo de Bombeiros · 193</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 </section>
 
-<!-- Duvidas frequentes -->
 <section class="secao secao-alt">
-  <div class="container">
-    <h2>Dúvidas frequentes</h2>
-    <p class="sub">As perguntas que mais aparecem no grupo.</p>
-    <div class="grade g2">
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🚚 Mudanças e entregas</h3>
-        <ul class="regra-lista">
-          <li>Mudanças: agendamento pelo app <strong>GRUVI</strong>.</li>
-          <li>A portaria <strong>não</strong> recebe eletrodomésticos de grande porte (geladeira, fogão, máquina de lavar) sem a presença do morador.</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🐾 Pets e estacionamento</h3>
-        <ul class="regra-lista">
-          <li>Pets nas áreas comuns somente na guia, e o dono deve recolher as fezes.</li>
-          <li>Estacione apenas na sua vaga; visitantes usam as vagas laterais fora do condomínio.</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🏠 Alterações na unidade</h3>
-        <ul class="regra-lista">
-          <li>Rede de proteção: cor <strong>preta</strong>.</li>
-          <li>Película (fumê) liberada em portas e janelas.</li>
-          <li>Cortina de vidro: vidros <strong>transparentes</strong>.</li>
-          <li>Voltagem do chuveiro: <strong>220v</strong>.</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🔨 Obras e ruído</h3>
-        <ul class="regra-lista">
-          <li>Quebra de piso, furadeira e atividades ruidosas: seg a sex 8h–12h e 14h–18h; sábados 8h–13h.</li>
-          <li><strong>Proibido</strong> obras aos domingos e feriados.</li>
-          <li>Comunicar a obra previamente por <strong>condominiocoralvillage@gmail.com</strong>.</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🔑 Aluguel do imóvel</h3>
-        <ul class="regra-lista">
-          <li>Entregar cópia do contrato de locação autenticada em cartório.</li>
-          <li>Prazo mínimo de locação: 12 meses.</li>
-        </ul>
-      </div>
-
-      <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro)">🚭 Janelas e sacadas</h3>
-        <ul class="regra-lista">
-          <li>Proibido atirar comidas, bitucas de cigarro ou quaisquer objetos pelas janelas ou sacadas.</li>
-        </ul>
-      </div>
-
-    </div>
-
-    <div class="nota" style="margin-top:28px">
-      Conteúdo baseado na Cartilha de Convivência publicada pela sindicância. As regras de uso da piscina e demais áreas estão detalhadas em <a href="normas.html">Normas</a>. Para reservas, use o app GRUVI (ver <a href="reservas.html">Reservas</a>).
+  <div class="container container-estreito">
+    <span class="olho">Dúvidas frequentes</span>
+    <h2 class="centro">As perguntas que mais aparecem no grupo</h2>
+    <p class="sub centro">Se a sua não estiver aqui, pergunte ao <a href="coral-assist.html">Coral Assist</a>.</p>
+    <div class="mt-40">
+      <details class="acordeao"><summary>Quanto custa e quando vence a taxa de condomínio?</summary><div class="conteudo"><p>A taxa condominial ordinária aprovada em assembleia é de <strong>R$ 395,00</strong> com bônus de adimplência, e <strong>R$ 445,00</strong> sem o bônus. O vencimento é todo dia <strong>10</strong>.</p><p>A taxa extra aprovada é parcelável em 6x de R$ 31,88 ou 15x de R$ 72,80.</p></div></details>
+      <details class="acordeao"><summary>Como emito a 2ª via do boleto?</summary><div class="conteudo"><p>Os boletos são emitidos pela garantidora <strong>DSC Condominial</strong>. Acesse o portal na página de <a href='portais.html'>Portais</a> ou fale pelo WhatsApp (11) 99553-0560.</p></div></details>
+      <details class="acordeao"><summary>Como abro um chamado de assistência técnica?</summary><div class="conteudo"><p>Chamados de garantia e assistência técnica são abertos junto à construtora <strong>PRIMASA</strong>, pelo portal do cliente (veja <a href='portais.html'>Portais</a>), pelo WhatsApp (79) 99610-6296 ou pelo e-mail contato@primasaengenharia.com.br.</p><p>Os prazos de garantia por sistema estão no <a href='documentos.html'>Anexo I do Manual do Proprietário</a>.</p></div></details>
+      <details class="acordeao"><summary>Como agendo uma mudança?</summary><div class="conteudo"><p>Mudanças são agendadas pelo aplicativo <strong>GRUVI</strong>. A portaria <strong>não</strong> recebe eletrodomésticos de grande porte (geladeira, fogão, máquina de lavar) sem a presença do morador.</p></div></details>
+      <details class="acordeao"><summary>Vou alugar meu apartamento. O que preciso fazer?</summary><div class="conteudo"><p>Entregue à administradora uma cópia do contrato de locação autenticada em cartório. O prazo mínimo de locação é de <strong>12 meses</strong>.</p><p>Atenção: pela Convenção, <strong>inquilinos não podem se candidatar ao cargo de síndico</strong>.</p></div></details>
+      <details class="acordeao"><summary>Posso mudar a fachada ou instalar rede de proteção?</summary><div class="conteudo"><p>Rede de proteção somente na cor <strong>preta</strong>. Película (fumê) liberada em portas e janelas. Cortina de vidro apenas com vidros <strong>transparentes</strong>. A voltagem do chuveiro é <strong>220v</strong>.</p></div></details>
+      <details class="acordeao"><summary>Como faço para reclamar de barulho?</summary><div class="conteudo"><p>Comunique a portaria, que interfonará para a unidade. Se o incômodo persistir, trata-se de infração legal e a Polícia Militar pode ser acionada pelo <strong>190</strong> — avise a portaria em seguida.</p></div></details>
+      <details class="acordeao"><summary>Onde encontro a convenção e o regimento interno?</summary><div class="conteudo"><p>Os documentos normativos (convenção, regimento interno e atas de assembleia) estão disponíveis no aplicativo <strong>GRUVI</strong>. Manual do proprietário, garantias e plantas estão em <a href='documentos.html'>Documentos</a>.</p><p>Você também pode perguntar diretamente ao <a href='coral-assist.html'>Coral Assist</a>.</p></div></details>
     </div>
   </div>
 </section>
 
+</main>
+
 <footer class="rodape">
   <div class="container">
     <div class="rodape-grid">
-      <div>
-        <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
-        <h4>Coral Village Residence</h4>
-        <p style="font-size:14px">Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058</p>
+      <div class="rodape-marca">
+        <img class="marca-logo" src="logo.svg" alt="">
+        <strong>Coral Village Residence</strong>
+        <p>Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058<br>CNPJ 63.656.388/0001-01</p>
+        <div class="rodape-social">
+          <a href="https://wa.me/5579991058273" target="_blank" rel="noopener" aria-label="WhatsApp da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></a>
+          <a href="mailto:condominiocoralvillage@gmail.com" aria-label="E-mail do condomínio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6.5 9 6.5 9-6.5"/></svg></a>
+          <a href="tel:+5579991058273" aria-label="Telefone da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21 16.9v2.6a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.6 1.9 1.9 0 0 1 4 2.5h2.6a1.9 1.9 0 0 1 1.9 1.6c.12.9.34 1.8.65 2.6a1.9 1.9 0 0 1-.43 2L7.7 9.9a15 15 0 0 0 5.7 5.7l1.2-1.05a1.9 1.9 0 0 1 2-.43c.85.31 1.73.53 2.63.65a1.9 1.9 0 0 1 1.6 1.95Z"/></svg></a>
+        </div>
       </div>
       <div>
-        <h4>Navegação</h4>
-        <a href="o-condominio.html">O Condomínio</a>
-        <a href="estrutura.html">Estrutura & Lazer</a>
-        <a href="normas.html">Normas</a>
-        <a href="guia.html">Guia do Morador</a>
+        <h4>O Condomínio</h4>
+        <a href="o-condominio.html">Identidade &amp; blocos</a>
+        <a href="estrutura.html">Estrutura &amp; lazer</a>
         <a href="documentos.html">Documentos</a>
-        <a href="portais.html">Portais</a>
+        <a href="coral-assist.html">Coral Assist (IA)</a>
       </div>
       <div>
-        <h4>Atendimento</h4>
-        <a href="tel:+5579991058273">📞 (79) 99105-8273</a>
-        <a href="administracao.html">Administração</a>
+        <h4>Convivência</h4>
+        <a href="normas.html">Normas</a>
+        <a href="reservas.html">Reservas</a>
+        <a href="guia.html">Guia do morador</a>
+        <a href="portais.html">Portais &amp; links</a>
+      </div>
+      <div>
+        <h4>Gestão</h4>
+        <a href="governanca.html">Governança</a>
+        <a href="transparencia.html">Transparência</a>
         <a href="contato.html">Contato</a>
+        <a href="area-morador.html">Área do morador</a>
       </div>
     </div>
-    <div class="rodape-base">© 2026 Coral Village Residence · Portal informativo do condomínio</div>
+    <div class="rodape-base">
+      <span>© 2026 Coral Village Residence · Portal oficial do condomínio</span>
+      <span>Gestão 2025–2027 · Síndico Tarcísio Malta · Subsíndico João Cosme Sena Sá</span>
+    </div>
   </div>
 </footer>
 
+<button class="assist-lanca" id="assistLanca" type="button" aria-label="Abrir o Coral Assist">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5-2-6.5L3.5 11 10 9l2-6.5Z"/><path d="M18.5 3.5 19.2 5.8 21.5 6.5 19.2 7.2 18.5 9.5 17.8 7.2 15.5 6.5 17.8 5.8 18.5 3.5Z"/></svg><span class="txt">Coral Assist</span><span class="ponto"></span>
+</button>
+
+<section class="assist-painel" id="assistPainel" aria-label="Coral Assist">
+  <div class="assist-topo">
+    <span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M20.5 12.8c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.4L3.5 21l1.5-4.1A6.8 6.8 0 0 1 3.5 12.8c0-4 3.8-7.3 8.5-7.3s8.5 3.3 8.5 7.3Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span>
+    <div><b>Coral Assist</b><small>Responde com base nos documentos oficiais</small></div>
+    <button class="assist-fechar" id="assistFechar" type="button" aria-label="Fechar">×</button>
+  </div>
+  <div class="assist-corpo" id="assistCorpo"></div>
+  <div class="assist-sugestoes" id="assistSugestoes"></div>
+  <div class="assist-rodape">
+    <form class="assist-form" id="assistForm">
+      <input type="text" id="assistEntrada" placeholder="Pergunte sobre o condomínio…" autocomplete="off">
+      <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21.5 2.5 11 13"/><path d="M21.5 2.5 15 21.5l-4-8.5-8.5-4 19-6.5Z"/></svg></button>
+    </form>
+    <p class="assist-aviso">Respostas geradas a partir da convenção, do regimento e dos documentos oficiais.</p>
+  </div>
+</section>
+
+
+<script src="assets/site.js" defer></script>
 </body>
 </html>

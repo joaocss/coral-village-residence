@@ -4,42 +4,69 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>O Condomínio — Coral Village Residence</title>
-<meta name="description" content="Conheça o Coral Village Residence: identidade, localização, blocos e tipologias de apartamentos.">
+<meta name="description" content="Identidade, blocos Bali, Capri e Maldivas, tipologias de apartamentos e plantas do Coral Village Residence.">
+<meta property="og:title" content="O Condomínio — Coral Village Residence">
+<meta property="og:description" content="Identidade, blocos Bali, Capri e Maldivas, tipologias de apartamentos e plantas do Coral Village Residence.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="imagens/aerea.jpg">
+<meta name="theme-color" content="#E8604C">
+<link rel="canonical" href="https://joaocss.github.io/coral-village-residence/o-condominio.html">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 
+<a href="#conteudo" class="oculto">Ir para o conteúdo</a>
+
 <header class="topo">
   <div class="topo-inner">
     <a class="marca" href="index.html">
-      <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
+      <img class="marca-logo" src="logo.svg" alt="">
       <span class="marca-txt"><strong>Coral Village</strong><span>Residence</span></span>
     </a>
-    <button class="menu-btn" onclick="document.getElementById('nav').classList.toggle('aberto')">☰</button>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" aria-label="Navegação principal">
       <a href="index.html">Início</a>
-      <a href="o-condominio.html" class="ativo">O Condomínio</a>
-      <a href="estrutura.html">Estrutura & Lazer</a>
-      <a href="normas.html">Normas</a>
-      <a href="reservas.html">Reservas</a>
-      <a href="guia.html">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
-      <a href="administracao.html">Administração</a>
+      <div class="nav-grupo ativo" data-grupo>
+        <button type="button" aria-expanded="false">O Condomínio</button>
+        <div class="submenu">
+          <a href="o-condominio.html">Identidade & blocos<small>História, tipologias e plantas</small></a>
+          <a href="estrutura.html">Estrutura & lazer<small>Piscinas, academia, salão e mais</small></a>
+          <a href="documentos.html">Documentos & plantas<small>Manual, garantias e as-built</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Convivência</button>
+        <div class="submenu">
+          <a href="normas.html">Normas de convivência<small>Silêncio, obras, pets e garagem</small></a>
+          <a href="reservas.html">Reservas de áreas<small>Prazos, taxas e como reservar</small></a>
+          <a href="guia.html">Guia do morador<small>Cartilha, telefones e dúvidas</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Gestão</button>
+        <div class="submenu">
+          <a href="governanca.html">Governança<small>Síndico, subsíndico e conselhos</small></a>
+          <a href="transparencia.html">Transparência<small>Orçamento, despesas e contratos</small></a>
+          <a href="portais.html">Portais & links úteis<small>Boletos, chamados e serviços</small></a>
+        </div>
+      </div>
       <a href="contato.html">Contato</a>
     </nav>
+    <div class="topo-acoes">
+      <a href="coral-assist.html" class="btn btn-coral btn-sm">Coral Assist</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+    </div>
   </div>
 </header>
 
+<main id="conteudo">
 <section class="pagina-topo com-foto">
-  <div class="topo-bg">
-    <picture><source srcset="imagens/aerea.webp" type="image/webp"><img src="imagens/aerea.jpg" alt="" aria-hidden="true"></picture>
-  </div>
+  <div class="topo-bg"><picture><source srcset="imagens/aerea.webp" type="image/webp"><img src="imagens/aerea.jpg" alt="" class="" aria-hidden=true></picture></div>
   <div class="container">
     <div class="migalha"><a href="index.html">Início</a> · O Condomínio</div>
     <h1>O Condomínio</h1>
@@ -49,22 +76,24 @@
 
 <section class="secao">
   <div class="container">
-    <div class="grade g2" style="align-items:center">
+    <div class="grade g23" style="align-items:start">
       <div>
-        <h2>Identidade</h2>
-        <p style="color:var(--texto-suave);margin-bottom:16px">O Coral Village Residence é um condomínio residencial de conceito resort, situado à beira do litoral de Barra dos Coqueiros. O nome do empreendimento e o endereço, na Costa Paradiso, traduzem a proposta: viver com a sensação permanente de férias, cercado por áreas verdes, lazer completo e a brisa do mar.</p>
-        <p style="color:var(--texto-suave)">São 192 apartamentos distribuídos em três blocos, cada um batizado com o nome de um destino paradisíaco — Bali, Capri e Maldivas.</p>
+        <span class="olho">Identidade</span>
+        <h2>Conceito resort à beira do litoral sergipano</h2>
+        <p class="sub">O Coral Village Residence é um condomínio residencial situado na Costa Paradiso, em Barra dos Coqueiros. O nome do empreendimento traduz a proposta: viver com a sensação permanente de férias, cercado por áreas verdes, lazer completo e a brisa do mar.</p>
+        <p style="color:var(--texto-suave)">São 192 apartamentos distribuídos em três blocos, cada um batizado com o nome de um destino paradisíaco — Bali, Capri e Maldivas. A gestão é conduzida por síndico e subsíndico eleitos em assembleia, com apoio de conselhos fiscal e consultivo.</p>
       </div>
       <div class="card card-borda">
-        <h3 style="color:var(--azul-escuro);margin-bottom:14px">Ficha do empreendimento</h3>
-        <ul class="regra-lista">
+        <h3>Ficha do empreendimento</h3>
+        <ul class="regra-lista mt-8">
           <li><strong>Nome:</strong> Coral Village Residence</li>
-          <li><strong>Tipo:</strong> Condomínio residencial</li>
-          <li><strong>Endereço:</strong> Alameda Barra Village, 163 — Costa Paradiso</li>
+          <li><strong>CNPJ:</strong> 63.656.388/0001-01</li>
+          <li><strong>Endereço:</strong> Alameda Barra Village, 163</li>
+          <li><strong>Bairro:</strong> Costa Paradiso</li>
           <li><strong>Cidade:</strong> Barra dos Coqueiros / SE</li>
           <li><strong>CEP:</strong> 49141-058</li>
           <li><strong>Unidades:</strong> 192 apartamentos</li>
-          <li><strong>Blocos:</strong> 3 (Bali, Capri, Maldivas)</li>
+          <li><strong>Blocos:</strong> 3 (Bali, Capri e Maldivas)</li>
         </ul>
       </div>
     </div>
@@ -73,99 +102,140 @@
 
 <section class="secao secao-alt">
   <div class="container centro">
-    <h2>Os três blocos</h2>
-    <p class="sub">Cada bloco carrega a identidade de um paraíso litorâneo.</p>
-    <div class="grade g3">
-      <div class="card bloco-card"><div class="capa com-img"><picture><source srcset="imagens/bloco-bali.webp" type="image/webp"><img src="imagens/bloco-bali.jpg" alt="Bloco Bali" loading="lazy"></picture><span class="rotulo">🌴</span></div><div class="corpo"><h3>Bali</h3><span class="num">Bloco A</span></div></div>
-      <div class="card bloco-card"><div class="capa com-img"><picture><source srcset="imagens/bloco-capri.webp" type="image/webp"><img src="imagens/bloco-capri.jpg" alt="Bloco Capri" loading="lazy"></picture><span class="rotulo">⛵</span></div><div class="corpo"><h3>Capri</h3><span class="num">Bloco B</span></div></div>
-      <div class="card bloco-card"><div class="capa com-img"><picture><source srcset="imagens/bloco-maldivas.webp" type="image/webp"><img src="imagens/bloco-maldivas.jpg" alt="Bloco Maldivas" loading="lazy"></picture><span class="rotulo">🏝️</span></div><div class="corpo"><h3>Maldivas</h3><span class="num">Bloco C</span></div></div>
+    <span class="olho">Os três blocos</span>
+    <h2>Cada bloco carrega a identidade de um paraíso</h2>
+    <p class="sub">Bali, Capri e Maldivas abrigam as 192 unidades do condomínio.</p>
+    <div class="grade g3" style="text-align:left">
+      <div class="card bloco-card">
+  <div class="capa"><picture><source srcset="imagens/bloco-bali.webp" type="image/webp"><img src="imagens/bloco-bali.jpg" alt="Bloco Bali" class="" ></picture><span class="rotulo">🌴</span></div>
+  <div class="corpo" style="text-align:center"><h3>Bali</h3><span class="num">Bloco 1</span></div>
+</div>
+      <div class="card bloco-card">
+  <div class="capa"><picture><source srcset="imagens/bloco-capri.webp" type="image/webp"><img src="imagens/bloco-capri.jpg" alt="Bloco Capri" class="" ></picture><span class="rotulo">⛵</span></div>
+  <div class="corpo" style="text-align:center"><h3>Capri</h3><span class="num">Bloco 2</span></div>
+</div>
+      <div class="card bloco-card">
+  <div class="capa"><picture><source srcset="imagens/bloco-maldivas.webp" type="image/webp"><img src="imagens/bloco-maldivas.jpg" alt="Bloco Maldivas" class="" ></picture><span class="rotulo">🏝️</span></div>
+  <div class="corpo" style="text-align:center"><h3>Maldivas</h3><span class="num">Bloco 3</span></div>
+</div>
     </div>
   </div>
 </section>
 
 <section class="secao">
   <div class="container">
-    <h2 class="centro">Tipologias de apartamentos</h2>
-    <p class="sub centro">Unidades de aproximadamente 84 m² a 109 m². As unidades térreas têm metragem maior.</p>
+    <span class="olho">Tipologias</span>
+    <h2 class="centro">Plantas e metragens</h2>
+    <p class="sub centro">Unidades de aproximadamente 84 m² a 109 m². As unidades térreas têm metragem maior, por incluírem área externa.</p>
     <div class="tabela-wrap">
       <table class="dados">
-        <thead><tr><th>Tipo</th><th>Posição</th><th>Área total (m²)</th></tr></thead>
+        <thead><tr><th>Tipo</th><th>Posição</th><th class="num">Área total</th><th class="num">Fração ideal</th></tr></thead>
         <tbody>
-          <tr><td>Tipo 1</td><td>Térreo</td><td>109,37</td></tr>
-          <tr><td>Tipo 1</td><td>Tipo</td><td>104,90</td></tr>
-          <tr><td>Tipo 2</td><td>Térreo</td><td>91,37</td></tr>
-          <tr><td>Tipo 2</td><td>Tipo</td><td>84,62</td></tr>
-          <tr><td>Tipo 3</td><td>Térreo</td><td>95,22</td></tr>
-          <tr><td>Tipo 3</td><td>Tipo</td><td>83,78</td></tr>
-          <tr><td>Tipo 4 (Bloco B)</td><td>Térreo</td><td>97,21</td></tr>
-          <tr><td>Tipo 4 (Bloco B)</td><td>Tipo</td><td>84,96</td></tr>
+          <tr><td><strong>Tipo 1</strong></td><td>Térreo</td><td class="num">109,37 m²</td><td class="num">0,006310</td></tr>
+          <tr><td><strong>Tipo 1</strong></td><td>Pavimento tipo</td><td class="num">104,90 m²</td><td class="num">0,006052</td></tr>
+          <tr><td><strong>Tipo 2</strong></td><td>Térreo</td><td class="num">91,37 m²</td><td class="num">0,005272</td></tr>
+          <tr><td><strong>Tipo 2</strong></td><td>Pavimento tipo</td><td class="num">84,62 m²</td><td class="num">0,004883</td></tr>
+          <tr><td><strong>Tipo 3</strong></td><td>Térreo</td><td class="num">95,22 m²</td><td class="num">0,005494</td></tr>
+          <tr><td><strong>Tipo 3</strong></td><td>Pavimento tipo</td><td class="num">83,78 m²</td><td class="num">0,004834</td></tr>
+          <tr><td><strong>Tipo 4</strong> · Capri</td><td>Térreo</td><td class="num">97,21 m²</td><td class="num">0,005609</td></tr>
+          <tr><td><strong>Tipo 4</strong> · Capri</td><td>Pavimento tipo</td><td class="num">84,96 m²</td><td class="num">0,004902</td></tr>
         </tbody>
       </table>
     </div>
+    <p class="nota mt-24">A <strong>fração ideal</strong> é a participação de cada unidade no todo do condomínio. Ela define o peso do voto em assembleia e o rateio de despesas extraordinárias.</p>
 
-    <h3 class="centro" style="margin-top:40px;color:var(--coral-escuro)">Plantas humanizadas</h3>
+    <h2 class="centro mt-52">Plantas humanizadas</h2>
     <p class="sub centro">Exemplos de distribuição interna das unidades.</p>
     <div class="grade g3">
-      <div class="planta-card">
-        <div class="planta-img"><picture><source srcset="imagens/planta-tipo01.webp" type="image/webp"><img src="imagens/planta-tipo01.jpg" alt="Planta humanizada Tipo 01 — 85,05 m²" loading="lazy"></picture></div>
-        <div class="planta-info"><h3>Tipo 01 — Térreo</h3><span>85,05 m² · Blocos A e C (colunas 2 e 3)</span></div>
-      </div>
-      <div class="planta-card">
-        <div class="planta-img"><picture><source srcset="imagens/planta-tipo03.webp" type="image/webp"><img src="imagens/planta-tipo03.jpg" alt="Planta humanizada Tipo 03 — 86,59 m²" loading="lazy"></picture></div>
-        <div class="planta-info"><h3>Tipo 03 — Térreo</h3><span>86,59 m² · Blocos A e C (colunas 1 e 8) · Bloco B (coluna 8)</span></div>
-      </div>
-      <div class="planta-card">
-        <div class="planta-img"><picture><source srcset="imagens/planta-tipo04.webp" type="image/webp"><img src="imagens/planta-tipo04.jpg" alt="Planta humanizada Tipo 04 — pavimento superior" loading="lazy"></picture></div>
-        <div class="planta-info"><h3>Tipo 04 — Superior</h3><span>Bloco B (Capri) · pavimento tipo</span></div>
-      </div>
+      <article class="card-foto"><div class="foto" style="aspect-ratio:1/1;background:#fff"><picture><source srcset="imagens/planta-tipo01.webp" type="image/webp"><img src="imagens/planta-tipo01.jpg" alt="Planta humanizada Tipo 01" class="" ></picture></div><div class="corpo"><h3>Tipo 01 — Térreo</h3><p>85,05 m² · Blocos Bali e Maldivas (colunas 2 e 3)</p></div></article>
+      <article class="card-foto"><div class="foto" style="aspect-ratio:1/1;background:#fff"><picture><source srcset="imagens/planta-tipo03.webp" type="image/webp"><img src="imagens/planta-tipo03.jpg" alt="Planta humanizada Tipo 03" class="" ></picture></div><div class="corpo"><h3>Tipo 03 — Térreo</h3><p>86,59 m² · Bali e Maldivas (colunas 1 e 8) · Capri (coluna 8)</p></div></article>
+      <article class="card-foto"><div class="foto" style="aspect-ratio:1/1;background:#fff"><picture><source srcset="imagens/planta-tipo04.webp" type="image/webp"><img src="imagens/planta-tipo04.jpg" alt="Planta humanizada Tipo 04" class="" ></picture></div><div class="corpo"><h3>Tipo 04 — Superior</h3><p>Bloco Capri · pavimento tipo</p></div></article>
     </div>
-    <p class="nota" style="margin-top:20px">As metragens e distribuições podem variar conforme o bloco e a coluna. Consulte o <a href="documentos.html">manual do proprietário</a> e as plantas completas na página de Documentos.</p>
+    <p class="nota mt-24">As metragens e distribuições variam conforme o bloco e a coluna. As plantas completas de arquitetura e de cadastro (as-built) estão disponíveis em <a href="documentos.html">Documentos</a>.</p>
   </div>
 </section>
 
 <section class="secao secao-alt">
   <div class="container centro">
-    <h2>Diferenciais</h2>
-    <p class="sub">Motivos que fazem do Coral Village um endereço único.</p>
-    <div class="grade g3">
-      <div class="card"><span class="ic">🌊</span><h3>Conceito resort</h3><p>Condomínio litorâneo com clima de férias o ano inteiro.</p></div>
-      <div class="card"><span class="ic">🏝️</span><h3>Blocos temáticos</h3><p>192 unidades em 3 blocos: Bali, Capri e Maldivas.</p></div>
-      <div class="card"><span class="ic">🏋️</span><h3>Lazer completo</h3><p>Piscinas, academia 24h, salão, churrasqueira, campinho e car wash.</p></div>
-      <div class="card"><span class="ic">🛒</span><h3>Mercado 24h</h3><p>Minimercado autônomo dentro do próprio condomínio.</p></div>
-      <div class="card"><span class="ic">🎥</span><h3>Segurança CFTV</h3><p>Circuito fechado de câmeras e monitoramento contínuo.</p></div>
-      <div class="card"><span class="ic">🤝</span><h3>Gestão profissional</h3><p>Síndico, subsíndico e conselhos fiscal e consultivo.</p></div>
+    <span class="olho">Diferenciais</span>
+    <h2>O que torna o Coral Village um endereço único</h2>
+    <div class="grade g3 mt-40" style="text-align:left">
+      <div class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M2 16c1.6 0 1.6 1.3 3.2 1.3S6.8 16 8.4 16s1.6 1.3 3.2 1.3S13.2 16 14.8 16s1.6 1.3 3.2 1.3S19.6 16 22 16"/><path d="M2 20.5c1.6 0 1.6 1.3 3.2 1.3s1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 2.4-1.3 4-1.3"/><path d="M7 15V4.5A2 2 0 0 1 11 4.5V13"/><path d="M17 15V4.5A2 2 0 0 0 13 4.5V13"/><path d="M7 8.5h10"/></svg></span><h3>Conceito resort</h3><p>Piscinas, campinho, beach tennis e áreas verdes integradas ao dia a dia.</p></div>
+      <div class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span><h3>Blocos temáticos</h3><p>192 unidades distribuídas em Bali, Capri e Maldivas.</p></div>
+      <div class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M6.5 6.5v11M3 9v6M17.5 6.5v11M21 9v6M6.5 12h11"/></svg></span><h3>Academia 24 horas</h3><p>Espaço fitness equipado, disponível a qualquer momento.</p></div>
+      <div class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.2l2.6 12.2h11.4l2.3-8.7H6.3"/></svg></span><h3>Minimercado autônomo</h3><p>Loja de conveniência interna, aberta 24 horas.</p></div>
+      <div class="card"><span class="icone-caixa turq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M2.5 8.5 18 4l1.6 5.5L4 14 2.5 8.5Z"/><path d="M4 14v5.5h16V9"/><circle cx="9" cy="9.5" r="1.6"/></svg></span><h3>Segurança e CFTV</h3><p>Circuito fechado de câmeras e monitoramento contínuo da área comum.</p></div>
+      <div class="card"><span class="icone-caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6"/><path d="M16.5 5.2a3.3 3.3 0 0 1 0 6.3M17.5 14.8c2.4.6 4 2.5 4 5.2"/></svg></span><h3>Gestão profissionalizada</h3><p>Síndico, subsíndico, dois conselhos e supervisor próprio.</p></div>
     </div>
   </div>
 </section>
 
+</main>
+
 <footer class="rodape">
   <div class="container">
     <div class="rodape-grid">
-      <div>
-        <img class="marca-logo" src="logo.svg" alt="Coral Village Residence">
-        <h4>Coral Village Residence</h4>
-        <p style="font-size:14px">Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058</p>
+      <div class="rodape-marca">
+        <img class="marca-logo" src="logo.svg" alt="">
+        <strong>Coral Village Residence</strong>
+        <p>Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058<br>CNPJ 63.656.388/0001-01</p>
+        <div class="rodape-social">
+          <a href="https://wa.me/5579991058273" target="_blank" rel="noopener" aria-label="WhatsApp da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></a>
+          <a href="mailto:condominiocoralvillage@gmail.com" aria-label="E-mail do condomínio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6.5 9 6.5 9-6.5"/></svg></a>
+          <a href="tel:+5579991058273" aria-label="Telefone da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21 16.9v2.6a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.6 1.9 1.9 0 0 1 4 2.5h2.6a1.9 1.9 0 0 1 1.9 1.6c.12.9.34 1.8.65 2.6a1.9 1.9 0 0 1-.43 2L7.7 9.9a15 15 0 0 0 5.7 5.7l1.2-1.05a1.9 1.9 0 0 1 2-.43c.85.31 1.73.53 2.63.65a1.9 1.9 0 0 1 1.6 1.95Z"/></svg></a>
+        </div>
       </div>
       <div>
-        <h4>Navegação</h4>
-        <a href="o-condominio.html">O Condomínio</a>
-        <a href="estrutura.html">Estrutura & Lazer</a>
+        <h4>O Condomínio</h4>
+        <a href="o-condominio.html">Identidade &amp; blocos</a>
+        <a href="estrutura.html">Estrutura &amp; lazer</a>
+        <a href="documentos.html">Documentos</a>
+        <a href="coral-assist.html">Coral Assist (IA)</a>
+      </div>
+      <div>
+        <h4>Convivência</h4>
         <a href="normas.html">Normas</a>
         <a href="reservas.html">Reservas</a>
-      <a href="guia.html">Guia do Morador</a>
-      <a href="documentos.html">Documentos</a>
-      <a href="portais.html">Portais</a>
+        <a href="guia.html">Guia do morador</a>
+        <a href="portais.html">Portais &amp; links</a>
       </div>
       <div>
-        <h4>Atendimento</h4>
-        <a href="tel:+5579991058273">📞 (79) 99105-8273</a>
-        <a href="administracao.html">Administração</a>
+        <h4>Gestão</h4>
+        <a href="governanca.html">Governança</a>
+        <a href="transparencia.html">Transparência</a>
         <a href="contato.html">Contato</a>
+        <a href="area-morador.html">Área do morador</a>
       </div>
     </div>
-    <div class="rodape-base">© 2026 Coral Village Residence · Portal informativo do condomínio</div>
+    <div class="rodape-base">
+      <span>© 2026 Coral Village Residence · Portal oficial do condomínio</span>
+      <span>Gestão 2025–2027 · Síndico Tarcísio Malta · Subsíndico João Cosme Sena Sá</span>
+    </div>
   </div>
 </footer>
 
+<button class="assist-lanca" id="assistLanca" type="button" aria-label="Abrir o Coral Assist">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5-2-6.5L3.5 11 10 9l2-6.5Z"/><path d="M18.5 3.5 19.2 5.8 21.5 6.5 19.2 7.2 18.5 9.5 17.8 7.2 15.5 6.5 17.8 5.8 18.5 3.5Z"/></svg><span class="txt">Coral Assist</span><span class="ponto"></span>
+</button>
+
+<section class="assist-painel" id="assistPainel" aria-label="Coral Assist">
+  <div class="assist-topo">
+    <span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M20.5 12.8c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.4L3.5 21l1.5-4.1A6.8 6.8 0 0 1 3.5 12.8c0-4 3.8-7.3 8.5-7.3s8.5 3.3 8.5 7.3Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span>
+    <div><b>Coral Assist</b><small>Responde com base nos documentos oficiais</small></div>
+    <button class="assist-fechar" id="assistFechar" type="button" aria-label="Fechar">×</button>
+  </div>
+  <div class="assist-corpo" id="assistCorpo"></div>
+  <div class="assist-sugestoes" id="assistSugestoes"></div>
+  <div class="assist-rodape">
+    <form class="assist-form" id="assistForm">
+      <input type="text" id="assistEntrada" placeholder="Pergunte sobre o condomínio…" autocomplete="off">
+      <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21.5 2.5 11 13"/><path d="M21.5 2.5 15 21.5l-4-8.5-8.5-4 19-6.5Z"/></svg></button>
+    </form>
+    <p class="assist-aviso">Respostas geradas a partir da convenção, do regimento e dos documentos oficiais.</p>
+  </div>
+</section>
+
+
+<script src="assets/site.js" defer></script>
 </body>
 </html>
