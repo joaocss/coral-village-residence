@@ -18,6 +18,14 @@
 !/pag_b.py
 !/pag_c.py
 
+# Backend do chat (Cloudflare Pages Function — precisa ir pro deploy)
+!/functions/
+
+# Ferramentas do RAG (scripts versionados; segredos e corpus ficam de fora)
+!/rag/
+rag/.env
+rag/corpus/
+
 # Logo e ícones
 !/logo.svg
 !/logo.png

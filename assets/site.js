@@ -271,6 +271,11 @@
 
   var SEM_RESPOSTA = "<p>Não encontrei essa informação nos documentos que consulto hoje.</p><p>Sugiro falar com a administração pelo WhatsApp <strong>(79) 98149-4415</strong> ou com a portaria pelo <strong>(79) 99105-8273</strong>. Prefiro dizer que não sei a arriscar uma resposta errada.</p>";
 
+  // Endpoint do backend do Coral Assist (Cloudflare Pages Function).
+  // Vazio = modo protótipo, respondendo apenas pela base local abaixo.
+  // Ao publicar o backend, defina "/api/chat" para o RAG real assumir.
+  var API_CHAT = "";
+
   function normalizar(texto) {
     return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
@@ -293,6 +298,65 @@
     });
 
     return melhorNota >= 3 ? melhor : null;
+  }
+
+  // Sanitiza o HTML vindo do backend: mantém só uma lista de tags segura,
+  // remove atributos perigosos (on*, style) e força links externos seguros.
+  // Defesa contra HTML malicioso que pudesse chegar via conteúdo indexado.
+  function limparHtml(html) {
+    var permitidas = { P: 1, UL: 1, OL: 1, LI: 1, STRONG: 1, EM: 1, B: 1, I: 1, BR: 1, A: 1 };
+    var raiz = document.createElement("div");
+    raiz.innerHTML = html || "";
+    (function limpar(no) {
+      Array.prototype.slice.call(no.childNodes).forEach(function (filho) {
+        if (filho.nodeType === 1) {
+          if (!permitidas[filho.tagName]) {
+            filho.replaceWith(document.createTextNode(filho.textContent));
+            return;
+          }
+          Array.prototype.slice.call(filho.attributes).forEach(function (attr) {
+            var ok = filho.tagName === "A" && attr.name.toLowerCase() === "href" &&
+              /^https?:/i.test(attr.value);
+            if (!ok) filho.removeAttribute(attr.name);
+          });
+          if (filho.tagName === "A") {
+            filho.setAttribute("target", "_blank");
+            filho.setAttribute("rel", "noopener noreferrer");
+          }
+          limpar(filho);
+        } else if (filho.nodeType !== 3) {
+          filho.remove();
+        }
+      });
+    })(raiz);
+    return raiz.innerHTML;
+  }
+
+  // Decide a origem da resposta: backend RAG (se configurado) ou base local.
+  // Sempre resolve a promessa; em falha de rede cai para a base local e,
+  // não achando nada, o chamador exibe SEM_RESPOSTA. Nunca inventa.
+  function obterResposta(pergunta) {
+    if (!API_CHAT) {
+      return new Promise(function (resolve) {
+        setTimeout(function () { resolve(buscarResposta(pergunta)); },
+          620 + Math.min(pergunta.length * 12, 700));
+      });
+    }
+    return fetch(API_CHAT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pergunta: pergunta })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (dados) {
+      if (dados && dados.resposta) {
+        return { resposta: limparHtml(dados.resposta), fonte: dados.fonte || "" };
+      }
+      return null;
+    }).catch(function () {
+      return buscarResposta(pergunta);
+    });
   }
 
   var ICONE_FONTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h8L19 8v13.5H6V2.5Z"/><path d="M14 2.5V8h5"/></svg>';
@@ -327,16 +391,17 @@
       corpo.appendChild(espera);
       rolar();
 
-      setTimeout(function () {
+      obterResposta(pergunta).then(function (achado) {
         espera.remove();
-        var achado = buscarResposta(pergunta);
-        if (achado) {
-          adicionar("bot", achado.resposta +
-            '<span class="fonte">' + ICONE_FONTE + achado.fonte + "</span>");
+        if (achado && achado.resposta) {
+          var selo = achado.fonte
+            ? '<span class="fonte">' + ICONE_FONTE + achado.fonte + "</span>"
+            : "";
+          adicionar("bot", achado.resposta + selo);
         } else {
           adicionar("bot", SEM_RESPOSTA);
         }
-      }, 620 + Math.min(pergunta.length * 12, 700));
+      });
     }
 
     function montarSugestoes() {
