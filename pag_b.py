@@ -40,8 +40,8 @@ BLOCOS_NORMA = [
         "Não circule pelo condomínio de biquíni, sunga ou sem camisa.",
     ]),
     ("lixo", "Coleta de lixo", [
-        "<strong>Segunda a sexta,</strong> das 14h às 15h.",
-        "Utilize a placa de identificação na porta da unidade.",
+        "<strong>Segunda a sexta:</strong> manhã das 6h às 10h e tarde das 14h às 15h30 (horário operacional da coleta).",
+        "Acondicione o lixo em sacos plásticos fechados nas lixeiras designadas nos corredores.",
         "Proibido deixar sacos no corredor fora do horário de coleta.",
     ]),
     ("halter", "Demais áreas comuns", [

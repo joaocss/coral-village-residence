@@ -199,7 +199,7 @@
     },
     {
       chaves: ["lixo", "coleta", "descartar", "sacola"],
-      resposta: "<p>A coleta de lixo acontece de <strong>segunda a sexta, das 14h às 15h</strong>.</p><p>Utilize a placa de identificação na porta da unidade. Não deixe sacos no corredor fora do horário de coleta.</p>",
+      resposta: "<p>A coleta de lixo acontece de <strong>segunda a sexta</strong>, na <strong>manhã (6h às 10h)</strong> e na <strong>tarde (14h às 15h30)</strong>.</p><p>Acondicione o lixo em sacos plásticos fechados nas lixeiras designadas nos corredores. Não deixe sacos no corredor fora do horário de coleta.</p>",
       fonte: "Regimento Interno · Coleta de Lixo"
     },
     {
