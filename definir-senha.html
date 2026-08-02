@@ -32,6 +32,7 @@
   .aviso { margin-top:14px; font-size:13.5px; text-align:center; display:none; }
   .aviso.err { color:#c0392b; } .aviso.ok { color:#17706F; }
   #estado { font-size:14px; color:var(--suave); }
+  #estado a { color:var(--coral); font-weight:600; }
 </style>
 </head>
 <body>
@@ -58,7 +59,7 @@
     const SUPABASE_URL = "https://ghavsszbgdpzdvzwyafu.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
     const $ = function (id) { return document.getElementById(id); };
-    if (typeof supabase === "undefined") { $("estado").textContent = "Não foi possível carregar. Recarregue."; }
+    if (typeof supabase === "undefined") { $("estado").textContent = "Nao foi possivel carregar. Recarregue a pagina."; }
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let pronto = false;
@@ -67,25 +68,49 @@
       $("estado").style.display = "none";
       $("campos").style.display = "block";
     }
-    // O supabase-js lê o token do link (convite/recuperação) e cria a sessão.
-    sb.auth.onAuthStateChange(function (_e, session) { if (session) liberar(); });
-    sb.auth.getSession().then(function (r) { if (r.data.session) liberar(); });
-    setTimeout(function () {
-      if (!pronto) {
-        $("estado").textContent = "Link inválido ou expirado. Peça um novo convite à administração.";
+    function expirar(msg) {
+      if (pronto) return;
+      $("estado").innerHTML = (msg || "Link invalido ou expirado.") +
+        " Peca um novo convite a administracao.";
+    }
+
+    // Parametros: fluxo novo usa ?token_hash=...&type=invite (o supabase-js so
+    // consome o token quando o JS chama verifyOtp — scanner de e-mail nao dispara).
+    const q = new URLSearchParams(location.search);
+    const tokenHash = q.get("token_hash");
+    const tipo = q.get("type") || "invite";
+    // Erro devolvido no hash (#error=access_denied&error_code=otp_expired...)
+    const h = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+    const erroHash = h.get("error_description") || h.get("error");
+
+    async function iniciar() {
+      if (erroHash && !tokenHash) { expirar(decodeURIComponent(erroHash.replace(/\+/g, " "))); return; }
+
+      if (tokenHash) {
+        // Fluxo resistente a pre-scan de link
+        const { error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: tipo });
+        if (!error) { liberar(); return; }
+        expirar(error.message); return;
       }
-    }, 4000);
+
+      // Fallback: links antigos que ja vem com a sessao no hash (#access_token)
+      const { data } = await sb.auth.getSession();
+      if (data && data.session) { liberar(); return; }
+      sb.auth.onAuthStateChange(function (_e, session) { if (session) liberar(); });
+      setTimeout(function () { expirar("Link invalido ou expirado."); }, 4000);
+    }
+    iniciar();
 
     $("form").addEventListener("submit", async function (e) {
       e.preventDefault();
       const aviso = $("aviso"); aviso.style.display = "none";
       const s1 = $("senha").value, s2 = $("senha2").value;
       if (s1.length < 6) { aviso.className = "aviso err"; aviso.textContent = "A senha precisa de ao menos 6 caracteres."; aviso.style.display = "block"; return; }
-      if (s1 !== s2) { aviso.className = "aviso err"; aviso.textContent = "As senhas não coincidem."; aviso.style.display = "block"; return; }
+      if (s1 !== s2) { aviso.className = "aviso err"; aviso.textContent = "As senhas nao coincidem."; aviso.style.display = "block"; return; }
       $("btn").disabled = true; $("btn").textContent = "Salvando…";
       const { error } = await sb.auth.updateUser({ password: s1 });
       if (error) {
-        aviso.className = "aviso err"; aviso.textContent = "Não foi possível salvar. Tente pelo link do e-mail novamente.";
+        aviso.className = "aviso err"; aviso.textContent = "Nao foi possivel salvar. Abra o link do e-mail novamente.";
         aviso.style.display = "block"; $("btn").disabled = false; $("btn").textContent = "Salvar senha";
       } else {
         aviso.className = "aviso ok"; aviso.textContent = "Senha definida! Redirecionando…"; aviso.style.display = "block";
