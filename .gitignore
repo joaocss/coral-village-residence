@@ -27,7 +27,7 @@ rag/.env
 rag/corpus/
 
 # Logo e ícones
-!/logo.svg
+!/logo*.svg
 !/logo.png
 !/logo.webp
 !/favicon.ico

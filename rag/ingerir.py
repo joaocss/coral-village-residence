@@ -50,7 +50,10 @@ def carregar_env():
             if not linha or linha.startswith("#") or "=" not in linha:
                 continue
             chave, valor = linha.split("=", 1)
-            os.environ.setdefault(chave.strip(), valor.strip().strip('"').strip("'"))
+            valor = valor.strip().strip('"').strip("'")
+            if valor.startswith("<"):
+                continue  # ignora placeholders "<...>" nao preenchidos
+            os.environ.setdefault(chave.strip(), valor)
 
 
 def exigir(nome):

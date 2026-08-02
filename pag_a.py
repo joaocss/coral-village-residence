@@ -15,12 +15,12 @@ INDEX = """
     </picture>
   </div>
   <div class="container">
-    <span class="selo">Barra dos Coqueiros · Sergipe</span>
-    <h1>Viver à beira-mar com <em>clima de férias</em> o ano inteiro</h1>
-    <p>192 apartamentos em três blocos inspirados nos destinos mais paradisíacos do mundo. Este é o portal oficial do Coral Village Residence: estrutura, normas, documentos e gestão, tudo em um só lugar.</p>
+    <span class="selo">Portal oficial do condomínio</span>
+    <h1>Bem-vindo ao portal do <em>Coral Village Residence</em></h1>
+    <p>O canal oficial dos moradores: normas de convivência, documentos, reservas, canais de atendimento e informações da gestão — reunidos em um só lugar, sempre com base nos documentos oficiais do condomínio.</p>
     <div class="hero-acoes">
       <a href="coral-assist.html" class="btn btn-coral">__FAISCA__ Perguntar ao Coral Assist</a>
-      <a href="estrutura.html" class="btn btn-linha">Conhecer as áreas comuns</a>
+      <a href="normas.html" class="btn btn-linha">Consultar as normas</a>
     </div>
   </div>
 </section>
@@ -74,9 +74,9 @@ INDEX = """
       <div class="midia">__ENTRADA__</div>
       <div>
         <span class="olho">Bem-vindo ao Coral</span>
-        <h2>Um endereço com segurança, áreas verdes e lazer completo</h2>
-        <p>Na Costa Paradiso, em Barra dos Coqueiros, o Coral Village Residence reúne infraestrutura de resort a poucos minutos das praias do litoral sergipano.</p>
-        <p>Aqui você encontra as normas de convivência, as regras de cada área comum, os documentos oficiais, os canais de atendimento e as informações da gestão do condomínio.</p>
+        <h2>O seu condomínio, organizado e transparente</h2>
+        <p>O Coral Village Residence fica na Costa Paradiso, em Barra dos Coqueiros/SE. São 192 apartamentos em três blocos, com portaria 24 horas e áreas comuns de uso coletivo.</p>
+        <p>Neste portal você encontra as normas de convivência, as regras de cada área comum, os documentos oficiais, os canais de atendimento e as informações da gestão do condomínio.</p>
         <a href="o-condominio.html" class="btn btn-contorno">Conheça o condomínio</a>
       </div>
     </div>
@@ -100,8 +100,8 @@ INDEX = """
 <section class="secao secao-alt">
   <div class="container centro">
     <span class="olho">Onde você mora</span>
-    <h2>Três blocos, três paraísos</h2>
-    <p class="sub">Cada bloco leva o nome de um destino litorâneo icônico.</p>
+    <h2>Três blocos: Bali, Capri e Maldivas</h2>
+    <p class="sub">Os três blocos do condomínio, numerados como Blocos 1, 2 e 3 na convenção.</p>
     <div class="grade g3" style="text-align:left">
       __BLOCOS__
     </div>
@@ -235,9 +235,9 @@ CONDOMINIO = topo_pagina(
     <div class="grade g23" style="align-items:start">
       <div>
         <span class="olho">Identidade</span>
-        <h2>Conceito resort à beira do litoral sergipano</h2>
-        <p class="sub">O Coral Village Residence é um condomínio residencial situado na Costa Paradiso, em Barra dos Coqueiros. O nome do empreendimento traduz a proposta: viver com a sensação permanente de férias, cercado por áreas verdes, lazer completo e a brisa do mar.</p>
-        <p style="color:var(--texto-suave)">São 192 apartamentos distribuídos em três blocos, cada um batizado com o nome de um destino paradisíaco — Bali, Capri e Maldivas. A gestão é conduzida por síndico e subsíndico eleitos em assembleia, com apoio de conselhos fiscal e consultivo.</p>
+        <h2>Um condomínio residencial na Costa Paradiso</h2>
+        <p class="sub">O Coral Village Residence é um condomínio residencial situado na Costa Paradiso, em Barra dos Coqueiros/SE, com 192 apartamentos distribuídos em três blocos e áreas comuns de lazer de uso coletivo.</p>
+        <p style="color:var(--texto-suave)">Os três blocos levam os nomes Bali, Capri e Maldivas (Blocos 1, 2 e 3 na convenção). A gestão é conduzida por síndico e subsíndico eleitos em assembleia, com apoio de conselhos fiscal e consultivo.</p>
       </div>
       <div class="card card-borda">
         <h3>Ficha do empreendimento</h3>
