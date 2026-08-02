@@ -537,14 +537,19 @@ __ZAPS__
         <h3 style="font-size:20px">Envie uma mensagem</h3>
         <p style="color:var(--texto-suave);font-size:14px;margin-bottom:20px">Para moradores, inquilinos e prestadores de serviço.</p>
         <form id="formContato">
-          <div class="form-campo"><label for="nome">Nome</label><input id="nome" type="text" required placeholder="Seu nome completo"></div>
-          <div class="form-campo"><label for="perfil">Você é</label><select id="perfil"><option>Morador proprietário</option><option>Inquilino</option><option>Prestador de serviço</option><option>Visitante</option></select></div>
-          <div class="form-campo"><label for="unidade">Bloco e unidade</label><input id="unidade" type="text" placeholder="Ex.: Bali · apto 101"></div>
-          <div class="form-campo"><label for="retorno">E-mail ou telefone</label><input id="retorno" type="text" required placeholder="Para retorno"></div>
-          <div class="form-campo"><label for="assunto">Assunto</label><select id="assunto"><option>Dúvida sobre normas</option><option>Reserva de área comum</option><option>Solicitação de obra</option><option>Reclamação</option><option>Sugestão</option><option>Outro</option></select></div>
-          <div class="form-campo"><label for="msg">Mensagem</label><textarea id="msg" required placeholder="Como podemos ajudar?"></textarea></div>
+          <input type="hidden" name="access_key" value="__ACESSO_FORM__">
+          <input type="hidden" name="subject" value="Contato pelo site — Coral Village Residence">
+          <input type="hidden" name="from_name" value="Site Coral Village Residence">
+          <div class="form-campo"><label for="nome">Nome</label><input id="nome" name="Nome" type="text" required placeholder="Seu nome completo"></div>
+          <div class="form-campo"><label for="perfil">Você é</label><select id="perfil" name="Perfil"><option>Morador proprietário</option><option>Inquilino</option><option>Prestador de serviço</option><option>Visitante</option></select></div>
+          <div class="form-campo"><label for="unidade">Bloco e unidade</label><input id="unidade" name="Bloco e unidade" type="text" placeholder="Ex.: Bali · apto 101"></div>
+          <div class="form-campo"><label for="retorno">E-mail ou telefone</label><input id="retorno" name="Contato de retorno" type="text" required placeholder="Para retorno"></div>
+          <div class="form-campo"><label for="assunto">Assunto</label><select id="assunto" name="Assunto"><option>Dúvida sobre normas</option><option>Reserva de área comum</option><option>Solicitação de obra</option><option>Reclamação</option><option>Sugestão</option><option>Outro</option></select></div>
+          <div class="form-campo"><label for="msg">Mensagem</label><textarea id="msg" name="Mensagem" required placeholder="Como podemos ajudar?"></textarea></div>
+          <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
           <button type="submit" class="btn btn-coral btn-bloco">Enviar mensagem</button>
-          <p id="okContato" class="oculto" style="color:var(--turquesa);margin-top:14px;font-weight:600;text-align:center">✓ Mensagem registrada.<br><span style="font-weight:400;font-size:13px">Protótipo: para envio real, conecte um serviço de formulário.</span></p>
+          <p id="okContato" class="oculto" style="color:var(--turquesa);margin-top:14px;font-weight:600;text-align:center">✓ Mensagem enviada. Em breve retornaremos pelo contato informado.</p>
+          <p id="erroContato" class="oculto" style="color:var(--coral);margin-top:14px;font-size:13px;text-align:center">Não consegui enviar agora. Fale com a portaria no WhatsApp <strong>(79) 99105-8273</strong> ou por <strong>condominiocoralvillage@gmail.com</strong>.</p>
         </form>
       </div>
     </div>

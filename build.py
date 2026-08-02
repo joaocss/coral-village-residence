@@ -10,6 +10,10 @@ import re
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 
+# Access key (publica) do Web3Forms para o formulario de contato.
+# Vazio = formulario segue em modo demonstrativo.
+CHAVE_FORMULARIO = "d65a5cce-db80-40fd-aa94-20b557f8ce13"
+
 # ------------------------------------------------------------------
 # ICONES (SVG inline, traco fino)
 # ------------------------------------------------------------------
@@ -275,6 +279,7 @@ def gravar(arquivo, titulo, descricao, corpo, assistente=True):
                             arquivo=arquivo, nav=montar_nav(arquivo))
     html += corpo + "\n"
     html += render_rodape(assistente)
+    html = html.replace("__ACESSO_FORM__", CHAVE_FORMULARIO)
     caminho = os.path.join(RAIZ, arquivo)
     with open(caminho, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)

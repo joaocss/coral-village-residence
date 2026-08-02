@@ -132,13 +132,48 @@
     });
   }
 
-  /* ---------- Formulário de contato (demonstrativo) ---------- */
+  /* ---------- Formulário de contato (Web3Forms) ---------- */
   var formContato = document.getElementById("formContato");
   if (formContato) {
     formContato.addEventListener("submit", function (evento) {
       evento.preventDefault();
-      document.getElementById("okContato").classList.remove("oculto");
-      formContato.reset();
+      var ok = document.getElementById("okContato");
+      var erro = document.getElementById("erroContato");
+      var campoChave = formContato.querySelector('input[name="access_key"]');
+      var chave = campoChave ? campoChave.value.trim() : "";
+      if (ok) ok.classList.add("oculto");
+      if (erro) erro.classList.add("oculto");
+
+      // Sem chave configurada: mantém o modo demonstrativo, nunca quebra.
+      if (!chave || chave.indexOf("__") === 0) {
+        if (ok) ok.classList.remove("oculto");
+        formContato.reset();
+        return;
+      }
+
+      var botao = formContato.querySelector('button[type="submit"]');
+      var rotulo = botao ? botao.textContent : "";
+      if (botao) { botao.disabled = true; botao.textContent = "Enviando…"; }
+
+      fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Accept": "application/json" },
+        body: new FormData(formContato)
+      }).then(function (r) { return r.json(); })
+        .then(function (dados) {
+          if (dados && dados.success) {
+            if (ok) ok.classList.remove("oculto");
+            formContato.reset();
+          } else {
+            if (erro) erro.classList.remove("oculto");
+          }
+        })
+        .catch(function () {
+          if (erro) erro.classList.remove("oculto");
+        })
+        .then(function () {
+          if (botao) { botao.disabled = false; botao.textContent = rotulo; }
+        });
     });
   }
 
