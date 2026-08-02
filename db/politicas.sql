@@ -27,20 +27,20 @@ drop policy if exists unidades_ler on unidades;
 drop policy if exists unidades_gerir on unidades;
 create policy unidades_ler on unidades for select to authenticated using (true);
 create policy unidades_gerir on unidades for all to authenticated
-  using (meu_papel() in ('supervisor','sindico'))
-  with check (meu_papel() in ('supervisor','sindico'));
+  using (meu_papel() in ('supervisor','sindico','subsindico'))
+  with check (meu_papel() in ('supervisor','sindico','subsindico'));
 
 -- MORADORES: supervisor/síndico gerenciam tudo; morador lê os da própria unidade.
 drop policy if exists moradores_gerir on moradores;
 drop policy if exists moradores_propria on moradores;
 create policy moradores_gerir on moradores for all to authenticated
-  using (meu_papel() in ('supervisor','sindico'))
-  with check (meu_papel() in ('supervisor','sindico'));
+  using (meu_papel() in ('supervisor','sindico','subsindico'))
+  with check (meu_papel() in ('supervisor','sindico','subsindico'));
 create policy moradores_propria on moradores for select to authenticated
   using (unidade_id = minha_unidade());
 
 -- FUNCIONÁRIOS: apenas supervisor/síndico.
 drop policy if exists funcionarios_gerir on funcionarios;
 create policy funcionarios_gerir on funcionarios for all to authenticated
-  using (meu_papel() in ('supervisor','sindico'))
-  with check (meu_papel() in ('supervisor','sindico'));
+  using (meu_papel() in ('supervisor','sindico','subsindico'))
+  with check (meu_papel() in ('supervisor','sindico','subsindico'));

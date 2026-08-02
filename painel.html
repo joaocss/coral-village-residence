@@ -123,6 +123,7 @@
               <option value="morador">Morador</option>
               <option value="gestao">Gestão / Conselho</option>
               <option value="supervisor">Supervisor</option>
+              <option value="subsindico">Subsíndico</option>
               <option value="sindico">Síndico</option>
             </select></div>
           <div class="campo"><label>Senha (deixe em branco para gerar)</label><input id="l-senha" type="text"></div>
@@ -184,16 +185,16 @@
         $("carregando").style.display = "none";
         $("app").style.display = "block";
 
-        const admin = PERFIL.papel === "supervisor" || PERFIL.papel === "sindico";
-        const ehSindico = PERFIL.papel === "sindico";
+        const admin = ["supervisor", "sindico", "subsindico"].indexOf(PERFIL.papel) !== -1;
+        const ehGestor = PERFIL.papel === "sindico" || PERFIL.papel === "subsindico";
         $("bloco-cadastro").style.display = admin ? "block" : "none";
         $("bloco-func").style.display = admin ? "block" : "none";
-        $("bloco-logins").style.display = ehSindico ? "block" : "none";
+        $("bloco-logins").style.display = ehGestor ? "block" : "none";
         $("bloco-morador").style.display = admin ? "none" : "block";
 
         if (admin) { carregarUnidades(); carregarFuncionarios(); }
         else { carregarMinhaUnidade(); }
-        if (ehSindico) carregarLogins();
+        if (ehGestor) carregarLogins();
       } catch (e) {
         $("carregando").innerHTML = "Erro ao carregar o painel:<br><b style='color:#c0392b'>" +
           esc(e && e.message ? e.message : e) + "</b><br><br>Recarregue. Se continuar, me mande este texto.";
@@ -317,7 +318,7 @@
       return { ok: r.ok, dados: dados };
     }
 
-    const PAPEIS = ["morador", "gestao", "supervisor", "sindico"];
+    const PAPEIS = ["morador", "gestao", "supervisor", "subsindico", "sindico"];
 
     async function carregarLogins() {
       const { ok, dados } = await api("/api/admin/listar", "GET");

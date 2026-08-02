@@ -186,10 +186,11 @@ async function papelDoUsuario(env, userId) {
   return linhas[0] ? linhas[0].papel : null;
 }
 
-async function exigirSindico(request, env) {
+async function exigirAdmin(request, env) {
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return null;
-  return (await papelDoUsuario(env, u.id)) === "sindico" ? u : null;
+  const papel = await papelDoUsuario(env, u.id);
+  return (papel === "sindico" || papel === "subsindico") ? u : null;
 }
 
 function gerarSenha() {
@@ -203,8 +204,8 @@ function gerarSenha() {
 
 async function tratarAdmin(request, env, url) {
   const origem = env.ORIGEM_PERMITIDA || "*";
-  const sindico = await exigirSindico(request, env);
-  if (!sindico) return responderJson({ erro: "acesso restrito ao síndico" }, 403, origem);
+  const gestor = await exigirAdmin(request, env);
+  if (!gestor) return responderJson({ erro: "acesso restrito ao síndico/subsíndico" }, 403, origem);
 
   if (url.pathname === "/api/admin/listar" && request.method === "GET") {
     const r = await fetch(env.SUPABASE_URL +
@@ -216,20 +217,31 @@ async function tratarAdmin(request, env, url) {
   if (url.pathname === "/api/admin/criar" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
     if (!b.email || !b.papel) return responderJson({ erro: "informe e-mail e papel" }, 400, origem);
-    const senha = (b.senha && String(b.senha).length >= 6) ? b.senha : gerarSenha();
+    if (b.senha && String(b.senha).length < 6)
+      return responderJson({ erro: "a senha deve ter ao menos 6 caracteres (ou deixe em branco para gerar)" }, 400, origem);
+    const senha = b.senha ? b.senha : gerarSenha();
     const cr = await fetch(env.SUPABASE_URL + "/auth/v1/admin/users", {
       method: "POST", headers: cabecalhoServico(env),
       body: JSON.stringify({ email: b.email, password: senha, email_confirm: true })
     });
     const cj = await cr.json();
-    if (!cr.ok || !cj.id) return responderJson({ erro: cj.msg || cj.error_description || cj.error || "falha ao criar conta" }, 400, origem);
+    if (!cr.ok || !cj.id) {
+      const m = (cj.msg || cj.error_description || cj.error || "").toString();
+      const dup = cr.status === 422 || /registered|already|exists/i.test(m);
+      return responderJson({ erro: dup
+        ? "Este e-mail já possui conta. Se o cadastro ficou incompleto, apague-o em Authentication → Users e tente de novo."
+        : (m || "falha ao criar conta") }, 400, origem);
+    }
     const pr = await fetch(env.SUPABASE_URL + "/rest/v1/perfis", {
       method: "POST",
       headers: Object.assign(cabecalhoServico(env), { Prefer: "resolution=merge-duplicates" }),
       body: JSON.stringify({ id: cj.id, nome: b.nome || null, email: b.email,
         papel: b.papel, unidade_id: b.unidade_id || null, ativo: true })
     });
-    if (!pr.ok) return responderJson({ erro: "conta criada, mas falhou ao salvar o perfil" }, 500, origem);
+    if (!pr.ok) {
+      let det = ""; try { det = JSON.stringify(await pr.json()); } catch (e) {}
+      return responderJson({ erro: "conta criada, mas falhou ao salvar o perfil — " + det }, 500, origem);
+    }
     return responderJson({ ok: true, email: b.email, senha: (b.senha ? null : senha) }, 200, origem);
   }
 

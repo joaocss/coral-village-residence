@@ -64,7 +64,7 @@ create table if not exists perfis (
   nome       text,
   email      text,
   papel      text not null default 'morador'
-             check (papel in ('morador','gestao','supervisor','sindico')),
+             check (papel in ('morador','gestao','supervisor','subsindico','sindico')),
   unidade_id bigint references unidades(id),
   ativo      boolean not null default true,
   criado_em  timestamptz not null default now()
