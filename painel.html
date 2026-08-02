@@ -74,15 +74,18 @@
         <table id="tab-moradores"><tbody></tbody></table>
         <div id="sem-moradores" class="vazio">Nenhum morador cadastrado nesta unidade.</div>
 
-        <h2 style="font-size:17px;margin-top:24px">Adicionar pessoa</h2>
+        <h2 style="font-size:17px;margin-top:24px" id="m-form-titulo">Adicionar pessoa</h2>
         <div class="linha-form">
           <div class="campo"><label>Tipo</label>
-            <select id="m-tipo"><option value="proprietario">Proprietário</option><option value="inquilino">Inquilino</option></select></div>
+            <select id="m-tipo"><option value="proprietario">Proprietário</option><option value="inquilino">Inquilino</option><option value="dependente">Dependente / familiar</option></select></div>
           <div class="campo"><label>Nome completo</label><input id="m-nome" type="text"></div>
+          <div class="campo"><label>CPF</label><input id="m-cpf" type="text"></div>
           <div class="campo"><label>E-mail</label><input id="m-email" type="email"></div>
           <div class="campo"><label>Telefone</label><input id="m-tel" type="text"></div>
+          <div class="campo"><label>Unidade (vincular / mover)</label><select id="m-unidade-dest"></select></div>
         </div>
         <button class="acao" id="m-add">Adicionar à unidade</button>
+        <button class="acao" id="m-cancelar" style="display:none;background:var(--suave);margin-left:8px">Cancelar</button>
         <p class="msg" id="m-msg"></p>
       </div>
     </div>
@@ -167,6 +170,7 @@
               <option value="subsindico">Subsíndico</option>
               <option value="sindico">Síndico</option>
             </select></div>
+          <div class="campo"><label>Unidade (se morador)</label><select id="l-unidade"></select></div>
         </div>
         <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
           <input type="checkbox" id="l-convite" checked style="width:auto"> Enviar convite por e-mail (a pessoa define a senha)</label>
@@ -179,10 +183,26 @@
     <!-- Visão do morador comum -->
     <div id="bloco-morador" style="display:none">
       <h2>Minha unidade</h2>
-      <p class="sub">Pessoas registradas no seu apartamento.</p>
+      <p class="sub">Pessoas registradas no seu apartamento. Você pode cadastrar familiares e inquilinos da sua unidade.</p>
       <div class="cartao">
         <table id="tab-minha"><tbody></tbody></table>
         <div id="sem-minha" class="vazio">Nenhum registro encontrado.</div>
+
+        <div id="mm-form">
+          <h2 style="font-size:17px;margin-top:24px" id="mm-form-titulo">Adicionar pessoa ao meu apartamento</h2>
+          <div class="linha-form">
+            <div class="campo"><label>Tipo</label>
+              <select id="mm-tipo"><option value="dependente">Dependente / familiar</option><option value="inquilino">Inquilino</option></select></div>
+            <div class="campo"><label>Nome completo</label><input id="mm-nome" type="text"></div>
+            <div class="campo"><label>CPF</label><input id="mm-cpf" type="text"></div>
+            <div class="campo"><label>E-mail</label><input id="mm-email" type="email"></div>
+            <div class="campo"><label>Telefone</label><input id="mm-tel" type="text"></div>
+          </div>
+          <button class="acao" id="mm-add">Adicionar</button>
+          <button class="acao" id="mm-cancelar" style="display:none;background:var(--suave);margin-left:8px">Cancelar</button>
+          <p class="msg" id="mm-msg"></p>
+        </div>
+        <p class="vazio" id="mm-semunidade" style="display:none">Sua conta ainda não está vinculada a uma unidade. Peça à administração para vincular o seu apartamento.</p>
       </div>
     </div>
 
@@ -208,6 +228,27 @@
       return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]; }); }
 
     let PERFIL = null;
+    let UNIDADES = [];
+    let MORADORES_CAD = {};
+    let M_EDIT_ID = null;
+    let MINHA = {};
+    let MM_EDIT_ID = null;
+
+    async function garantirUnidades() {
+      if (UNIDADES.length) return UNIDADES;
+      const { data } = await sb.from("unidades").select("id,identificador").order("bloco_num").order("numero");
+      UNIDADES = data || [];
+      return UNIDADES;
+    }
+    function optsUnidades(sel, incluirVazio) {
+      const base = incluirVazio ? '<option value="">— sem unidade —</option>' : "";
+      return base + UNIDADES.map(function (u) {
+        return '<option value="' + u.id + '"' + (String(u.id) === String(sel) ? " selected" : "") +
+          ">" + esc(u.identificador) + "</option>"; }).join("");
+    }
+    function rotuloTipo(t) {
+      return t === "inquilino" ? "Inquilino" : (t === "dependente" ? "Dependente" : "Proprietário");
+    }
 
     async function iniciar() {
       try {
@@ -251,52 +292,97 @@
 
     // ---- Unidades + moradores ----
     async function carregarUnidades() {
-      const { data } = await sb.from("unidades").select("id,identificador").order("bloco_num").order("numero");
+      await garantirUnidades();
       const sel = $("unidade");
-      sel.innerHTML = (data || []).map(function (u) {
-        return '<option value="' + u.id + '">' + esc(u.identificador) + "</option>"; }).join("");
-      sel.addEventListener("change", carregarMoradores);
-      if (data && data.length) carregarMoradores();
+      sel.innerHTML = optsUnidades();
+      $("m-unidade-dest").innerHTML = optsUnidades();
+      sel.addEventListener("change", function () { resetMoradorForm(); carregarMoradores(); });
+      resetMoradorForm();
+      if (UNIDADES.length) carregarMoradores();
     }
 
     async function carregarMoradores() {
       const id = $("unidade").value;
       const { data } = await sb.from("moradores").select("*").eq("unidade_id", id).order("tipo");
       const tb = $("tab-moradores").querySelector("tbody");
+      MORADORES_CAD = {};
+      (data || []).forEach(function (m) { MORADORES_CAD[m.id] = m; });
       if (!data || !data.length) { tb.innerHTML = ""; $("sem-moradores").style.display = "block"; return; }
       $("sem-moradores").style.display = "none";
       tb.innerHTML = "<tr><th>Nome</th><th>Tipo</th><th>Contato</th><th></th></tr>" + data.map(function (m) {
-        const tag = m.tipo === "inquilino" ? '<span class="tag inq">Inquilino</span>' : '<span class="tag">Proprietário</span>';
+        const cls = m.tipo === "inquilino" ? "tag inq" : "tag";
+        const tag = '<span class="' + cls + '">' + rotuloTipo(m.tipo) + "</span>";
         const contato = [m.email, m.telefone].filter(Boolean).map(esc).join("<br>");
         return "<tr><td>" + esc(m.nome) + "</td><td>" + tag + "</td><td>" + contato +
-          '</td><td><button class="lixo" data-del="' + m.id + '" title="Remover">&times;</button></td></tr>';
+          '</td><td><button class="acao" style="padding:4px 10px;font-size:12px" data-edit="' + m.id + '">Editar</button> ' +
+          '<button class="lixo" data-del="' + m.id + '" title="Remover">&times;</button></td></tr>';
       }).join("");
+      tb.querySelectorAll("[data-edit]").forEach(function (b) {
+        b.addEventListener("click", function () { editarMorador(MORADORES_CAD[b.dataset.edit]); });
+      });
       tb.querySelectorAll("[data-del]").forEach(function (b) {
         b.addEventListener("click", async function () {
           if (!confirm("Remover este morador?")) return;
           await sb.from("moradores").delete().eq("id", b.dataset.del);
+          if (String(M_EDIT_ID) === String(b.dataset.del)) resetMoradorForm();
           carregarMoradores();
         });
       });
     }
+
+    function editarMorador(m) {
+      if (!m) return;
+      M_EDIT_ID = m.id;
+      $("m-tipo").value = m.tipo;
+      $("m-nome").value = m.nome || "";
+      $("m-cpf").value = m.cpf || "";
+      $("m-email").value = m.email || "";
+      $("m-tel").value = m.telefone || "";
+      $("m-unidade-dest").value = m.unidade_id;
+      $("m-form-titulo").textContent = "Editar pessoa";
+      $("m-add").textContent = "Salvar alterações";
+      $("m-cancelar").style.display = "inline-block";
+      $("m-msg").textContent = "";
+      $("m-nome").focus();
+    }
+
+    function resetMoradorForm() {
+      M_EDIT_ID = null;
+      $("m-tipo").value = "proprietario";
+      $("m-nome").value = ""; $("m-cpf").value = ""; $("m-email").value = ""; $("m-tel").value = "";
+      if ($("unidade").value) $("m-unidade-dest").value = $("unidade").value;
+      $("m-form-titulo").textContent = "Adicionar pessoa";
+      $("m-add").textContent = "Adicionar à unidade";
+      $("m-cancelar").style.display = "none";
+    }
+
+    $("m-cancelar").addEventListener("click", function (e) {
+      e.preventDefault(); resetMoradorForm(); $("m-msg").textContent = "";
+    });
 
     $("m-add").addEventListener("click", async function () {
       const msg = $("m-msg"); msg.textContent = ""; msg.className = "msg";
       const nome = $("m-nome").value.trim();
       if (!nome) { msg.textContent = "Informe o nome."; msg.className = "msg err"; return; }
       const registro = {
-        unidade_id: Number($("unidade").value),
+        unidade_id: Number($("m-unidade-dest").value || $("unidade").value),
         tipo: $("m-tipo").value,
         nome: nome,
+        cpf: $("m-cpf").value.trim() || null,
         email: $("m-email").value.trim() || null,
         telefone: $("m-tel").value.trim() || null
       };
       this.disabled = true;
-      const { error } = await sb.from("moradores").insert(registro);
+      const res = M_EDIT_ID
+        ? await sb.from("moradores").update(registro).eq("id", M_EDIT_ID)
+        : await sb.from("moradores").insert(registro);
       this.disabled = false;
-      if (error) { msg.textContent = "Erro ao salvar: " + error.message; msg.className = "msg err"; return; }
-      msg.textContent = "Adicionado."; msg.className = "msg ok";
-      $("m-nome").value = ""; $("m-email").value = ""; $("m-tel").value = "";
+      if (res.error) { msg.textContent = "Erro ao salvar: " + res.error.message; msg.className = "msg err"; return; }
+      msg.textContent = M_EDIT_ID ? "Alterações salvas." : "Adicionado."; msg.className = "msg ok";
+      const voltarUnidade = registro.unidade_id;
+      resetMoradorForm();
+      // se moveu p/ outra unidade, mostra a unidade de destino
+      if (String($("unidade").value) !== String(voltarUnidade)) { $("unidade").value = voltarUnidade; $("m-unidade-dest").value = voltarUnidade; }
       carregarMoradores();
     });
 
@@ -337,17 +423,91 @@
       carregarFuncionarios();
     });
 
-    // ---- Visão do morador ----
+    // ---- Visão do morador (gerencia a própria família) ----
     async function carregarMinhaUnidade() {
+      const temUnidade = !!(PERFIL && PERFIL.unidade_id);
+      $("mm-semunidade").style.display = temUnidade ? "none" : "block";
+      $("mm-form").style.display = temUnidade ? "block" : "none";
+
       const { data } = await sb.from("moradores").select("*").order("tipo");
       const tb = $("tab-minha").querySelector("tbody");
-      if (!data || !data.length) { $("sem-minha").style.display = "block"; return; }
+      MINHA = {};
+      (data || []).forEach(function (m) { MINHA[m.id] = m; });
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-minha").style.display = "block"; return; }
       $("sem-minha").style.display = "none";
-      tb.innerHTML = "<tr><th>Nome</th><th>Tipo</th><th>Contato</th></tr>" + data.map(function (m) {
-        return "<tr><td>" + esc(m.nome) + "</td><td>" + esc(m.tipo) + "</td><td>" +
-          esc([m.email, m.telefone].filter(Boolean).join(" · ")) + "</td></tr>";
+      tb.innerHTML = "<tr><th>Nome</th><th>Tipo</th><th>Contato</th><th></th></tr>" + data.map(function (m) {
+        const podeGerir = temUnidade && m.tipo !== "proprietario";
+        const acoes = podeGerir
+          ? '<button class="acao" style="padding:4px 10px;font-size:12px" data-medit="' + m.id + '">Editar</button> ' +
+            '<button class="lixo" data-mdel="' + m.id + '" title="Remover">&times;</button>'
+          : "";
+        return "<tr><td>" + esc(m.nome) + "</td><td>" + esc(rotuloTipo(m.tipo)) + "</td><td>" +
+          esc([m.email, m.telefone].filter(Boolean).join(" · ")) + "</td><td>" + acoes + "</td></tr>";
       }).join("");
+      tb.querySelectorAll("[data-medit]").forEach(function (b) {
+        b.addEventListener("click", function () { editarMinha(MINHA[b.dataset.medit]); });
+      });
+      tb.querySelectorAll("[data-mdel]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover esta pessoa do seu apartamento?")) return;
+          const { error } = await sb.from("moradores").delete().eq("id", b.dataset.mdel);
+          if (error) { alert("Não foi possível remover: " + error.message); return; }
+          if (String(MM_EDIT_ID) === String(b.dataset.mdel)) resetMinhaForm();
+          carregarMinhaUnidade();
+        });
+      });
     }
+
+    function editarMinha(m) {
+      if (!m) return;
+      MM_EDIT_ID = m.id;
+      $("mm-tipo").value = m.tipo === "proprietario" ? "dependente" : m.tipo;
+      $("mm-nome").value = m.nome || "";
+      $("mm-cpf").value = m.cpf || "";
+      $("mm-email").value = m.email || "";
+      $("mm-tel").value = m.telefone || "";
+      $("mm-form-titulo").textContent = "Editar pessoa";
+      $("mm-add").textContent = "Salvar alterações";
+      $("mm-cancelar").style.display = "inline-block";
+      $("mm-msg").textContent = "";
+      $("mm-nome").focus();
+    }
+
+    function resetMinhaForm() {
+      MM_EDIT_ID = null;
+      $("mm-tipo").value = "dependente";
+      $("mm-nome").value = ""; $("mm-cpf").value = ""; $("mm-email").value = ""; $("mm-tel").value = "";
+      $("mm-form-titulo").textContent = "Adicionar pessoa ao meu apartamento";
+      $("mm-add").textContent = "Adicionar";
+      $("mm-cancelar").style.display = "none";
+    }
+
+    var elMmCancelar = $("mm-cancelar");
+    if (elMmCancelar) elMmCancelar.addEventListener("click", function (e) {
+      e.preventDefault(); resetMinhaForm(); $("mm-msg").textContent = "";
+    });
+
+    var elMmAdd = $("mm-add");
+    if (elMmAdd) elMmAdd.addEventListener("click", async function () {
+      const msg = $("mm-msg"); msg.textContent = ""; msg.className = "msg";
+      if (!PERFIL || !PERFIL.unidade_id) { msg.textContent = "Sua conta não está vinculada a uma unidade."; msg.className = "msg err"; return; }
+      const nome = $("mm-nome").value.trim();
+      if (!nome) { msg.textContent = "Informe o nome."; msg.className = "msg err"; return; }
+      const registro = {
+        unidade_id: PERFIL.unidade_id, tipo: $("mm-tipo").value, nome: nome,
+        cpf: $("mm-cpf").value.trim() || null, email: $("mm-email").value.trim() || null,
+        telefone: $("mm-tel").value.trim() || null
+      };
+      this.disabled = true;
+      const res = MM_EDIT_ID
+        ? await sb.from("moradores").update(registro).eq("id", MM_EDIT_ID)
+        : await sb.from("moradores").insert(registro);
+      this.disabled = false;
+      if (res.error) { msg.textContent = "Erro: " + res.error.message; msg.className = "msg err"; return; }
+      msg.textContent = MM_EDIT_ID ? "Alterações salvas." : "Adicionado."; msg.className = "msg ok";
+      resetMinhaForm();
+      carregarMinhaUnidade();
+    });
 
     // ---- Logins e papéis (síndico) ----
     async function api(path, method, body) {
@@ -365,24 +525,32 @@
     const PAPEIS = ["morador", "gestao", "supervisor", "subsindico", "sindico"];
 
     async function carregarLogins() {
+      await garantirUnidades();
+      $("l-unidade").innerHTML = optsUnidades("", true);
       const { ok, dados } = await api("/api/admin/listar", "GET");
       const tb = $("tab-logins").querySelector("tbody");
       if (!ok || !Array.isArray(dados) || !dados.length) {
         tb.innerHTML = ""; $("sem-logins").style.display = "block"; return;
       }
       $("sem-logins").style.display = "none";
-      tb.innerHTML = "<tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Acesso</th></tr>" + dados.map(function (p) {
+      tb.innerHTML = "<tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Unidade</th><th>Acesso</th></tr>" + dados.map(function (p) {
         const sel = '<select data-papel="' + p.id + '">' + PAPEIS.map(function (x) {
           return '<option value="' + x + '"' + (x === p.papel ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select>";
+        const selUni = '<select data-uni="' + p.id + '">' + optsUnidades(p.unidade_id, true) + "</select>";
         const cor = p.ativo === false ? "#c0392b" : "#17706F";
         const rot = p.ativo === false ? "Inativo" : "Ativo";
         const at = '<button class="acao" style="padding:4px 12px;font-size:12px;background:' + cor +
           '" data-ativo="' + p.id + '" data-valor="' + (p.ativo === false ? "1" : "0") + '">' + rot + "</button>";
-        return "<tr><td>" + esc(p.nome) + "</td><td>" + esc(p.email) + "</td><td>" + sel + "</td><td>" + at + "</td></tr>";
+        return "<tr><td>" + esc(p.nome) + "</td><td>" + esc(p.email) + "</td><td>" + sel + "</td><td>" + selUni + "</td><td>" + at + "</td></tr>";
       }).join("");
       tb.querySelectorAll("[data-papel]").forEach(function (s) {
         s.addEventListener("change", function () {
           api("/api/admin/atualizar", "POST", { id: s.dataset.papel, papel: s.value });
+        });
+      });
+      tb.querySelectorAll("[data-uni]").forEach(function (s) {
+        s.addEventListener("change", function () {
+          api("/api/admin/atualizar", "POST", { id: s.dataset.uni, unidade_id: s.value ? Number(s.value) : null });
         });
       });
       tb.querySelectorAll("[data-ativo]").forEach(function (b) {
@@ -406,6 +574,7 @@
       this.disabled = true;
       const { ok, dados } = await api("/api/admin/criar", "POST", {
         email: email, nome: $("l-nome").value.trim() || null, papel: $("l-papel").value,
+        unidade_id: $("l-unidade").value ? Number($("l-unidade").value) : null,
         convite: convite, senha: convite ? null : ($("l-senha").value.trim() || null)
       });
       this.disabled = false;
@@ -415,7 +584,7 @@
         ? "Convite enviado para <b>" + esc(email) + "</b>. A pessoa define a senha pelo link do e-mail."
         : (dados.senha ? "Login criado. Senha gerada: <b>" + esc(dados.senha) + "</b> — copie e entregue."
           : "Login criado.");
-      $("l-email").value = ""; $("l-nome").value = ""; $("l-senha").value = "";
+      $("l-email").value = ""; $("l-nome").value = ""; $("l-senha").value = ""; $("l-unidade").value = "";
       carregarLogins();
     });
 
