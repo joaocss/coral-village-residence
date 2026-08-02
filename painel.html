@@ -107,6 +107,47 @@
       </div>
     </div>
 
+    <!-- Advertências, multas e documentos do morador (gestão) -->
+    <div id="bloco-adv" style="display:none">
+      <h2>Advertências, multas e documentos</h2>
+      <p class="sub">Escolha a unidade e o morador para registrar ocorrências (com provas) ou anexar documentos.</p>
+      <div class="cartao">
+        <div class="linha-form">
+          <div class="campo"><label>Unidade</label><select id="a-unidade"></select></div>
+          <div class="campo"><label>Morador</label><select id="a-morador"></select></div>
+        </div>
+
+        <h2 style="font-size:17px;margin-top:20px">Ocorrências</h2>
+        <table id="tab-adv"><tbody></tbody></table>
+        <div id="sem-adv" class="vazio">Nenhuma ocorrência para este morador.</div>
+        <div style="margin-top:10px"><button class="acao" id="a-relatorio" style="background:var(--marinho)">Gerar relatório</button></div>
+
+        <h2 style="font-size:17px;margin-top:24px">Registrar ocorrência</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Tipo</label><select id="a-tipo"><option value="advertencia">Advertência</option><option value="multa">Multa</option></select></div>
+          <div class="campo"><label>Título</label><input id="a-titulo" type="text" placeholder="Ex.: Barulho após 22h"></div>
+          <div class="campo"><label>Data da ocorrência</label><input id="a-data" type="date"></div>
+          <div class="campo"><label>Valor (multa, R$)</label><input id="a-valor" type="number" step="0.01" placeholder="—"></div>
+        </div>
+        <div class="campo"><label>Descrição do acontecido</label><textarea id="a-desc" placeholder="Relato detalhado"></textarea></div>
+        <div class="campo"><label>Provas (imagens/vídeos — pode selecionar várias)</label><input id="a-provas" type="file" accept="image/*,video/*" multiple></div>
+        <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
+          <input type="checkbox" id="a-notificar" style="width:auto"> Notificar o morador por e-mail</label>
+        <button class="acao" id="a-add">Registrar ocorrência</button>
+        <p class="msg" id="a-msg"></p>
+
+        <h2 style="font-size:17px;margin-top:28px">Documentos do morador</h2>
+        <table id="tab-docs"><tbody></tbody></table>
+        <div id="sem-docs" class="vazio">Nenhum documento anexado.</div>
+        <div class="linha-form" style="margin-top:10px">
+          <div class="campo"><label>Título do documento</label><input id="d-titulo" type="text" placeholder="Ex.: Contrato de locação"></div>
+          <div class="campo"><label>Arquivo</label><input id="d-arquivo" type="file"></div>
+        </div>
+        <button class="acao" id="d-add">Anexar documento</button>
+        <p class="msg" id="d-msg"></p>
+      </div>
+    </div>
+
     <!-- Logins e papéis (só síndico) -->
     <div id="bloco-logins" style="display:none">
       <h2>Logins &amp; papéis</h2>
@@ -191,10 +232,11 @@
         const ehGestor = PERFIL.papel === "sindico" || PERFIL.papel === "subsindico";
         $("bloco-cadastro").style.display = admin ? "block" : "none";
         $("bloco-func").style.display = admin ? "block" : "none";
+        $("bloco-adv").style.display = admin ? "block" : "none";
         $("bloco-logins").style.display = ehGestor ? "block" : "none";
         $("bloco-morador").style.display = admin ? "none" : "block";
 
-        if (admin) { carregarUnidades(); carregarFuncionarios(); }
+        if (admin) { carregarUnidades(); carregarFuncionarios(); iniciarAdvertencias(); }
         else { carregarMinhaUnidade(); }
         if (ehGestor) carregarLogins();
       } catch (e) {
@@ -375,6 +417,172 @@
           : "Login criado.");
       $("l-email").value = ""; $("l-nome").value = ""; $("l-senha").value = "";
       carregarLogins();
+    });
+
+    // ---- Advertências, multas e documentos do morador ----
+    let MORADORES_ADV = {};
+    function moradorSel() { return $("a-morador").value ? Number($("a-morador").value) : null; }
+    function unidadeSelAdv() { return $("a-unidade").value ? Number($("a-unidade").value) : null; }
+
+    async function iniciarAdvertencias() {
+      const { data } = await sb.from("unidades").select("id,identificador").order("bloco_num").order("numero");
+      $("a-unidade").innerHTML = (data || []).map(function (u) {
+        return '<option value="' + u.id + '">' + esc(u.identificador) + "</option>"; }).join("");
+      $("a-unidade").addEventListener("change", carregarMoradoresAdv);
+      $("a-morador").addEventListener("change", function () { carregarAdvertencias(); carregarDocsMorador(); });
+      var hoje = new Date().toISOString().slice(0, 10);
+      $("a-data").value = hoje;
+      if (data && data.length) carregarMoradoresAdv();
+    }
+
+    async function carregarMoradoresAdv() {
+      const uid = unidadeSelAdv();
+      const { data } = await sb.from("moradores").select("id,nome,email,tipo").eq("unidade_id", uid).order("tipo");
+      MORADORES_ADV = {};
+      (data || []).forEach(function (m) { MORADORES_ADV[m.id] = m; });
+      $("a-morador").innerHTML = (data || []).map(function (m) {
+        return '<option value="' + m.id + '">' + esc(m.nome) + " (" + esc(m.tipo) + ")</option>"; }).join("");
+      if (!data || !data.length) $("a-morador").innerHTML = '<option value="">— sem moradores nesta unidade —</option>';
+      carregarAdvertencias(); carregarDocsMorador();
+    }
+
+    async function carregarAdvertencias() {
+      const mid = moradorSel();
+      const tb = $("tab-adv").querySelector("tbody");
+      if (!mid) { tb.innerHTML = ""; $("sem-adv").style.display = "block"; return; }
+      const { data } = await sb.from("advertencias").select("*, advertencia_provas(id)").eq("morador_id", mid).order("data_ocorrencia", { ascending: false });
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-adv").style.display = "block"; return; }
+      $("sem-adv").style.display = "none";
+      tb.innerHTML = "<tr><th>Data</th><th>Tipo</th><th>Título</th><th>Valor</th><th>Provas</th><th></th></tr>" + data.map(function (a) {
+        const tag = a.tipo === "multa" ? '<span class="tag inq">Multa</span>' : '<span class="tag">Advertência</span>';
+        const valor = a.valor ? "R$ " + Number(a.valor).toFixed(2) : "—";
+        const nprovas = (a.advertencia_provas || []).length;
+        return "<tr><td>" + esc(a.data_ocorrencia) + "</td><td>" + tag + "</td><td>" + esc(a.titulo) +
+          "</td><td>" + valor + "</td><td>" + nprovas + '</td><td><button class="lixo" data-dela="' + a.id + '" title="Remover">&times;</button></td></tr>';
+      }).join("");
+      tb.querySelectorAll("[data-dela]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover esta ocorrência?")) return;
+          await sb.from("advertencias").delete().eq("id", b.dataset.dela);
+          carregarAdvertencias();
+        });
+      });
+    }
+
+    $("a-add").addEventListener("click", async function () {
+      const msg = $("a-msg"); msg.textContent = ""; msg.className = "msg";
+      const mid = moradorSel();
+      if (!mid) { msg.textContent = "Selecione um morador."; msg.className = "msg err"; return; }
+      if (!$("a-titulo").value.trim()) { msg.textContent = "Informe o título."; msg.className = "msg err"; return; }
+      this.disabled = true; msg.textContent = "Salvando…";
+      const reg = {
+        unidade_id: unidadeSelAdv(), morador_id: mid, tipo: $("a-tipo").value,
+        titulo: $("a-titulo").value.trim(), descricao: $("a-desc").value.trim() || null,
+        valor: $("a-valor").value ? Number($("a-valor").value) : null,
+        data_ocorrencia: $("a-data").value || null
+      };
+      const { data: adv, error } = await sb.from("advertencias").insert(reg).select().single();
+      if (error) { this.disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+
+      // upload das provas
+      const arquivos = $("a-provas").files;
+      for (let i = 0; i < arquivos.length; i++) {
+        const f = arquivos[i];
+        const caminho = "adv/" + adv.id + "/" + i + "-" + f.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const up = await sb.storage.from("provas").upload(caminho, f, { upsert: true });
+        if (!up.error) {
+          await sb.from("advertencia_provas").insert({ advertencia_id: adv.id, caminho: caminho,
+            tipo: f.type.indexOf("video") === 0 ? "video" : "imagem" });
+        }
+      }
+
+      // notificação por e-mail (opcional)
+      const m = MORADORES_ADV[mid];
+      if ($("a-notificar").checked && m && m.email) {
+        const r = await api("/api/admin/notificar", "POST", {
+          advertencia_id: adv.id, email: m.email, nome: m.nome,
+          tipo: reg.tipo, titulo: reg.titulo, descricao: reg.descricao, valor: reg.valor
+        });
+        msg.innerHTML = r.ok ? "Ocorrência registrada e e-mail enviado." : "Ocorrência registrada (e-mail falhou: " + esc((r.dados && r.dados.erro) || "") + ").";
+      } else {
+        msg.textContent = "Ocorrência registrada.";
+      }
+      msg.className = "msg ok";
+      this.disabled = false;
+      $("a-titulo").value = ""; $("a-desc").value = ""; $("a-valor").value = ""; $("a-provas").value = "";
+      carregarAdvertencias();
+    });
+
+    async function carregarDocsMorador() {
+      const mid = moradorSel();
+      const tb = $("tab-docs").querySelector("tbody");
+      if (!mid) { tb.innerHTML = ""; $("sem-docs").style.display = "block"; return; }
+      const { data } = await sb.from("documentos_morador").select("*").eq("morador_id", mid).order("criado_em", { ascending: false });
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-docs").style.display = "block"; return; }
+      $("sem-docs").style.display = "none";
+      tb.innerHTML = "<tr><th>Documento</th><th>Data</th><th></th></tr>" + data.map(function (d) {
+        return "<tr><td>" + esc(d.titulo) + "</td><td>" + esc((d.criado_em || "").slice(0, 10)) +
+          '</td><td><button class="acao" style="padding:4px 10px;font-size:12px" data-abrir="' + esc(d.caminho) + '">Abrir</button> ' +
+          '<button class="lixo" data-deld="' + d.id + '" data-cam="' + esc(d.caminho) + '" title="Remover">&times;</button></td></tr>';
+      }).join("");
+      tb.querySelectorAll("[data-abrir]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          const { data: sig } = await sb.storage.from("docs-morador").createSignedUrl(b.dataset.abrir, 300);
+          if (sig && sig.signedUrl) window.open(sig.signedUrl, "_blank");
+        });
+      });
+      tb.querySelectorAll("[data-deld]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover este documento?")) return;
+          await sb.storage.from("docs-morador").remove([b.dataset.cam]);
+          await sb.from("documentos_morador").delete().eq("id", b.dataset.deld);
+          carregarDocsMorador();
+        });
+      });
+    }
+
+    $("d-add").addEventListener("click", async function () {
+      const msg = $("d-msg"); msg.textContent = ""; msg.className = "msg";
+      const mid = moradorSel();
+      if (!mid) { msg.textContent = "Selecione um morador."; msg.className = "msg err"; return; }
+      const titulo = $("d-titulo").value.trim();
+      const arq = $("d-arquivo").files[0];
+      if (!titulo || !arq) { msg.textContent = "Informe título e arquivo."; msg.className = "msg err"; return; }
+      this.disabled = true; msg.textContent = "Enviando…";
+      const caminho = "mor/" + mid + "/" + Date.now() + "-" + arq.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const up = await sb.storage.from("docs-morador").upload(caminho, arq, { upsert: true });
+      if (up.error) { this.disabled = false; msg.textContent = "Erro no upload: " + up.error.message; msg.className = "msg err"; return; }
+      await sb.from("documentos_morador").insert({ morador_id: mid, unidade_id: unidadeSelAdv(), titulo: titulo, caminho: caminho });
+      this.disabled = false; msg.textContent = "Documento anexado."; msg.className = "msg ok";
+      $("d-titulo").value = ""; $("d-arquivo").value = "";
+      carregarDocsMorador();
+    });
+
+    $("a-relatorio").addEventListener("click", async function () {
+      const mid = moradorSel();
+      if (!mid) return;
+      const m = MORADORES_ADV[mid] || {};
+      const uni = $("a-unidade").options[$("a-unidade").selectedIndex].text;
+      const { data } = await sb.from("advertencias").select("*").eq("morador_id", mid).order("data_ocorrencia", { ascending: false });
+      const linhas = (data || []).map(function (a) {
+        return "<tr><td>" + esc(a.data_ocorrencia) + "</td><td>" + (a.tipo === "multa" ? "Multa" : "Advertência") +
+          "</td><td>" + esc(a.titulo) + "</td><td>" + (a.valor ? "R$ " + Number(a.valor).toFixed(2) : "—") +
+          "</td><td>" + esc(a.descricao || "") + "</td></tr>";
+      }).join("");
+      const w = window.open("", "_blank");
+      w.document.write('<html><head><meta charset="utf-8"><title>Relatório — ' + esc(m.nome || "") + '</title>' +
+        '<style>body{font-family:Georgia,serif;color:#17303a;padding:40px;max-width:800px;margin:auto}' +
+        'h1{color:#10333D}table{width:100%;border-collapse:collapse;margin-top:16px;font-family:system-ui;font-size:14px}' +
+        'th,td{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}th{background:#10333D;color:#fff}' +
+        '.cab{color:#5c6f76;font-family:system-ui}</style></head><body>' +
+        '<h1>Relatório de ocorrências</h1>' +
+        '<p class="cab"><b>Morador:</b> ' + esc(m.nome || "") + '<br><b>Unidade:</b> ' + esc(uni) +
+        '<br><b>Emitido em:</b> ' + new Date().toLocaleDateString("pt-BR") + '</p>' +
+        '<table><tr><th>Data</th><th>Tipo</th><th>Título</th><th>Valor</th><th>Descrição</th></tr>' +
+        (linhas || '<tr><td colspan="5">Sem ocorrências.</td></tr>') + '</table>' +
+        '<p class="cab" style="margin-top:30px;font-size:12px">Coral Village Residence · documento gerado pelo painel de gestão.</p>' +
+        '</body></html>');
+      w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 400);
     });
 
     iniciar();

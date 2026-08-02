@@ -25,6 +25,7 @@
 
 # Schema e seeds do banco (cadastro — Fase 2)
 !/db/
+db/.env
 
 # Ferramentas do RAG (scripts versionados; segredos e corpus ficam de fora)
 !/rag/

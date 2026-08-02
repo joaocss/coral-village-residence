@@ -280,6 +280,36 @@ async function tratarAdmin(request, env, url) {
     return responderJson({ ok: r.ok }, r.ok ? 200 : 500, origem);
   }
 
+  if (url.pathname === "/api/admin/notificar" && request.method === "POST") {
+    let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+    if (!b.email) return responderJson({ erro: "morador sem e-mail" }, 400, origem);
+    if (!env.RESEND_API_KEY) return responderJson({ erro: "RESEND_API_KEY não configurada no Worker" }, 400, origem);
+    const rotulo = b.tipo === "multa" ? "Multa" : "Advertência";
+    const valorLinha = (b.tipo === "multa" && b.valor) ? "<p><strong>Valor:</strong> R$ " + Number(b.valor).toFixed(2) + "</p>" : "";
+    const html = "<p>Prezado(a) " + (b.nome || "morador") + ",</p>" +
+      "<p>Registramos uma <strong>" + rotulo.toLowerCase() + "</strong> referente à sua unidade no Coral Village Residence:</p>" +
+      "<p><strong>" + (b.titulo || "") + "</strong></p>" +
+      (b.descricao ? "<p>" + b.descricao + "</p>" : "") + valorLinha +
+      "<p>Em caso de dúvida ou recurso, procure a administração pelo WhatsApp (79) 98149-4415.</p>" +
+      "<p>— Administração · Coral Village Residence</p>";
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: "Coral Village Residence <nao-responda@coralvillage.com.br>",
+        to: b.email, subject: rotulo + " — Coral Village Residence", html: html
+      })
+    });
+    if (!r.ok) { let d = ""; try { d = JSON.stringify(await r.json()); } catch (e) {} return responderJson({ erro: "falha no envio: " + d }, 400, origem); }
+    if (b.advertencia_id) {
+      await fetch(env.SUPABASE_URL + "/rest/v1/advertencias?id=eq." + b.advertencia_id, {
+        method: "PATCH", headers: cabecalhoServico(env),
+        body: JSON.stringify({ notificado_em: new Date().toISOString() })
+      });
+    }
+    return responderJson({ ok: true }, 200, origem);
+  }
+
   return responderJson({ erro: "rota não encontrada" }, 404, origem);
 }
 
