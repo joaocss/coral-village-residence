@@ -173,7 +173,7 @@ AREAS = [
     ("lazer-aereo", "Piscinas", "8h–23h", "Área aquática para toda a família. Segunda-feira fechada para tratamento.", "Proibido vidro e animais"),
     ("academia", "Academia", "24h", "Espaço fitness equipado, aberto a qualquer hora do dia.", "Proibido menores de 12 anos"),
     ("confraria", "Espaço gourmet", "Reservável", "Ambiente de confraternização com churrasqueira, para até 11 pessoas.", "9h às 22h"),
-    ("espaco-mulher", "Espaço Mulher", "Reservável", "Espaço de estética e bem-estar das moradoras: massagem, lavagem, escovação e manicure.", "Taxa de 10%"),
+    ("espaco-mulher", "Espaço Mulher", "Reservável", "Espaço de estética e bem-estar das moradoras: massagem, lavagem, escovação e manicure.", "Sem taxa"),
 ]
 
 BLOCOS = [
@@ -381,7 +381,7 @@ ESTRUTURA = topo_pagina(
             <li>Funcionamento das <strong>9h às 22h</strong>.</li>
             <li>Capacidade para <strong>11 pessoas</strong>.</li>
             <li>Reserva de 5 a 60 dias de antecedência.</li>
-            <li>Taxa de 5% da taxa condominial ordinária.</li>
+            <li>Reserva sem taxa.</li>
           </ul>
         </div>
       </article>
@@ -423,7 +423,7 @@ ESTRUTURA = topo_pagina(
             <li>Uso <strong>exclusivo das moradoras</strong>, mediante reserva no aplicativo.</li>
             <li>Seg a sex das <strong>8h às 17h</strong>; sábados e domingos das <strong>8h às 14h</strong>.</li>
             <li>Reserva com <strong>48h de antecedência</strong>, mínimo de 3h por uso.</li>
-            <li>Taxa de <strong>10%</strong> da taxa condominial · chave retirada na portaria.</li>
+            <li>Reserva <strong>sem taxa</strong> · chave retirada na portaria.</li>
           </ul>
         </div>
       </article>
@@ -438,7 +438,7 @@ ESTRUTURA = topo_pagina(
     <h2 class="centro">Serviços que completam o dia a dia</h2>
     <div class="grade g3 mt-40">
       <div class="card"><span class="icone-caixa turq">__I_BEACH__</span><h3>Quadra de beach tennis</h3><p>Das 5h30 às 22h, todos os dias, sem interdição semanal fixa.</p><span class="tag tag-agua">Uso diário</span></div>
-      <div class="card"><span class="icone-caixa">__I_CARRO__</span><h3>Car wash</h3><p>Espaço para lavagem de veículos, com reserva de 48h de antecedência e uso de até 2 horas.</p><span class="tag">Taxa de 4%</span></div>
+      <div class="card"><span class="icone-caixa">__I_CARRO__</span><h3>Car wash</h3><p>Espaço para lavagem de veículos, com reserva de 48h de antecedência e uso de até 2 horas.</p><span class="tag">Sem taxa</span></div>
       <div class="card"><span class="icone-caixa turq">__I_CARRINHO__</span><h3>Minimercado autônomo</h3><p>Loja de conveniência interna operada pela Home Market, aberta 24 horas.</p><span class="tag tag-agua">24h</span></div>
       <div class="card"><span class="icone-caixa">__I_CAMERA__</span><h3>Segurança &amp; CFTV</h3><p>Circuito fechado de câmeras cobrindo as áreas comuns, com portaria 24 horas.</p></div>
       <div class="card"><span class="icone-caixa turq">__I_CASA__</span><h3>Elevadores</h3><p>Presentes nos três blocos, com contrato de manutenção preventiva mensal.</p></div>
@@ -460,15 +460,15 @@ ESTRUTURA = topo_pagina(
           <tr><td><strong>Academia</strong></td><td>24 horas</td><td>—</td><td>Proibido menores de 12 anos</td></tr>
           <tr><td><strong>Campinho</strong></td><td>5h30 às 22h</td><td>—</td><td>Uso com chuteira · segunda interditado</td></tr>
           <tr><td><strong>Beach tennis</strong></td><td>5h30 às 22h</td><td>—</td><td>Uso diário, sem interdição fixa</td></tr>
-          <tr><td><strong>Churrasqueira</strong></td><td>9h às 22h</td><td>11 pessoas</td><td>Reserva de 5 a 60 dias · taxa de 5%</td></tr>
+          <tr><td><strong>Churrasqueira</strong></td><td>9h às 22h</td><td>11 pessoas</td><td>Reserva de 5 a 60 dias · sem taxa</td></tr>
           <tr><td><strong>Salão de festas</strong></td><td>Sob reserva</td><td>80 pessoas</td><td>Reserva de 24h a 90 dias · taxa de 20% · silêncio às 22h</td></tr>
-          <tr><td><strong>Car wash</strong></td><td>Sob reserva</td><td>1 veículo</td><td>Antecedência de 48h · uso de até 2h · taxa de 4%</td></tr>
+          <tr><td><strong>Car wash</strong></td><td>Sob reserva</td><td>1 veículo</td><td>Antecedência de 48h · uso de até 2h · sem taxa</td></tr>
           <tr><td><strong>Minimercado</strong></td><td>24 horas</td><td>—</td><td>Autônomo, sem operador</td></tr>
-          <tr><td><strong>Espaço Mulher</strong></td><td>Seg a sex 8h–17h · sáb e dom 8h–14h</td><td>—</td><td>Reserva com 48h · mín. 3h · taxa de 10% · chave na portaria</td></tr>
+          <tr><td><strong>Espaço Mulher</strong></td><td>Seg a sex 8h–17h · sáb e dom 8h–14h</td><td>—</td><td>Reserva com 48h · mín. 3h · sem taxa · chave na portaria</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="nota mt-24">As taxas de reserva são calculadas sobre a <strong>taxa condominial ordinária</strong>. As regras completas estão no <a href="normas.html">Regimento Interno</a>; para reservar, veja <a href="reservas.html">Reservas de áreas</a>.</p>
+    <p class="nota mt-24">Entre as áreas reserváveis, apenas o <strong>salão de festas</strong> tem taxa (calculada sobre a taxa condominial ordinária); as demais são gratuitas. As regras completas estão no <a href="normas.html">Regimento Interno</a>; para reservar, veja <a href="reservas.html">Reservas de áreas</a>.</p>
   </div>
 </section>
 """

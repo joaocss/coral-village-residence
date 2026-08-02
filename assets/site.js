@@ -179,22 +179,22 @@
     },
     {
       chaves: ["churrasqueira", "churrasco", "espaco gourmet", "gourmet"],
-      resposta: "<p>A churrasqueira funciona das <strong>9h às 22h</strong> e comporta <strong>11 pessoas</strong>.</p><ul><li>Reserva de <strong>5 a 60 dias</strong> de antecedência</li><li>Taxa de <strong>5%</strong> da taxa condominial ordinária</li></ul><p>A reserva é feita pelo aplicativo GRUVI.</p>",
+      resposta: "<p>A churrasqueira funciona das <strong>9h às 22h</strong> e comporta <strong>11 pessoas</strong>.</p><ul><li>Reserva de <strong>5 a 60 dias</strong> de antecedência</li><li>Reserva sem taxa</li></ul><p>A reserva é feita pelo aplicativo GRUVI.</p>",
       fonte: "Regimento Interno · Reservas"
     },
     {
       chaves: ["car wash", "carwash", "lavar carro", "lavagem", "lavar o carro"],
-      resposta: "<p>O car wash é reservado com <strong>48 horas</strong> de antecedência, para uso de até <strong>2 horas</strong>. A taxa é de <strong>4%</strong> da taxa condominial.</p><p>É proibido lavar veículos ou fazer reparos nas vagas da garagem.</p>",
+      resposta: "<p>O car wash é reservado com <strong>48 horas</strong> de antecedência, para uso de até <strong>2 horas</strong>, <strong>sem taxa</strong>.</p><p>É proibido lavar veículos ou fazer reparos nas vagas da garagem.</p>",
       fonte: "Regimento Interno · Garagens e Reservas"
     },
     {
       chaves: ["espaco mulher", "espaço mulher", "sala das mulheres", "estetica", "estética", "beleza", "manicure", "cabelo", "massagem"],
-      resposta: "<p>O <strong>Espaço Mulher</strong> é de uso exclusivo das moradoras, para estética e bem-estar (cadeira de massagem, lavagem de cabelo, escovação e manicure).</p><ul><li>Uso <strong>mediante reserva no app</strong>, com <strong>48h de antecedência</strong> e tempo mínimo de <strong>3 horas</strong>.</li><li>Horário: <strong>seg a sex das 8h às 17h</strong>; sábados e domingos das 8h às 14h.</li><li>Taxa de <strong>10%</strong> da taxa condominial.</li><li>A chave é retirada na portaria; proibido uso comercial.</li></ul>",
+      resposta: "<p>O <strong>Espaço Mulher</strong> é de uso exclusivo das moradoras, para estética e bem-estar (cadeira de massagem, lavagem de cabelo, escovação e manicure).</p><ul><li>Uso <strong>mediante reserva no app</strong>, com <strong>48h de antecedência</strong> e tempo mínimo de <strong>3 horas</strong>.</li><li>Horário: <strong>seg a sex das 8h às 17h</strong>; sábados e domingos das 8h às 14h.</li><li>Reserva <strong>sem taxa</strong>.</li><li>A chave é retirada na portaria; proibido uso comercial.</li></ul>",
       fonte: "Regimento Interno · Art. 169 e 170"
     },
     {
       chaves: ["taxa", "condominio quanto", "valor do condominio", "boleto", "mensalidade", "vencimento", "quanto pago"],
-      resposta: "<p>A taxa condominial ordinária é de <strong>R$ 395,00</strong> com bônus de adimplência, e <strong>R$ 445,00</strong> sem o bônus. O vencimento é todo dia <strong>10</strong>.</p><p>Em caso de atraso: multa de 2%, juros de 1% ao mês e correção pelo IPCA. Após 30 dias, acrescem 20% de honorários de cobrança.</p><p>A 2ª via é emitida no portal da garantidora DSC Condominial.</p>",
+      resposta: "<p>A taxa condominial ordinária é de <strong>R$ 395,00</strong>, com vencimento todo dia <strong>10</strong>.</p><p>Pagando até o vencimento, é esse o valor. Após a data, incidem juros e multa por atraso, cobrados pela garantidora <strong>DSC</strong>.</p><p>A 2ª via do boleto é emitida no portal da DSC.</p>",
       fonte: "Ata da AGE de 25/11/2025 e Convenção"
     },
     {
@@ -234,7 +234,7 @@
     },
     {
       chaves: ["gruvi", "aplicativo", "app", "cadastro", "acesso ao app"],
-      resposta: "<p>O <strong>GRUVI</strong> é o aplicativo oficial do condomínio. Nele você reserva áreas, agenda mudanças e consulta atas, regimento e convenção.</p><p>Para liberar o acesso, atualize o cadastro com a administradora Excelência pelo WhatsApp (79) 98149-4415, enviando nome, CPF, bloco e unidade, e-mail, telefone e a matrícula do imóvel ou o contrato de locação.</p>",
+      resposta: "<p>O <strong>GRUVI</strong> é o aplicativo oficial do condomínio. Nele você reserva áreas, agenda mudanças e consulta atas, regimento e convenção.</p><p>Para liberar o acesso, atualize o cadastro com a administradora Uniserv pelo WhatsApp (79) 98149-4415, enviando nome, CPF, bloco e unidade, e-mail, telefone e a matrícula do imóvel ou o contrato de locação.</p>",
       fonte: "Guia do Morador · App GRUVI"
     },
     {

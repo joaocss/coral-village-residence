@@ -141,7 +141,7 @@ RESERVAS = topo_pagina(
     <p class="sub">Todas as reservas são feitas pelo aplicativo oficial do condomínio.</p>
     <div class="grade g3">
       <div class="card"><span class="icone-caixa">__I1__</span><h3>1. Baixe o GRUVI</h3><p>Procure por <strong>"Gruvi"</strong> na App Store ou na Play Store e instale o aplicativo.</p></div>
-      <div class="card"><span class="icone-caixa turq">__I2__</span><h3>2. Atualize o cadastro</h3><p>Envie seus dados à administradora Excelência pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a> para liberar o acesso.</p></div>
+      <div class="card"><span class="icone-caixa turq">__I2__</span><h3>2. Atualize o cadastro</h3><p>Envie seus dados à administradora Uniserv pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a> para liberar o acesso.</p></div>
       <div class="card"><span class="icone-caixa">__I3__</span><h3>3. Escolha data e área</h3><p>Reserve salão, churrasqueira, car wash, Espaço Mulher e agende mudanças diretamente no app.</p></div>
     </div>
   </div>
@@ -172,7 +172,7 @@ RESERVAS = topo_pagina(
         <ul class="regra-lista mt-8">
           <li><strong>Capacidade:</strong> 11 pessoas</li>
           <li><strong>Antecedência:</strong> de 5 a 60 dias</li>
-          <li><strong>Taxa:</strong> 5% da taxa condominial</li>
+          <li><strong>Taxa:</strong> sem taxa de reserva</li>
           <li><strong>Horário:</strong> das 9h às 22h</li>
         </ul>
       </div>
@@ -184,7 +184,7 @@ RESERVAS = topo_pagina(
         <ul class="regra-lista mt-8">
           <li><strong>Capacidade:</strong> 1 veículo por reserva</li>
           <li><strong>Antecedência:</strong> 48 horas</li>
-          <li><strong>Taxa:</strong> 4% da taxa condominial</li>
+          <li><strong>Taxa:</strong> sem taxa de reserva</li>
           <li><strong>Duração:</strong> até 2 horas</li>
         </ul>
       </div>
@@ -196,7 +196,7 @@ RESERVAS = topo_pagina(
         <ul class="regra-lista mt-8">
           <li><strong>Uso:</strong> mínimo de 3 horas por reserva</li>
           <li><strong>Antecedência:</strong> 48 horas</li>
-          <li><strong>Taxa:</strong> 10% da taxa condominial</li>
+          <li><strong>Taxa:</strong> sem taxa de reserva</li>
           <li><strong>Horário:</strong> seg a sex 8h–17h · sáb e dom 8h–14h</li>
         </ul>
       </div>
@@ -209,14 +209,14 @@ RESERVAS = topo_pagina(
         <thead><tr><th>Área</th><th>Antecedência mínima</th><th>Antecedência máxima</th><th class="num">Taxa</th><th>Observação</th></tr></thead>
         <tbody>
           <tr><td><strong>Salão de festas</strong></td><td>24 horas</td><td>90 dias</td><td class="num">20%</td><td>Até 80 pessoas · silêncio às 22h</td></tr>
-          <tr><td><strong>Churrasqueira</strong></td><td>5 dias</td><td>60 dias</td><td class="num">5%</td><td>Até 11 pessoas · 9h às 22h</td></tr>
-          <tr><td><strong>Car wash</strong></td><td>48 horas</td><td>—</td><td class="num">4%</td><td>Uso de até 2 horas</td></tr>
-          <tr><td><strong>Espaço Mulher</strong></td><td>48 horas</td><td>—</td><td class="num">10%</td><td>Mín. 3h · seg a sex 8h–17h, sáb e dom 8h–14h · chave na portaria</td></tr>
+          <tr><td><strong>Churrasqueira</strong></td><td>5 dias</td><td>60 dias</td><td class="num">Grátis</td><td>Até 11 pessoas · 9h às 22h</td></tr>
+          <tr><td><strong>Car wash</strong></td><td>48 horas</td><td>—</td><td class="num">Grátis</td><td>Uso de até 2 horas</td></tr>
+          <tr><td><strong>Espaço Mulher</strong></td><td>48 horas</td><td>—</td><td class="num">Grátis</td><td>Mín. 3h · seg a sex 8h–17h, sáb e dom 8h–14h · chave na portaria</td></tr>
           <tr><td><strong>Mudança</strong></td><td>Conforme app</td><td>—</td><td class="num">—</td><td>Agendamento obrigatório pelo GRUVI</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="nota mt-24">As taxas são percentuais da <strong>taxa condominial ordinária</strong> vigente e são lançadas no boleto do mês seguinte à reserva.</p>
+    <p class="nota mt-24">Apenas o <strong>salão de festas</strong> tem taxa de reserva (um percentual da taxa condominial ordinária, lançado no boleto do mês seguinte). As demais áreas são <strong>gratuitas</strong>.</p>
   </div>
 </section>
 
@@ -258,8 +258,8 @@ RESERVAS = (RESERVAS
 # ==================================================================
 FAQ = [
     ("Quanto custa e quando vence a taxa de condomínio?",
-     "<p>A taxa condominial ordinária aprovada em assembleia é de <strong>R$ 395,00</strong> com bônus de adimplência, e <strong>R$ 445,00</strong> sem o bônus. O vencimento é todo dia <strong>10</strong>.</p>"
-     "<p>A taxa extra aprovada é parcelável em 6x de R$ 31,88 ou 15x de R$ 72,80.</p>"),
+     "<p>A taxa condominial ordinária é de <strong>R$ 395,00</strong>, com vencimento todo dia <strong>10</strong>. Pagando até o vencimento, é esse o valor; após a data, incidem juros e multa por atraso, cobrados pela garantidora <strong>DSC</strong>.</p>"
+     "<p>A taxa extra em vigor é parcelada em <strong>15x de R$ 72,89</strong> (a parcela anterior, em 6x, já foi concluída).</p>"),
     ("Como emito a 2ª via do boleto?",
      "<p>Os boletos são emitidos pela garantidora <strong>DSC Condominial</strong>. Acesse o portal na página de <a href='portais.html'>Portais</a> ou fale pelo WhatsApp (11) 99553-0560.</p>"),
     ("Como abro um chamado de assistência técnica?",
@@ -297,12 +297,12 @@ GUIA = topo_pagina(
     <h2>Informações básicas do dia a dia</h2>
     <p class="sub">O que todo morador precisa saber antes de perguntar no grupo.</p>
     <div class="grade g3">
-      <div class="card"><span class="icone-caixa">__I_CARTAO__</span><h3>Taxa de condomínio</h3><p><strong>R$ 395,00</strong> com bônus de adimplência · R$ 445,00 sem bônus. Vencimento todo dia <strong>10</strong>.</p></div>
-      <div class="card"><span class="icone-caixa turq">__I_DOC__</span><h3>Taxa extra</h3><p>Parcelável em 6x de R$ 31,88 ou 15x de R$ 72,80.</p></div>
+      <div class="card"><span class="icone-caixa">__I_CARTAO__</span><h3>Taxa de condomínio</h3><p><strong>R$ 395,00</strong>, vencimento todo dia <strong>10</strong>. Após o vencimento, juros e multa cobrados pela garantidora DSC.</p></div>
+      <div class="card"><span class="icone-caixa turq">__I_DOC__</span><h3>Taxa extra</h3><p>Parcelada em <strong>15x de R$ 72,89</strong>.</p></div>
       <div class="card"><span class="icone-caixa">__I_CARRO__</span><h3>Estacionamento</h3><p>Uma vaga por unidade. Visitantes usam as vagas laterais, fora do condomínio.</p></div>
       <div class="card"><span class="icone-caixa turq">__I_FOGO__</span><h3>Gás</h3><p>Fornecimento pela Supergasbras, com medição individual por unidade.</p></div>
       <div class="card"><span class="icone-caixa">__I_CARTAO2__</span><h3>Boletos</h3><p>Emitidos pela garantidora DSC Condominial.</p></div>
-      <div class="card"><span class="icone-caixa turq">__I_PESSOAS__</span><h3>Administradora</h3><p>Excelência Condominial — cadastro, financeiro e assembleias.</p></div>
+      <div class="card"><span class="icone-caixa turq">__I_PESSOAS__</span><h3>Administradora</h3><p>Uniserv — cadastro, financeiro e assembleias.</p></div>
     </div>
   </div>
 </section>
@@ -323,7 +323,7 @@ GUIA = topo_pagina(
       </div>
       <div class="card card-borda">
         <h3>Atualização de cadastro</h3>
-        <p style="color:var(--texto-suave);margin-bottom:14px">Novos proprietários e inquilinos devem atualizar o cadastro com a administradora Excelência pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a>, enviando:</p>
+        <p style="color:var(--texto-suave);margin-bottom:14px">Novos proprietários e inquilinos devem atualizar o cadastro com a administradora Uniserv pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a>, enviando:</p>
         <ul class="regra-lista">
           <li>Nome completo e CPF</li>
           <li>Bloco e número do apartamento</li>
