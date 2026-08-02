@@ -14,7 +14,7 @@
 const MODELO_CHAT_PADRAO = "gpt-4o-mini";
 const MODELO_EMBEDDING_PADRAO = "text-embedding-3-small";
 const QTD_TRECHOS = 5;
-const LIMITE_SIMILARIDADE = 0.35;
+const LIMITE_SIMILARIDADE = 0.25;
 const MAX_CARACTERES_PERGUNTA = 500;
 
 const INSTRUCAO_SISTEMA = [

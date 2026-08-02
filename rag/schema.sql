@@ -14,9 +14,11 @@ create table if not exists documentos (
   embedding     vector(1536) not null
 );
 
--- Índice de similaridade por cosseno.
-create index if not exists documentos_embedding_idx
-  on documentos using ivfflat (embedding vector_cosine_ops) with (lists = 100);
+-- Busca EXATA (sem índice ANN). Para um corpus pequeno (~800 trechos) a busca
+-- exata é instantânea e precisa. O índice ivfflat é aproximado e, com poucas
+-- linhas, "erra" (retorna vazio em perguntas válidas). Se o corpus crescer para
+-- dezenas de milhares de trechos, reavaliar um índice HNSW.
+drop index if exists documentos_embedding_idx;
 
 -- Função consultada pelo backend: retorna os trechos mais próximos da pergunta,
 -- restritos aos níveis de acesso que o usuário pode ver. Público (sem login)
