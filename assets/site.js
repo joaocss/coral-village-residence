@@ -534,19 +534,34 @@
     observador.observe(grafico);
   }
 
-  /* ---------- Botão de acesso: "Entrar" vira "Minha área" com sessão ---------- */
-  var btnAcesso = document.querySelector("[data-acesso]");
-  if (btnAcesso) {
+  /* ---------- Sessão: botão de acesso + auto-preenchimento de formulários ---------- */
+  function decodificarJwt(token) {
     try {
-      var bruto = localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token");
-      if (bruto) {
-        var s = JSON.parse(bruto);
-        var exp = (s && s.expires_at) || (s && s.currentSession && s.currentSession.expires_at) || 0;
-        if (!exp || exp * 1000 > Date.now()) {
-          btnAcesso.textContent = "Minha área";
-          btnAcesso.setAttribute("href", "painel.html");
-        }
-      }
-    } catch (e) { /* sem sessão válida: mantém "Entrar" */ }
+      var p = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(decodeURIComponent(escape(atob(p))));
+    } catch (e) { return null; }
   }
+  function preencherSeVazio(id, valor) {
+    var el = document.getElementById(id);
+    if (el && !el.value && valor) el.value = valor;
+  }
+  (function () {
+    var btnAcesso = document.querySelector("[data-acesso]");
+    var bruto;
+    try { bruto = localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token"); } catch (e) { return; }
+    if (!bruto) return;
+    var s; try { s = JSON.parse(bruto); } catch (e) { return; }
+    var exp = (s && s.expires_at) || (s && s.currentSession && s.currentSession.expires_at) || 0;
+    if (exp && exp * 1000 <= Date.now()) return; // sessão expirada
+    // botão do header vira "Minha área"
+    if (btnAcesso) { btnAcesso.textContent = "Minha área"; btnAcesso.setAttribute("href", "painel.html"); }
+    // auto-preenche o formulário de contato/reclamação com os dados da sessão
+    var token = (s && s.access_token) || (s && s.currentSession && s.currentSession.access_token);
+    var dados = token ? decodificarJwt(token) : null;
+    if (dados) {
+      var nome = dados.user_metadata && dados.user_metadata.nome;
+      preencherSeVazio("nome", nome);
+      preencherSeVazio("retorno", dados.email);
+    }
+  })();
 })();
