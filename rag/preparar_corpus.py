@@ -28,6 +28,14 @@ import os
 import re
 import sys
 
+# No Windows o console costuma ser cp1252 e quebra ao imprimir acentos/simbolos.
+# Forca UTF-8 na saida, substituindo o que nao couber, para nunca abortar por print.
+for _fluxo in (sys.stdout, sys.stderr):
+    try:
+        _fluxo.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 try:
     from markitdown import MarkItDown
 except ImportError:
@@ -42,6 +50,9 @@ PRIORIDADE_EXTENSAO = {".md": 0, ".txt": 1, ".docx": 2, ".xlsx": 3, ".pdf": 4}
 
 # Pastas de plantas/projetos puladas por padrao (use --incluir-plantas para forcar).
 PASTAS_PLANTAS = ("PROJETOS APROVADOS", "PROJETOS EXECUTIVOS")
+
+# Pastas sempre ignoradas (ferramentas/sistema, nao sao conteudo do acervo).
+PASTAS_IGNORADAS = ("assistente-ia", "__pycache__", ".git", "corpus")
 
 # Nomes de arquivo de planta/CAD (codigos tipo 019-ARQ-PL-001) tambem sao pulados.
 PADRAO_PLANTA = re.compile(r"\d{3}-[A-Z]{3}-", re.IGNORECASE)
@@ -101,8 +112,12 @@ def eh_planta(caminho_rel, incluir_plantas):
 def escolher_arquivos(raiz, incluir_plantas):
     """Retorna a lista de arquivos a converter, ja de-duplicada por (pasta, nome)."""
     grupos = {}  # (pasta, stem) -> caminho de melhor prioridade
-    for pasta_atual, _, arquivos in os.walk(raiz):
+    for pasta_atual, subpastas, arquivos in os.walk(raiz):
+        # nao desce em pastas ignoradas
+        subpastas[:] = [s for s in subpastas if s not in PASTAS_IGNORADAS]
         for nome in arquivos:
+            if nome.startswith("~") or nome.startswith("."):
+                continue  # temporarios do Office (~$...) e ocultos
             ext = os.path.splitext(nome)[1].lower()
             if ext not in EXTENSOES_TEXTO:
                 continue
@@ -151,6 +166,9 @@ def main():
                             help=f"minimo de caracteres para virar corpus (padrao: {MIN_CARACTERES})")
     analisador.add_argument("--incluir-plantas", action="store_true",
                             help="nao pular pastas de projetos/plantas")
+    analisador.add_argument("--nivel", default="publico",
+                            choices=["publico", "morador", "gestao", "sindico"],
+                            help="nivel de acesso gravado em cada .md (padrao: publico)")
     args = analisador.parse_args()
 
     raiz = os.path.abspath(args.raiz)
@@ -185,7 +203,7 @@ def main():
         fonte = rotulo_fonte(raiz, caminho)
         arquivo_saida = os.path.join(saida, nome_saida(raiz, caminho, usados))
         with open(arquivo_saida, "w", encoding="utf-8", newline="\n") as f:
-            f.write(f"FONTE: {fonte}\n\n{texto}\n")
+            f.write(f"FONTE: {fonte}\nNIVEL: {args.nivel}\n\n{texto}\n")
         convertidos += 1
         print(f"  ok     {rel}  [fonte: {fonte}]")
 

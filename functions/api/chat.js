@@ -104,7 +104,10 @@ export async function onRequestPost(context) {
       body: JSON.stringify({
         consulta_embedding: vetor,
         qtd: QTD_TRECHOS,
-        limite_similaridade: LIMITE_SIMILARIDADE
+        limite_similaridade: LIMITE_SIMILARIDADE,
+        // Fase 1: apenas conteúdo público. Na Fase 2/3, derivar de login/papel
+        // (morador/gestao/sindico) e ampliar este array conforme o perfil.
+        niveis: ["publico"]
       })
     });
     if (!busca.ok) throw new Error("supabase " + busca.status);

@@ -5,29 +5,34 @@
 create extension if not exists vector;
 
 create table if not exists documentos (
-  id          bigserial primary key,
-  conteudo    text        not null,          -- o trecho de texto indexado
-  fonte       text        not null,          -- rótulo citável, ex: "Regimento Interno · Art. 262"
-  documento   text,                          -- arquivo de origem, ex: "regimento-interno-2025-11-25.pdf"
-  criado_em   timestamptz not null default now(),
-  embedding   vector(1536) not null
+  id            bigserial primary key,
+  conteudo      text        not null,          -- o trecho de texto indexado
+  fonte         text        not null,          -- rótulo citável, ex: "Regimento Interno · Art. 262"
+  documento     text,                          -- arquivo de origem, ex: "regimento-interno-2025-11-25.pdf"
+  nivel_acesso  text        not null default 'publico',  -- publico | morador | gestao | sindico
+  criado_em     timestamptz not null default now(),
+  embedding     vector(1536) not null
 );
 
 -- Índice de similaridade por cosseno.
 create index if not exists documentos_embedding_idx
   on documentos using ivfflat (embedding vector_cosine_ops) with (lists = 100);
 
--- Função consultada pelo backend: retorna os trechos mais próximos da pergunta.
+-- Função consultada pelo backend: retorna os trechos mais próximos da pergunta,
+-- restritos aos níveis de acesso que o usuário pode ver. Público (sem login)
+-- passa array['publico']; morador/gestão/síndico recebem também os seus níveis.
 create or replace function buscar_documentos(
   consulta_embedding vector(1536),
   qtd int default 5,
-  limite_similaridade float default 0.0
+  limite_similaridade float default 0.0,
+  niveis text[] default array['publico']
 )
 returns table (
   id bigint,
   conteudo text,
   fonte text,
   documento text,
+  nivel_acesso text,
   similaridade float
 )
 language sql stable
@@ -37,9 +42,11 @@ as $$
     d.conteudo,
     d.fonte,
     d.documento,
+    d.nivel_acesso,
     1 - (d.embedding <=> consulta_embedding) as similaridade
   from documentos d
-  where 1 - (d.embedding <=> consulta_embedding) > limite_similaridade
+  where d.nivel_acesso = any(niveis)
+    and 1 - (d.embedding <=> consulta_embedding) > limite_similaridade
   order by d.embedding <=> consulta_embedding
   limit qtd;
 $$;

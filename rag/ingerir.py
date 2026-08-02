@@ -67,8 +67,15 @@ def rotulo_do_nome(nome_arquivo):
     return " ".join(p.capitalize() for p in base.split())
 
 
+NIVEIS_VALIDOS = {"publico", "morador", "gestao", "sindico"}
+
+
 def ler_documentos(pasta):
-    """Retorna lista de (texto, fonte, documento) para cada arquivo .md/.txt."""
+    """Retorna lista de (texto, fonte, nivel, documento) para cada arquivo .md/.txt.
+
+    Lê no topo do arquivo as linhas opcionais "FONTE: ..." e "NIVEL: ...".
+    Sem FONTE, o rótulo vem do nome. Sem NIVEL, assume 'publico'.
+    """
     if not os.path.isdir(pasta):
         sys.exit(f"Pasta nao encontrada: {pasta}")
     documentos = []
@@ -77,13 +84,23 @@ def ler_documentos(pasta):
             continue
         caminho = os.path.join(pasta, nome)
         with open(caminho, encoding="utf-8") as arquivo:
-            texto = arquivo.read()
+            texto = arquivo.read().lstrip()
         fonte = rotulo_do_nome(nome)
-        primeira = texto.lstrip().split("\n", 1)
-        if primeira and primeira[0].upper().startswith("FONTE:"):
-            fonte = primeira[0].split(":", 1)[1].strip()
-            texto = primeira[1] if len(primeira) > 1 else ""
-        documentos.append((texto.strip(), fonte, nome))
+        nivel = "publico"
+        # consome ate duas linhas de cabecalho (FONTE:/NIVEL:) em qualquer ordem
+        for _ in range(2):
+            partes = texto.split("\n", 1)
+            cabecalho = partes[0].strip()
+            chave = cabecalho.upper()
+            if chave.startswith("FONTE:"):
+                fonte = cabecalho.split(":", 1)[1].strip()
+            elif chave.startswith("NIVEL:"):
+                candidato = cabecalho.split(":", 1)[1].strip().lower()
+                nivel = candidato if candidato in NIVEIS_VALIDOS else "publico"
+            else:
+                break
+            texto = partes[1] if len(partes) > 1 else ""
+        documentos.append((texto.strip(), fonte, nivel, nome))
     if not documentos:
         sys.exit(f"Nenhum .md/.txt em {pasta}.")
     return documentos
@@ -168,12 +185,12 @@ def main():
     documentos = ler_documentos(args.pasta)
 
     trechos, metadados = [], []
-    for texto, fonte, nome in documentos:
+    for texto, fonte, nivel, nome in documentos:
         partes = dividir_em_trechos(texto)
         for parte in partes:
             trechos.append(parte)
-            metadados.append((fonte, nome))
-        print(f"  {nome}: {len(partes)} trecho(s) [fonte: {fonte}]")
+            metadados.append((fonte, nivel, nome))
+        print(f"  {nome}: {len(partes)} trecho(s) [fonte: {fonte} | nivel: {nivel}]")
 
     print(f"\nTotal: {len(trechos)} trechos. Gerando embeddings ...")
     inicio = time.time()
@@ -181,7 +198,8 @@ def main():
 
     linhas = [
         {"conteudo": trechos[i], "fonte": metadados[i][0],
-         "documento": metadados[i][1], "embedding": vetores[i]}
+         "nivel_acesso": metadados[i][1], "documento": metadados[i][2],
+         "embedding": vetores[i]}
         for i in range(len(trechos))
     ]
 
