@@ -62,11 +62,16 @@ create table if not exists funcionarios (
 create table if not exists perfis (
   id         uuid primary key,
   nome       text,
+  email      text,
   papel      text not null default 'morador'
              check (papel in ('morador','gestao','supervisor','sindico')),
   unidade_id bigint references unidades(id),
+  ativo      boolean not null default true,
   criado_em  timestamptz not null default now()
 );
+-- Se a tabela perfis já existia sem estas colunas:
+alter table perfis add column if not exists email text;
+alter table perfis add column if not exists ativo boolean not null default true;
 
 -- RLS ligada (sem políticas ainda = só service_role acessa; protege os dados
 -- pessoais dos moradores até a área logada definir as políticas por papel).
