@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Sobe os documentos de documentos/ para o bucket privado 'documentos-portal'
+e cria as linhas em documentos_portal. Idempotente (upsert por caminho).
+
+Rode DEPOIS de aplicar db/documentos-portal.sql no Supabase.
+Lê SUPABASE_URL e SUPABASE_SERVICE_KEY de rag/.env (a service key ignora a RLS).
+
+Uso:
+    python subir-documentos.py
+"""
+import os
+import sys
+import mimetypes
+
+import requests
+
+BUCKET = "documentos-portal"
+
+# arquivo relativo a documentos/  ->  (titulo, categoria)
+MAPA = {
+    "manual-do-proprietario.pdf": ("Manual do proprietário", "manual"),
+    "anexo-i-garantias.pdf": ("Anexo I — Garantias", "garantia"),
+    "anexo-ii-manutencao-preventiva.pdf": ("Anexo II — Manutenção preventiva", "garantia"),
+    "planta-arquitetura-blocos-a-c.pdf": ("Planta de arquitetura — Bali & Maldivas (Blocos A/C)", "planta"),
+    "planta-arquitetura-bloco-b.pdf": ("Planta de arquitetura — Capri (Bloco B)", "planta"),
+    "plantas/plantas-cadastro-blocos-ac-terreo.zip": ("Plantas de cadastro — Bali & Maldivas · térreo", "planta"),
+    "plantas/plantas-cadastro-blocos-ac-tipo.zip": ("Plantas de cadastro — Bali & Maldivas · tipo", "planta"),
+    "plantas/plantas-cadastro-bloco-b-terreo.zip": ("Plantas de cadastro — Capri · térreo", "planta"),
+    "plantas/plantas-cadastro-bloco-b-tipo.zip": ("Plantas de cadastro — Capri · tipo", "planta"),
+    "requisitos-reforma.pdf": ("Requisitos para autorização de reforma", "comunicado"),
+    "comunicado-ar-condicionado.pdf": ("Comunicado — Ar-condicionado", "comunicado"),
+    "informativo-cortina-de-vidro.pdf": ("Informativo — Cortina de vidro", "comunicado"),
+}
+
+
+def carregar_env():
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    caminho = os.path.join(raiz, "rag", ".env")
+    if not os.path.exists(caminho):
+        return
+    for linha in open(caminho, encoding="utf-8"):
+        linha = linha.strip()
+        if linha and not linha.startswith("#") and "=" in linha:
+            chave, valor = linha.split("=", 1)
+            valor = valor.strip().strip('"').strip("'")
+            if not valor.startswith("<"):
+                os.environ.setdefault(chave.strip(), valor)
+
+
+def main():
+    carregar_env()
+    url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    chave = os.environ.get("SUPABASE_SERVICE_KEY")
+    if not url or not chave:
+        sys.exit("Defina SUPABASE_URL e SUPABASE_SERVICE_KEY (rag/.env).")
+
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    base_docs = os.path.join(raiz, "documentos")
+    hdr = {"apikey": chave, "Authorization": f"Bearer {chave}"}
+
+    enviados = 0
+    for rel, (titulo, categoria) in MAPA.items():
+        origem = os.path.join(base_docs, rel.replace("/", os.sep))
+        if not os.path.exists(origem):
+            print(f"  [pulado] nao encontrado: {rel}")
+            continue
+        tipo = mimetypes.guess_type(origem)[0] or "application/octet-stream"
+        with open(origem, "rb") as f:
+            dados = f.read()
+        # 1) upload no bucket (upsert)
+        up = requests.post(
+            f"{url}/storage/v1/object/{BUCKET}/{rel}",
+            headers={**hdr, "Content-Type": tipo, "x-upsert": "true"},
+            data=dados, timeout=120,
+        )
+        if not up.ok:
+            print(f"  [erro upload] {rel}: {up.status_code} {up.text[:120]}")
+            continue
+        # 2) linha em documentos_portal (evita duplicar pelo caminho)
+        existe = requests.get(
+            f"{url}/rest/v1/documentos_portal?select=id&caminho=eq.{rel}",
+            headers=hdr, timeout=30,
+        ).json()
+        if not existe:
+            ins = requests.post(
+                f"{url}/rest/v1/documentos_portal",
+                headers={**hdr, "Content-Type": "application/json", "Prefer": "return=minimal"},
+                json={"titulo": titulo, "categoria": categoria, "caminho": rel}, timeout=30,
+            )
+            if not ins.ok:
+                print(f"  [erro linha] {rel}: {ins.status_code} {ins.text[:120]}")
+                continue
+        enviados += 1
+        print(f"  ok  {rel}  ({categoria})")
+
+    print(f"\nConcluido: {enviados}/{len(MAPA)} documento(s) no bucket '{BUCKET}'.")
+
+
+if __name__ == "__main__":
+    main()

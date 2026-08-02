@@ -257,6 +257,31 @@
       </div>
     </div>
 
+    <!-- Documentos (todo autenticado lê; gestão gerencia) -->
+    <div id="bloco-docs" style="display:none">
+      <h2>Documentos</h2>
+      <p class="sub">Documentos oficiais do condomínio — disponíveis apenas para quem está autenticado.</p>
+      <div class="cartao">
+        <table id="tab-docs-portal"><tbody></tbody></table>
+        <div id="sem-docs-portal" class="vazio">Nenhum documento disponível ainda.</div>
+
+        <div id="docs-portal-add" style="display:none">
+          <h2 style="font-size:17px;margin-top:24px">Adicionar documento</h2>
+          <div class="linha-form">
+            <div class="campo"><label>Título</label><input id="dp-titulo" type="text" placeholder="Ex.: Ata da assembleia de 06/2026"></div>
+            <div class="campo"><label>Categoria</label><select id="dp-categoria">
+              <option value="manual">Manual</option><option value="planta">Planta</option>
+              <option value="ata">Ata / Assembleia</option><option value="regimento">Regimento / Convenção</option>
+              <option value="garantia">Garantia / Manutenção</option><option value="comunicado">Comunicado</option>
+              <option value="outro">Outro</option></select></div>
+            <div class="campo"><label>Arquivo</label><input id="dp-arquivo" type="file"></div>
+          </div>
+          <button class="acao" id="dp-add">Adicionar documento</button>
+          <p class="msg" id="dp-msg"></p>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -357,6 +382,8 @@
         if (ehMoradorComum) carregarMinhaUnidade();
         if (ehGestor) carregarLogins();
         if (veOcorrencias) iniciarOcorrencias(ehGestor);
+        $("bloco-docs").style.display = "block";
+        carregarDocumentosPortal(admin);
       } catch (e) {
         $("carregando").innerHTML = "Erro ao carregar o painel:<br><b style='color:#c0392b'>" +
           esc(e && e.message ? e.message : e) + "</b><br><br>Recarregue. Se continuar, me mande este texto.";
@@ -969,6 +996,58 @@
       this.disabled = false; msg.textContent = "Ocorrência registrada."; msg.className = "msg ok";
       $("oc-titulo").value = ""; $("oc-desc").value = ""; $("oc-anexos").value = ""; $("oc-data").value = agoraLocal();
       carregarOcorrencias();
+    });
+
+    // ---- Documentos do portal (todo autenticado lê; gestão gerencia) ----
+    let DOCS_GESTOR = false;
+    const CAT_DOC = { manual: "Manual", planta: "Plantas", ata: "Atas / Assembleias",
+      regimento: "Regimento / Convenção", garantia: "Garantias / Manutenção", comunicado: "Comunicados", outro: "Outros" };
+
+    async function carregarDocumentosPortal(ehGestor) {
+      DOCS_GESTOR = !!ehGestor;
+      $("docs-portal-add").style.display = ehGestor ? "block" : "none";
+      const { data } = await sb.from("documentos_portal").select("*").order("categoria").order("titulo");
+      const tb = $("tab-docs-portal").querySelector("tbody");
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-docs-portal").style.display = "block"; return; }
+      $("sem-docs-portal").style.display = "none";
+      tb.innerHTML = "<tr><th>Documento</th><th>Categoria</th><th></th></tr>" + data.map(function (d) {
+        const del = DOCS_GESTOR ? ' <button class="lixo" data-dp-del="' + d.id + '" data-cam="' + esc(d.caminho) + '" title="Remover">&times;</button>' : "";
+        return "<tr><td>" + esc(d.titulo) + "</td><td>" + esc(CAT_DOC[d.categoria] || d.categoria) +
+          '</td><td><button class="acao" style="padding:4px 12px;font-size:12px" data-dp-abrir="' + esc(d.caminho) + '">Abrir</button>' + del + "</td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-dp-abrir]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          const { data: sig } = await sb.storage.from("documentos-portal").createSignedUrl(b.dataset.dpAbrir, 300);
+          if (sig && sig.signedUrl) window.open(sig.signedUrl, "_blank");
+          else alert("Não foi possível abrir o documento.");
+        });
+      });
+      tb.querySelectorAll("[data-dp-del]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover este documento?")) return;
+          await sb.storage.from("documentos-portal").remove([b.dataset.cam]);
+          await sb.from("documentos_portal").delete().eq("id", b.dataset.dpDel);
+          carregarDocumentosPortal(DOCS_GESTOR);
+        });
+      });
+    }
+
+    var elDpAdd = $("dp-add");
+    if (elDpAdd) elDpAdd.addEventListener("click", async function () {
+      const msg = $("dp-msg"); msg.textContent = ""; msg.className = "msg";
+      const titulo = $("dp-titulo").value.trim();
+      const arq = $("dp-arquivo").files[0];
+      if (!titulo || !arq) { msg.textContent = "Informe título e arquivo."; msg.className = "msg err"; return; }
+      this.disabled = true; msg.textContent = "Enviando…";
+      const caminho = $("dp-categoria").value + "/" + Date.now() + "-" + arq.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const up = await sb.storage.from("documentos-portal").upload(caminho, arq, { upsert: true });
+      if (up.error) { this.disabled = false; msg.textContent = "Erro no upload: " + up.error.message; msg.className = "msg err"; return; }
+      const { error } = await sb.from("documentos_portal").insert({ titulo: titulo, categoria: $("dp-categoria").value, caminho: caminho });
+      this.disabled = false;
+      if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      msg.textContent = "Documento adicionado."; msg.className = "msg ok";
+      $("dp-titulo").value = ""; $("dp-arquivo").value = "";
+      carregarDocumentosPortal(DOCS_GESTOR);
     });
 
     iniciar();
