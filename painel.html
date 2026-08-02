@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel — Coral Village Residence</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --coral:#E8604C; --turq:#17706F; --marinho:#10333D; --areia:#FBF6F2; --linha:#e7dcd3;
+    --tinta:#17303a; --suave:#5c6f76; --cartao:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--areia); font-family:"Poppins",system-ui,sans-serif; color:var(--tinta); }
+  .topo { background:var(--marinho); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; }
+  .topo img { width:30px; }
+  .topo b { font-family:"Fraunces",serif; font-size:16px; }
+  .topo .quem { margin-left:auto; font-size:13px; text-align:right; line-height:1.3; }
+  .topo .papel { display:inline-block; background:var(--coral); color:#fff; font-size:11px;
+    padding:2px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:.04em; }
+  .topo button { margin-left:14px; background:transparent; border:1px solid rgba(255,255,255,.4);
+    color:#fff; border-radius:8px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  .wrap { max-width:920px; margin:0 auto; padding:28px 20px 80px; }
+  h2 { font-family:"Fraunces",serif; color:var(--marinho); font-size:22px; margin:34px 0 4px; }
+  .sub { color:var(--suave); font-size:14px; margin:0 0 16px; }
+  .cartao { background:var(--cartao); border:1px solid var(--linha); border-radius:14px; padding:20px;
+    box-shadow:0 2px 12px rgba(16,51,61,.05); }
+  label { display:block; font-size:12.5px; font-weight:500; margin:0 0 5px; color:var(--suave); }
+  select, input { width:100%; padding:10px 12px; border:1px solid var(--linha); border-radius:9px;
+    font:inherit; font-size:14.5px; background:#fff; color:var(--tinta); }
+  select:focus, input:focus { outline:2px solid var(--coral); outline-offset:1px; }
+  .linha-form { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  @media (max-width:560px){ .linha-form{ grid-template-columns:1fr; } }
+  .campo { margin-bottom:12px; }
+  button.acao { background:var(--coral); color:#fff; border:none; border-radius:9px; padding:10px 18px;
+    font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+  button.acao:disabled { opacity:.6; }
+  table { width:100%; border-collapse:collapse; margin-top:14px; font-size:14px; }
+  th,td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--linha); }
+  th { color:var(--suave); font-weight:600; font-size:12.5px; text-transform:uppercase; letter-spacing:.03em; }
+  .tag { font-size:11px; padding:2px 8px; border-radius:20px; background:#eef4f3; color:var(--turq); font-weight:600; }
+  .tag.inq { background:#fdeee9; color:var(--coral); }
+  .lixo { background:none; border:none; color:#c0392b; cursor:pointer; font-size:16px; }
+  .vazio { color:var(--suave); font-size:14px; padding:12px 0; }
+  .msg { font-size:13.5px; margin-top:10px; }
+  .msg.ok { color:var(--turq); } .msg.err { color:#c0392b; }
+  .aviso { max-width:520px; margin:60px auto; text-align:center; color:var(--suave); }
+  #app { display:none; }
+</style>
+</head>
+<body>
+  <div class="topo">
+    <img src="logo-simbolo-branco.svg" alt="">
+    <b>Painel administrativo</b>
+    <div class="quem"><span id="nome"></span><br><span class="papel" id="papel"></span></div>
+    <button id="sair">Sair</button>
+  </div>
+
+  <div id="carregando" class="aviso">Carregando…</div>
+
+  <div id="app" class="wrap">
+
+    <!-- Cadastro de moradores por unidade (supervisor/síndico) -->
+    <div id="bloco-cadastro">
+      <h2>Cadastro por unidade</h2>
+      <p class="sub">Escolha o apartamento e veja/adicione proprietários e inquilinos.</p>
+      <div class="cartao">
+        <div class="campo">
+          <label for="unidade">Apartamento</label>
+          <select id="unidade"></select>
+        </div>
+        <table id="tab-moradores"><tbody></tbody></table>
+        <div id="sem-moradores" class="vazio">Nenhum morador cadastrado nesta unidade.</div>
+
+        <h2 style="font-size:17px;margin-top:24px">Adicionar pessoa</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Tipo</label>
+            <select id="m-tipo"><option value="proprietario">Proprietário</option><option value="inquilino">Inquilino</option></select></div>
+          <div class="campo"><label>Nome completo</label><input id="m-nome" type="text"></div>
+          <div class="campo"><label>E-mail</label><input id="m-email" type="email"></div>
+          <div class="campo"><label>Telefone</label><input id="m-tel" type="text"></div>
+        </div>
+        <button class="acao" id="m-add">Adicionar à unidade</button>
+        <p class="msg" id="m-msg"></p>
+      </div>
+    </div>
+
+    <!-- Funcionários (supervisor/síndico) -->
+    <div id="bloco-func">
+      <h2>Funcionários</h2>
+      <p class="sub">Equipe própria e terceirizada.</p>
+      <div class="cartao">
+        <table id="tab-func"><tbody></tbody></table>
+        <div id="sem-func" class="vazio">Nenhum funcionário cadastrado.</div>
+        <h2 style="font-size:17px;margin-top:24px">Adicionar funcionário</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Nome</label><input id="f-nome" type="text"></div>
+          <div class="campo"><label>Cargo</label><input id="f-cargo" type="text"></div>
+          <div class="campo"><label>Vínculo</label>
+            <select id="f-vinculo"><option value="proprio">Próprio</option><option value="terceirizado">Terceirizado</option></select></div>
+          <div class="campo"><label>Empresa (se terceirizado)</label><input id="f-empresa" type="text"></div>
+        </div>
+        <button class="acao" id="f-add">Adicionar funcionário</button>
+        <p class="msg" id="f-msg"></p>
+      </div>
+    </div>
+
+    <!-- Visão do morador comum -->
+    <div id="bloco-morador" style="display:none">
+      <h2>Minha unidade</h2>
+      <p class="sub">Pessoas registradas no seu apartamento.</p>
+      <div class="cartao">
+        <table id="tab-minha"><tbody></tbody></table>
+        <div id="sem-minha" class="vazio">Nenhum registro encontrado.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://ghavsszbgdpzdvzwyafu.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const $ = function (id) { return document.getElementById(id); };
+
+    function esc(t) { return (t == null ? "" : String(t)).replace(/[&<>"]/g, function (c) {
+      return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]; }); }
+
+    let PERFIL = null;
+
+    async function iniciar() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) { location.replace("entrar.html"); return; }
+
+      const { data: perfil } = await sb.from("perfis").select("*").eq("id", session.user.id).maybeSingle();
+      PERFIL = perfil || { papel: "morador", nome: session.user.email };
+      $("nome").textContent = PERFIL.nome || session.user.email;
+      $("papel").textContent = PERFIL.papel;
+      $("carregando").style.display = "none";
+      $("app").style.display = "block";
+
+      const admin = PERFIL.papel === "supervisor" || PERFIL.papel === "sindico";
+      $("bloco-cadastro").style.display = admin ? "block" : "none";
+      $("bloco-func").style.display = admin ? "block" : "none";
+      $("bloco-morador").style.display = admin ? "none" : "block";
+
+      if (admin) { carregarUnidades(); carregarFuncionarios(); }
+      else { carregarMinhaUnidade(); }
+    }
+
+    $("sair").addEventListener("click", async function () {
+      await sb.auth.signOut(); location.replace("entrar.html");
+    });
+
+    // ---- Unidades + moradores ----
+    async function carregarUnidades() {
+      const { data } = await sb.from("unidades").select("id,identificador").order("bloco_num").order("numero");
+      const sel = $("unidade");
+      sel.innerHTML = (data || []).map(function (u) {
+        return '<option value="' + u.id + '">' + esc(u.identificador) + "</option>"; }).join("");
+      sel.addEventListener("change", carregarMoradores);
+      if (data && data.length) carregarMoradores();
+    }
+
+    async function carregarMoradores() {
+      const id = $("unidade").value;
+      const { data } = await sb.from("moradores").select("*").eq("unidade_id", id).order("tipo");
+      const tb = $("tab-moradores").querySelector("tbody");
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-moradores").style.display = "block"; return; }
+      $("sem-moradores").style.display = "none";
+      tb.innerHTML = "<tr><th>Nome</th><th>Tipo</th><th>Contato</th><th></th></tr>" + data.map(function (m) {
+        const tag = m.tipo === "inquilino" ? '<span class="tag inq">Inquilino</span>' : '<span class="tag">Proprietário</span>';
+        const contato = [m.email, m.telefone].filter(Boolean).map(esc).join("<br>");
+        return "<tr><td>" + esc(m.nome) + "</td><td>" + tag + "</td><td>" + contato +
+          '</td><td><button class="lixo" data-del="' + m.id + '" title="Remover">✕</button></td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-del]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover este morador?")) return;
+          await sb.from("moradores").delete().eq("id", b.dataset.del);
+          carregarMoradores();
+        });
+      });
+    }
+
+    $("m-add").addEventListener("click", async function () {
+      const msg = $("m-msg"); msg.textContent = ""; msg.className = "msg";
+      const nome = $("m-nome").value.trim();
+      if (!nome) { msg.textContent = "Informe o nome."; msg.className = "msg err"; return; }
+      const registro = {
+        unidade_id: Number($("unidade").value),
+        tipo: $("m-tipo").value,
+        nome: nome,
+        email: $("m-email").value.trim() || null,
+        telefone: $("m-tel").value.trim() || null
+      };
+      this.disabled = true;
+      const { error } = await sb.from("moradores").insert(registro);
+      this.disabled = false;
+      if (error) { msg.textContent = "Erro ao salvar: " + error.message; msg.className = "msg err"; return; }
+      msg.textContent = "Adicionado."; msg.className = "msg ok";
+      $("m-nome").value = ""; $("m-email").value = ""; $("m-tel").value = "";
+      carregarMoradores();
+    });
+
+    // ---- Funcionários ----
+    async function carregarFuncionarios() {
+      const { data } = await sb.from("funcionarios").select("*").order("nome");
+      const tb = $("tab-func").querySelector("tbody");
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-func").style.display = "block"; return; }
+      $("sem-func").style.display = "none";
+      tb.innerHTML = "<tr><th>Nome</th><th>Cargo</th><th>Vínculo</th><th></th></tr>" + data.map(function (f) {
+        const v = f.vinculo === "terceirizado" ? "Terceirizado" + (f.empresa ? " · " + esc(f.empresa) : "") : "Próprio";
+        return "<tr><td>" + esc(f.nome) + "</td><td>" + esc(f.cargo) + "</td><td>" + v +
+          '</td><td><button class="lixo" data-delf="' + f.id + '" title="Remover">✕</button></td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-delf]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover este funcionário?")) return;
+          await sb.from("funcionarios").delete().eq("id", b.dataset.delf);
+          carregarFuncionarios();
+        });
+      });
+    }
+
+    $("f-add").addEventListener("click", async function () {
+      const msg = $("f-msg"); msg.textContent = ""; msg.className = "msg";
+      const nome = $("f-nome").value.trim();
+      if (!nome) { msg.textContent = "Informe o nome."; msg.className = "msg err"; return; }
+      const registro = {
+        nome: nome, cargo: $("f-cargo").value.trim() || null,
+        vinculo: $("f-vinculo").value, empresa: $("f-empresa").value.trim() || null
+      };
+      this.disabled = true;
+      const { error } = await sb.from("funcionarios").insert(registro);
+      this.disabled = false;
+      if (error) { msg.textContent = "Erro ao salvar: " + error.message; msg.className = "msg err"; return; }
+      msg.textContent = "Adicionado."; msg.className = "msg ok";
+      $("f-nome").value = ""; $("f-cargo").value = ""; $("f-empresa").value = "";
+      carregarFuncionarios();
+    });
+
+    // ---- Visão do morador ----
+    async function carregarMinhaUnidade() {
+      const { data } = await sb.from("moradores").select("*").order("tipo");
+      const tb = $("tab-minha").querySelector("tbody");
+      if (!data || !data.length) { $("sem-minha").style.display = "block"; return; }
+      $("sem-minha").style.display = "none";
+      tb.innerHTML = "<tr><th>Nome</th><th>Tipo</th><th>Contato</th></tr>" + data.map(function (m) {
+        return "<tr><td>" + esc(m.nome) + "</td><td>" + esc(m.tipo) + "</td><td>" +
+          esc([m.email, m.telefone].filter(Boolean).join(" · ")) + "</td></tr>";
+      }).join("");
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>
