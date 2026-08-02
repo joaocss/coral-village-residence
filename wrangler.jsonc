@@ -1,0 +1,10 @@
+{
+  // Coral Village Residence — Worker (site estático + API do Coral Assist).
+  "name": "coral-village-residence",
+  "main": "src/index.js",
+  "compatibility_date": "2026-08-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  }
+}

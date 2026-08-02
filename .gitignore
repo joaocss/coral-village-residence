@@ -18,8 +18,10 @@
 !/pag_b.py
 !/pag_c.py
 
-# Backend do chat (Cloudflare Pages Function — precisa ir pro deploy)
-!/functions/
+# Backend do chat + config do Worker (Cloudflare) — precisam ir pro deploy
+!/src/
+!/wrangler.jsonc
+!/.assetsignore
 
 # Ferramentas do RAG (scripts versionados; segredos e corpus ficam de fora)
 !/rag/

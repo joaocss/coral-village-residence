@@ -1,24 +1,20 @@
-// Coral Assist — backend RAG (Cloudflare Pages Function).
+// Coral Village Residence — Worker (Cloudflare).
+// Serve o site estático (binding ASSETS) e roda a API do Coral Assist em /api/chat.
 //
-// Fluxo: recebe { pergunta }, gera o embedding da pergunta na OpenAI,
-// busca os trechos mais próximos no Supabase (pgvector) e pede à OpenAI
-// uma resposta baseada SOMENTE nesses trechos, citando a fonte.
-// Quando não há trecho relevante, responde { resposta: null } e o site
-// mostra a mensagem padrão de "não sei" — nunca inventa.
+// Fluxo do /api/chat: embedding da pergunta (OpenAI) -> busca no Supabase
+// (pgvector) -> resposta baseada só nos trechos, citando a fonte. Sem trecho
+// relevante, responde { resposta: null } e o site mostra "não sei" — nunca inventa.
 //
-// Segredos (Painel Cloudflare Pages > Settings > Environment variables):
-//   OPENAI_API_KEY        chave da OpenAI (a do João hoje, a do condomínio depois)
+// Secrets (Cloudflare > Worker > Settings > Variables and Secrets):
+//   OPENAI_API_KEY        chave da OpenAI
 //   SUPABASE_URL          https://<projeto>.supabase.co
-//   SUPABASE_SERVICE_KEY  service_role key do Supabase (fica só no servidor)
-// Opcionais:
-//   MODELO_CHAT           padrão "gpt-4o-mini"
-//   MODELO_EMBEDDING      padrão "text-embedding-3-small"
-//   ORIGEM_PERMITIDA      origem liberada por CORS; padrão "*"
+//   SUPABASE_SERVICE_KEY  chave secreta (sb_secret_ ou service_role)
+// Opcionais: MODELO_CHAT, MODELO_EMBEDDING, ORIGEM_PERMITIDA
 
 const MODELO_CHAT_PADRAO = "gpt-4o-mini";
 const MODELO_EMBEDDING_PADRAO = "text-embedding-3-small";
 const QTD_TRECHOS = 5;
-const LIMITE_SIMILARIDADE = 0.35; // abaixo disso, considera irrelevante
+const LIMITE_SIMILARIDADE = 0.35;
 const MAX_CARACTERES_PERGUNTA = 500;
 
 const INSTRUCAO_SISTEMA = [
@@ -32,7 +28,7 @@ const INSTRUCAO_SISTEMA = [
   "Não inclua a citação da fonte no corpo — ela é adicionada separadamente."
 ].join(" ");
 
-function resposta(dados, status, origem) {
+function responderJson(dados, status, origem) {
   return new Response(JSON.stringify(dados), {
     status: status,
     headers: {
@@ -43,8 +39,8 @@ function resposta(dados, status, origem) {
   });
 }
 
-export async function onRequestOptions(context) {
-  const origem = context.env.ORIGEM_PERMITIDA || "*";
+function tratarOptions(env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
   return new Response(null, {
     status: 204,
     headers: {
@@ -56,22 +52,21 @@ export async function onRequestOptions(context) {
   });
 }
 
-export async function onRequestPost(context) {
-  const { env } = context;
+async function tratarChat(request, env) {
   const origem = env.ORIGEM_PERMITIDA || "*";
 
   if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
-    return resposta({ erro: "backend não configurado" }, 500, origem);
+    return responderJson({ erro: "backend não configurado" }, 500, origem);
   }
 
   let pergunta;
   try {
-    const corpo = await context.request.json();
+    const corpo = await request.json();
     pergunta = (corpo && corpo.pergunta ? String(corpo.pergunta) : "").trim();
   } catch (e) {
-    return resposta({ erro: "requisição inválida" }, 400, origem);
+    return responderJson({ erro: "requisição inválida" }, 400, origem);
   }
-  if (!pergunta) return resposta({ erro: "pergunta vazia" }, 400, origem);
+  if (!pergunta) return responderJson({ erro: "pergunta vazia" }, 400, origem);
   if (pergunta.length > MAX_CARACTERES_PERGUNTA) {
     pergunta = pergunta.slice(0, MAX_CARACTERES_PERGUNTA);
   }
@@ -105,8 +100,6 @@ export async function onRequestPost(context) {
         consulta_embedding: vetor,
         qtd: QTD_TRECHOS,
         limite_similaridade: LIMITE_SIMILARIDADE,
-        // Fase 1: apenas conteúdo público. Na Fase 2/3, derivar de login/papel
-        // (morador/gestao/sindico) e ampliar este array conforme o perfil.
         niveis: ["publico"]
       })
     });
@@ -114,10 +107,10 @@ export async function onRequestPost(context) {
     const trechos = await busca.json();
 
     if (!Array.isArray(trechos) || trechos.length === 0) {
-      return resposta({ resposta: null }, 200, origem);
+      return responderJson({ resposta: null }, 200, origem);
     }
 
-    // 3) Monta o contexto e as fontes distintas
+    // 3) Contexto e fontes distintas
     const contexto = trechos
       .map(function (t, i) {
         return "[" + (i + 1) + "] (" + (t.fonte || "documento") + ")\n" + t.conteudo;
@@ -156,9 +149,22 @@ export async function onRequestPost(context) {
       ? chatJson.choices[0].message.content
       : "").trim();
 
-    if (!texto) return resposta({ resposta: null }, 200, origem);
-    return resposta({ resposta: texto, fonte: fonte }, 200, origem);
+    if (!texto) return responderJson({ resposta: null }, 200, origem);
+    return responderJson({ resposta: texto, fonte: fonte }, 200, origem);
   } catch (e) {
-    return resposta({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
+    return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
   }
 }
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/chat") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarChat(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    // Tudo mais: site estático
+    return env.ASSETS.fetch(request);
+  }
+};

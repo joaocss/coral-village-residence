@@ -322,10 +322,10 @@
 
   var SEM_RESPOSTA = "<p>Não encontrei essa informação nos documentos que consulto hoje.</p><p>Sugiro falar com a administração pelo WhatsApp <strong>(79) 98149-4415</strong> ou com a portaria pelo <strong>(79) 99105-8273</strong>. Prefiro dizer que não sei a arriscar uma resposta errada.</p>";
 
-  // Endpoint do backend do Coral Assist (Cloudflare Pages Function).
-  // Vazio = modo protótipo, respondendo apenas pela base local abaixo.
-  // Ao publicar o backend, defina "/api/chat" para o RAG real assumir.
-  var API_CHAT = "";
+  // Endpoint do backend do Coral Assist (Worker Cloudflare).
+  // Vazio = modo protótipo (base local). "/api/chat" = RAG real (Supabase+OpenAI).
+  // Em falha de rede, o site cai para a base local — nunca inventa resposta.
+  var API_CHAT = "/api/chat";
 
   function normalizar(texto) {
     return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
