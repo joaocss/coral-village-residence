@@ -301,14 +301,9 @@ TRANSPARENCIA = topo_pagina(
       <div class="gate">
         <span class="cadeado">__I_CAD__</span>
         <h2>Conteúdo restrito</h2>
-        <p>O detalhamento financeiro é reservado aos moradores. Informe o código recebido da administração.</p>
-        <div class="form-campo">
-          <label for="codigoFin">Código de acesso</label>
-          <input type="password" id="codigoFin" placeholder="••••••••" autocomplete="off">
-        </div>
-        <button class="btn btn-coral btn-bloco" id="btnFin" type="button">Liberar acesso</button>
-        <p class="gate-erro" id="erroFin">Código inválido. Fale com a administração.</p>
-        <p style="text-align:center;font-size:12.5px;color:var(--texto-fraco);margin-top:16px">Protótipo: use <strong>coral2026</strong> para visualizar.</p>
+        <p>O detalhamento financeiro é reservado aos moradores cadastrados. Entre com o seu acesso para visualizar.</p>
+        <a class="btn btn-coral btn-bloco" href="entrar.html" data-acesso data-acesso-logado="Ver o detalhamento">Entrar para acessar</a>
+        <p style="text-align:center;font-size:12.5px;color:var(--texto-fraco);margin-top:16px">Ainda não tem acesso? Peça o seu login à administração pela página de <a href="contato.html">Contato</a>.</p>
       </div>
     </div>
 
@@ -661,15 +656,9 @@ AREA_MORADOR = topo_pagina(
       <div class="gate">
         <span class="cadeado">__I_CAD2__</span>
         <h2>Acesso restrito</h2>
-        <p>Informe o código de morador recebido da administração para acessar os conteúdos reservados.</p>
-        <div class="form-campo"><label for="unidadeM">Bloco e unidade</label><input type="text" id="unidadeM" placeholder="Ex.: Bali · 101"></div>
-        <div class="form-campo"><label for="codigoM">Código de acesso</label><input type="password" id="codigoM" placeholder="••••••••" autocomplete="off"></div>
-        <button class="btn btn-coral btn-bloco" id="btnMorador" type="button">Entrar</button>
-        <p class="gate-erro" id="erroMorador">Código inválido. Fale com a administração pelo WhatsApp (79) 98149-4415.</p>
-        <p style="text-align:center;font-size:12.5px;color:var(--texto-fraco);margin-top:16px">Protótipo: use <strong>coral2026</strong> para visualizar.</p>
-      </div>
-      <div class="nota mt-40" style="max-width:640px;margin-left:auto;margin-right:auto">
-        <strong>Sobre a segurança desta área.</strong> Neste protótipo a verificação é apenas demonstrativa e roda no navegador. Para uso real é necessário um serviço de autenticação no servidor, com cadastro individual por unidade.
+        <p>Esta área é reservada aos moradores cadastrados. Entre com o seu acesso para ver os seus conteúdos.</p>
+        <a class="btn btn-coral btn-bloco" href="entrar.html" data-acesso data-acesso-logado="Ir para a minha área">Entrar</a>
+        <p style="text-align:center;font-size:12.5px;color:var(--texto-fraco);margin-top:16px">Ainda não tem acesso? Peça o seu login à administração pela página de <a href="contato.html">Contato</a>.</p>
       </div>
     </div>
 
@@ -679,7 +668,7 @@ AREA_MORADOR = topo_pagina(
       <p class="sub">Conteúdos reservados aos moradores cadastrados do Coral Village Residence.</p>
       <div class="grade g3 mt-40">
         <a class="card" href="transparencia.html"><span class="icone-caixa">__I_GRAF__</span><h3>Execução orçamentária</h3><p>Demonstrativo mensal detalhado, com despesas por categoria e saldo de caixa.</p></a>
-        <a class="card" href="documentos.html"><span class="icone-caixa turq">__I_DOC5__</span><h3>Documentos completos</h3><p>Manual do proprietário, garantias, manutenção preventiva e plantas as-built.</p></a>
+        <a class="card" href="painel.html"><span class="icone-caixa turq">__I_DOC5__</span><h3>Documentos completos</h3><p>Manual do proprietário, garantias, manutenção preventiva e plantas as-built.</p></a>
         <a class="card" href="coral-assist.html"><span class="icone-caixa">__I_FAI2__</span><h3>Coral Assist</h3><p>Assistente de IA com acesso ao acervo completo de documentos do condomínio.</p></a>
         <a class="card" href="https://dsccondominial.app.br/cobcondo/login" target="_blank" rel="noopener"><span class="icone-caixa turq">__I_CART2__</span><h3>Meus boletos</h3><p>Portal da garantidora DSC: 2ª via, histórico e declaração de quitação.</p></a>
         <a class="card" href="reservas.html"><span class="icone-caixa">__I_CAL2__</span><h3>Minhas reservas</h3><p>Regras, prazos e taxas. As reservas em si são feitas pelo app GRUVI.</p></a>

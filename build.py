@@ -135,7 +135,7 @@ CABECALHO = """<!DOCTYPE html>
 <meta property="og:type" content="website">
 <meta property="og:image" content="imagens/aerea.jpg">
 <meta name="theme-color" content="#E8604C">
-<link rel="canonical" href="https://joaocss.github.io/coral-village-residence/{arquivo}">
+<link rel="canonical" href="https://coralvillage.com.br/{arquivo}">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">

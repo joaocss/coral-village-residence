@@ -343,6 +343,11 @@ export default {
       if (request.method === "POST") return tratarChat(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
+    // Arquivos antigos de documentos/ agora ficam na área do morador (bucket privado):
+    // em vez de 404, direciona ao aviso de login que explica como acessar.
+    if (url.pathname.startsWith("/documentos/")) {
+      return Response.redirect(url.origin + "/documentos.html", 302);
+    }
     // Tudo mais: site estático
     return env.ASSETS.fetch(request);
   }

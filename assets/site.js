@@ -90,37 +90,28 @@
     btnTabela.addEventListener("click", function () { trocar(false); });
   }
 
-  /* ---------- Portões de acesso (protótipo) ---------- */
-  var CODIGO_DEMO = "coral2026";
-
-  function ligarPortao(idBotao, idCampo, idErro, idPortao, idPainel) {
-    var botao = document.getElementById(idBotao);
-    if (!botao) return;
-    var campo = document.getElementById(idCampo);
-    var erro = document.getElementById(idErro);
+  /* ---------- Portões de acesso (sessão real do morador) ---------- */
+  function temSessaoValida() {
+    try {
+      var bruto = localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token");
+      if (!bruto) return false;
+      var s = JSON.parse(bruto);
+      var exp = (s && s.expires_at) || (s && s.currentSession && s.currentSession.expires_at) || 0;
+      return !exp || exp * 1000 > Date.now();
+    } catch (e) { return false; }
+  }
+  function liberarPorSessao(idPortao, idPainel) {
     var portao = document.getElementById(idPortao);
     var painel = document.getElementById(idPainel);
-
-    var validar = function () {
-      if (campo.value.trim().toLowerCase() === CODIGO_DEMO) {
-        portao.classList.add("oculto");
-        painel.classList.remove("oculto");
-        painel.scrollIntoView({ behavior: "smooth", block: "start" });
-        animarBarras();
-      } else {
-        erro.style.display = "block";
-        campo.focus();
-      }
-    };
-
-    botao.addEventListener("click", validar);
-    campo.addEventListener("keydown", function (evento) {
-      if (evento.key === "Enter") validar();
-    });
+    if (!portao || !painel) return;
+    if (temSessaoValida()) {
+      portao.classList.add("oculto");
+      painel.classList.remove("oculto");
+      animarBarras();
+    }
   }
-
-  ligarPortao("btnFin", "codigoFin", "erroFin", "gateFinanceiro", "painelFinanceiro");
-  ligarPortao("btnMorador", "codigoM", "erroMorador", "gateMorador", "painelMorador");
+  liberarPorSessao("gateFinanceiro", "painelFinanceiro");
+  liberarPorSessao("gateMorador", "painelMorador");
 
   function animarBarras(raiz) {
     (raiz || document).querySelectorAll(".bpreenche").forEach(function (barra) {
