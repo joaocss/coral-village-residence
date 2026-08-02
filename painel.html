@@ -191,7 +191,7 @@
         const tag = m.tipo === "inquilino" ? '<span class="tag inq">Inquilino</span>' : '<span class="tag">Proprietário</span>';
         const contato = [m.email, m.telefone].filter(Boolean).map(esc).join("<br>");
         return "<tr><td>" + esc(m.nome) + "</td><td>" + tag + "</td><td>" + contato +
-          '</td><td><button class="lixo" data-del="' + m.id + '" title="Remover">✕</button></td></tr>";
+          '</td><td><button class="lixo" data-del="' + m.id + '" title="Remover">&times;</button></td></tr>';
       }).join("");
       tb.querySelectorAll("[data-del]").forEach(function (b) {
         b.addEventListener("click", async function () {
@@ -231,7 +231,7 @@
       tb.innerHTML = "<tr><th>Nome</th><th>Cargo</th><th>Vínculo</th><th></th></tr>" + data.map(function (f) {
         const v = f.vinculo === "terceirizado" ? "Terceirizado" + (f.empresa ? " · " + esc(f.empresa) : "") : "Próprio";
         return "<tr><td>" + esc(f.nome) + "</td><td>" + esc(f.cargo) + "</td><td>" + v +
-          '</td><td><button class="lixo" data-delf="' + f.id + '" title="Remover">✕</button></td></tr>";
+          '</td><td><button class="lixo" data-delf="' + f.id + '" title="Remover">&times;</button></td></tr>';
       }).join("");
       tb.querySelectorAll("[data-delf]").forEach(function (b) {
         b.addEventListener("click", async function () {
