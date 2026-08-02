@@ -177,9 +177,9 @@ AREAS = [
 ]
 
 BLOCOS = [
-    ("bloco-bali", "Bali", "Bloco 1", "🌴"),
-    ("bloco-capri", "Capri", "Bloco 2", "⛵"),
-    ("bloco-maldivas", "Maldivas", "Bloco 3", "🏝️"),
+    ("bloco-bali", "Bali", "Bloco 1"),
+    ("bloco-capri", "Capri", "Bloco 2"),
+    ("bloco-maldivas", "Maldivas", "Bloco 3"),
 ]
 
 
@@ -197,10 +197,10 @@ def _cards_areas():
 
 def _blocos():
     out = []
-    for img, nome, num, emoji in BLOCOS:
+    for img, nome, num in BLOCOS:
         out.append(
             f'<div class="card bloco-card">\n'
-            f'  <div class="capa">{foto(img, "Bloco " + nome)}<span class="rotulo">{emoji}</span></div>\n'
+            f'  <div class="capa">{foto(img, "Bloco " + nome)}</div>\n'
             f'  <div class="corpo" style="text-align:center"><h3>{nome}</h3><span class="num">{num}</span></div>\n'
             f'</div>'
         )
