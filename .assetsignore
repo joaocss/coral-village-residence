@@ -7,6 +7,7 @@ rag
 __pycache__
 *.py
 *.md
+documentos/
 .gitignore
 .gitattributes
 .assetsignore

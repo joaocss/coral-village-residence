@@ -546,15 +546,18 @@
     if (el && !el.value && valor) el.value = valor;
   }
   (function () {
-    var btnAcesso = document.querySelector("[data-acesso]");
+    var botoes = document.querySelectorAll("[data-acesso]");
     var bruto;
     try { bruto = localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token"); } catch (e) { return; }
     if (!bruto) return;
     var s; try { s = JSON.parse(bruto); } catch (e) { return; }
     var exp = (s && s.expires_at) || (s && s.currentSession && s.currentSession.expires_at) || 0;
     if (exp && exp * 1000 <= Date.now()) return; // sessão expirada
-    // botão do header vira "Minha área"
-    if (btnAcesso) { btnAcesso.textContent = "Minha área"; btnAcesso.setAttribute("href", "painel.html"); }
+    // botões de acesso viram "Minha área" (ou texto próprio) e apontam ao painel
+    for (var i = 0; i < botoes.length; i++) {
+      botoes[i].textContent = botoes[i].getAttribute("data-acesso-logado") || "Minha área";
+      botoes[i].setAttribute("href", "painel.html");
+    }
     // auto-preenche o formulário de contato/reclamação com os dados da sessão
     var token = (s && s.access_token) || (s && s.currentSession && s.currentSession.access_token);
     var dados = token ? decodificarJwt(token) : null;

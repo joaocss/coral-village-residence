@@ -71,7 +71,6 @@ MENU = [
     ("O Condomínio", None, [
         ("o-condominio.html", "Identidade & blocos", "História, tipologias e plantas"),
         ("estrutura.html", "Estrutura & lazer", "Piscinas, academia, salão e mais"),
-        ("documentos.html", "Documentos & plantas", "Manual, garantias e as-built"),
     ]),
     ("Convivência", None, [
         ("normas.html", "Normas de convivência", "Silêncio, obras, pets e garagem"),

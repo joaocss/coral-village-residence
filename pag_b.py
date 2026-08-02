@@ -384,122 +384,20 @@ GUIA = (GUIA
 # DOCUMENTOS
 # ==================================================================
 DOCUMENTOS = topo_pagina(
-    "Documentos &amp; Plantas",
-    "Manual do proprietário, garantias, manutenção preventiva e plantas do empreendimento.",
+    "Documentos",
+    "Os documentos oficiais do condomínio ficam na área do morador.",
     "Documentos") + """
 <section class="secao">
-  <div class="container">
-    <span class="olho">Normativos</span>
-    <h2>Convenção, regimento e atas</h2>
-    <p class="sub">Os documentos normativos do condomínio ficam disponíveis no aplicativo GRUVI, no perfil de cada morador cadastrado.</p>
-    <div class="grade g3">
-      <div class="card card-borda"><span class="icone-caixa">__I_BAL__</span><h3>Convenção de Condomínio</h3><p>Aprovada em 15/09/2025. Define direitos, deveres, quóruns e a estrutura de governança.</p><span class="tag tag-neutro">Disponível no GRUVI</span></div>
-      <div class="card card-borda"><span class="icone-caixa">__I_DOC__</span><h3>Regimento Interno</h3><p>Aprovado em 25/11/2025. Regula o uso das áreas comuns, horários, penalidades e convivência.</p><span class="tag tag-neutro">Disponível no GRUVI</span></div>
-      <div class="card card-borda"><span class="icone-caixa">__I_CAL__</span><h3>Atas de assembleia</h3><p>Registro das deliberações das assembleias ordinárias e extraordinárias.</p><span class="tag tag-neutro">Disponível no GRUVI</span></div>
-    </div>
-    <p class="nota mt-24">Você também pode consultar o conteúdo desses documentos em linguagem simples pelo <a href="coral-assist.html">Coral Assist</a>, que cita o artigo de origem em cada resposta.</p>
-  </div>
-</section>
-
-<section class="secao secao-alt">
-  <div class="container">
-    <span class="olho">Construtora</span>
-    <h2>Manual do Proprietário e garantias</h2>
-    <p class="sub">Documentação de uso, operação, manutenção e prazos de garantia do imóvel.</p>
-    <div class="doc-lista">
-      <a class="doc-item" href="documentos/manual-do-proprietario.pdf" target="_blank" rel="noopener">
-        <span class="doc-ic">📘</span>
-        <span class="doc-txt"><strong>Manual do Proprietário</strong><span>Uso, operação e manutenção do imóvel · 89 páginas · Nov/2025 · PDF</span></span>
-        <span class="doc-seta">↗</span>
-      </a>
-      <a class="doc-item" href="documentos/anexo-i-garantias.pdf" target="_blank" rel="noopener">
-        <span class="doc-ic">📋</span>
-        <span class="doc-txt"><strong>Anexo I — Tabela de Garantias</strong><span>Sistemas, componentes e prazos de garantia de 1 a 5 anos · PDF</span></span>
-        <span class="doc-seta">↗</span>
-      </a>
-      <a class="doc-item" href="documentos/anexo-ii-manutencao-preventiva.pdf" target="_blank" rel="noopener">
-        <span class="doc-ic">🔧</span>
-        <span class="doc-txt"><strong>Anexo II — Manutenção Preventiva</strong><span>Periodicidade da manutenção preventiva por sistema · PDF</span></span>
-        <span class="doc-seta">↗</span>
-      </a>
-    </div>
-  </div>
-</section>
-
-<section class="secao">
-  <div class="container">
-    <span class="olho">Sua unidade</span>
-    <h2>Reformas e comunicados</h2>
-    <p class="sub">Regras e autorizações para obras e modificações no apartamento.</p>
-    <div class="doc-lista">
-      <a class="doc-item" href="documentos/requisitos-reforma.pdf" target="_blank" rel="noopener">
-        <span class="doc-ic">🛠️</span>
-        <span class="doc-txt"><strong>Requisitos para autorização de reforma</strong><span>O que apresentar e as regras para reformar sua unidade · PDF</span></span>
-        <span class="doc-seta">↗</span>
-      </a>
-      <a class="doc-item" href="documentos/informativo-cortina-de-vidro.pdf" target="_blank" rel="noopener">
-        <span class="doc-ic">🪟</span>
-        <span class="doc-txt"><strong>Informativo — Cortina de vidro</strong><span>Padrão e regras para instalação de cortina de vidro nas varandas · PDF</span></span>
-        <span class="doc-seta">↗</span>
-      </a>
-      <a class="doc-item" href="documentos/comunicado-ar-condicionado.pdf" target="_blank" rel="noopener">
-        <span class="doc-ic">❄️</span>
-        <span class="doc-txt"><strong>Comunicado — Ar-condicionado</strong><span>Regras para instalação de aparelhos de ar-condicionado · PDF</span></span>
-        <span class="doc-seta">↗</span>
-      </a>
-    </div>
-  </div>
-</section>
-
-<section class="secao">
-  <div class="container">
-    <span class="olho">Projeto legal</span>
-    <h2>Plantas de arquitetura</h2>
-    <p class="sub">Pranchas do projeto de arquitetura aprovado. Arquivos grandes, cerca de 11 MB cada.</p>
-    <div class="doc-lista">
-      <a class="doc-item" href="documentos/planta-arquitetura-blocos-a-c.pdf" target="_blank" rel="noopener">
-        <span class="doc-ic">📐</span>
-        <span class="doc-txt"><strong>Prancha 05/15 — Bali &amp; Maldivas</strong><span>Planta baixa térreo e tipo · projeto aprovado · PDF</span></span>
-        <span class="doc-seta">↗</span>
-      </a>
-      <a class="doc-item" href="documentos/planta-arquitetura-bloco-b.pdf" target="_blank" rel="noopener">
-        <span class="doc-ic">📐</span>
-        <span class="doc-txt"><strong>Prancha 06/15 — Capri</strong><span>Planta baixa térreo e tipo · projeto aprovado · PDF</span></span>
-        <span class="doc-seta">↗</span>
-      </a>
-    </div>
-
-    <h2 class="mt-52">Plantas de cadastro (as-built)</h2>
-    <p class="sub">Anexo IV — pranchas detalhadas por bloco e coluna, com apartamento, elétrica, hidráulica e ar-condicionado. Cada ZIP reúne o conjunto completo.</p>
-    <div class="doc-lista">
-      <a class="doc-item" href="documentos/plantas/plantas-cadastro-blocos-ac-terreo.zip">
-        <span class="doc-ic">🗂️</span>
-        <span class="doc-txt"><strong>Bali &amp; Maldivas — Térreo</strong><span>Colunas 01 a 08 · pranchas de cadastro · ZIP ~18 MB</span></span>
-        <span class="doc-seta">↓</span>
-      </a>
-      <a class="doc-item" href="documentos/plantas/plantas-cadastro-blocos-ac-tipo.zip">
-        <span class="doc-ic">🗂️</span>
-        <span class="doc-txt"><strong>Bali &amp; Maldivas — Tipo</strong><span>Colunas 01 a 08 · pranchas de cadastro · ZIP ~16 MB</span></span>
-        <span class="doc-seta">↓</span>
-      </a>
-      <a class="doc-item" href="documentos/plantas/plantas-cadastro-bloco-b-terreo.zip">
-        <span class="doc-ic">🗂️</span>
-        <span class="doc-txt"><strong>Capri — Térreo</strong><span>Colunas 01 a 08, inclui PCD · pranchas de cadastro · ZIP ~18 MB</span></span>
-        <span class="doc-seta">↓</span>
-      </a>
-      <a class="doc-item" href="documentos/plantas/plantas-cadastro-bloco-b-tipo.zip">
-        <span class="doc-ic">🗂️</span>
-        <span class="doc-txt"><strong>Capri — Tipo</strong><span>Colunas 01 a 08, inclui PCD · pranchas de cadastro · ZIP ~17 MB</span></span>
-        <span class="doc-seta">↓</span>
-      </a>
-    </div>
-    <div class="nota mt-32">
-      <strong>Não encontrou o documento?</strong> Documentos internos como contratos, prestações de contas e laudos são disponibilizados aos conselhos e podem ser solicitados à administração pela página de <a href="contato.html">Contato</a>.
+  <div class="container" style="max-width:760px">
+    <span class="olho">Área do morador</span>
+    <h2>Documentos disponíveis após o login</h2>
+    <p class="sub">Para proteger os arquivos oficiais — manual do proprietário, plantas de arquitetura e cadastro, garantias, manutenção preventiva e comunicados — eles passaram a ficar na <strong>área do morador</strong>. Entre com o seu acesso para consultar e baixar.</p>
+    <p style="margin:26px 0">
+      <a class="btn btn-coral" href="entrar.html" data-acesso data-acesso-logado="Ver os documentos">Entrar para acessar os documentos</a>
+    </p>
+    <div class="nota mt-24">
+      <strong>Ainda não tem acesso?</strong> Peça o seu login à administração pela página de <a href="contato.html">Contato</a>. A <strong>convenção</strong>, o <strong>regimento</strong> e as <strong>atas</strong> continuam no aplicativo <strong>GRUVI</strong>, e você pode tirar dúvidas com o <a href="coral-assist.html">Coral Assist</a>, que cita o artigo de origem em cada resposta.
     </div>
   </div>
 </section>
 """
-
-DOCUMENTOS = (DOCUMENTOS
-              .replace("__I_BAL__", ic("balanca")).replace("__I_DOC__", ic("documento"))
-              .replace("__I_CAL__", ic("calendario")))
