@@ -14,13 +14,13 @@ returns bigint language sql stable security definer set search_path = public as 
   select unidade_id from perfis where id = auth.uid();
 $$;
 
--- PERFIS: cada um lê o próprio; o síndico lê/gerencia todos.
+-- PERFIS: cada um lê SOMENTE o próprio registro.
+-- IMPORTANTE: a política da perfis NÃO pode chamar meu_papel() (que lê perfis),
+-- senão vira recursão infinita. Gestão de perfis por síndico virá depois via RPC.
 drop policy if exists perfis_self on perfis;
 drop policy if exists perfis_sindico on perfis;
 create policy perfis_self on perfis for select to authenticated
-  using (id = auth.uid() or meu_papel() = 'sindico');
-create policy perfis_sindico on perfis for all to authenticated
-  using (meu_papel() = 'sindico') with check (meu_papel() = 'sindico');
+  using (id = auth.uid());
 
 -- UNIDADES: todo autenticado lê; supervisor/síndico gravam.
 drop policy if exists unidades_ler on unidades;

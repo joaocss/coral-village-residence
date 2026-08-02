@@ -123,8 +123,17 @@
   <script>
     const SUPABASE_URL = "https://ghavsszbgdpzdvzwyafu.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
-    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     const $ = function (id) { return document.getElementById(id); };
+    if (typeof supabase === "undefined") {
+      $("carregando").textContent = "Não foi possível carregar a biblioteca de login. Verifique a conexão e recarregue.";
+      throw new Error("supabase-js indisponível");
+    }
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    function comTimeout(p, ms, oque) {
+      return Promise.race([p, new Promise(function (_, rej) {
+        setTimeout(function () { rej(new Error("Tempo esgotado ao buscar " + oque)); }, ms);
+      })]);
+    }
 
     function esc(t) { return (t == null ? "" : String(t)).replace(/[&<>"]/g, function (c) {
       return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]; }); }
@@ -132,23 +141,30 @@
     let PERFIL = null;
 
     async function iniciar() {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) { location.replace("entrar.html"); return; }
+      try {
+        const { data: { session } } = await comTimeout(sb.auth.getSession(), 8000, "a sessão");
+        if (!session) { location.replace("entrar.html"); return; }
 
-      const { data: perfil } = await sb.from("perfis").select("*").eq("id", session.user.id).maybeSingle();
-      PERFIL = perfil || { papel: "morador", nome: session.user.email };
-      $("nome").textContent = PERFIL.nome || session.user.email;
-      $("papel").textContent = PERFIL.papel;
-      $("carregando").style.display = "none";
-      $("app").style.display = "block";
+        const { data: perfil, error: perr } = await comTimeout(
+          sb.from("perfis").select("*").eq("id", session.user.id).maybeSingle(), 8000, "o perfil");
+        if (perr) throw new Error("perfil — " + perr.message + (perr.hint ? " (" + perr.hint + ")" : ""));
+        PERFIL = perfil || { papel: "morador", nome: session.user.email };
+        $("nome").textContent = PERFIL.nome || session.user.email;
+        $("papel").textContent = PERFIL.papel;
+        $("carregando").style.display = "none";
+        $("app").style.display = "block";
 
-      const admin = PERFIL.papel === "supervisor" || PERFIL.papel === "sindico";
-      $("bloco-cadastro").style.display = admin ? "block" : "none";
-      $("bloco-func").style.display = admin ? "block" : "none";
-      $("bloco-morador").style.display = admin ? "none" : "block";
+        const admin = PERFIL.papel === "supervisor" || PERFIL.papel === "sindico";
+        $("bloco-cadastro").style.display = admin ? "block" : "none";
+        $("bloco-func").style.display = admin ? "block" : "none";
+        $("bloco-morador").style.display = admin ? "none" : "block";
 
-      if (admin) { carregarUnidades(); carregarFuncionarios(); }
-      else { carregarMinhaUnidade(); }
+        if (admin) { carregarUnidades(); carregarFuncionarios(); }
+        else { carregarMinhaUnidade(); }
+      } catch (e) {
+        $("carregando").innerHTML = "Erro ao carregar o painel:<br><b style='color:#c0392b'>" +
+          esc(e && e.message ? e.message : e) + "</b><br><br>Recarregue. Se continuar, me mande este texto.";
+      }
     }
 
     $("sair").addEventListener("click", async function () {
