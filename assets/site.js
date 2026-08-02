@@ -151,6 +151,17 @@
         return;
       }
 
+      // Assunto do e-mail em português, dinâmico: deixa claro que veio do site
+      var campoAssunto = formContato.querySelector('[name="Assunto"]');
+      var campoNome = formContato.querySelector('[name="Nome"]');
+      var campoSubject = formContato.querySelector('[name="subject"]');
+      if (campoSubject) {
+        var assunto = campoAssunto && campoAssunto.value ? campoAssunto.value : "Contato";
+        var nome = campoNome && campoNome.value ? campoNome.value.trim() : "";
+        campoSubject.value = "🐚 Coral Village · " + assunto +
+          (nome ? " — " + nome : "") + " (recado pelo site)";
+      }
+
       var botao = formContato.querySelector('button[type="submit"]');
       var rotulo = botao ? botao.textContent : "";
       if (botao) { botao.disabled = true; botao.textContent = "Enviando…"; }
