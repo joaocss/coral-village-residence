@@ -22,6 +22,7 @@ Opcionais:
 """
 import argparse
 import os
+import re
 import sys
 import time
 
@@ -134,6 +135,44 @@ def dividir_em_trechos(texto):
     return trechos
 
 
+# Marcador de artigo no INÍCIO da linha (ex.: "Art. 1º", "Art.  103º", "Art. 10").
+RE_ARTIGO = re.compile(r"^[ \t]*(Art\.\s*\d+\s*[ºo°]?)", re.M)
+MIN_ARTIGOS = 3  # a partir daqui o documento é tratado como estruturado em artigos
+
+
+def rotular_trechos(texto, fonte_base):
+    """Retorna [(trecho, fonte)].
+
+    Se o documento for estruturado em artigos (Regimento, Convenção), fatia por
+    artigo e rotula a fonte com o número — ex.: "Regimento Interno · Art. 45" —
+    para que a resposta possa citar o artigo. Documentos sem artigos usam a
+    divisão por tamanho, mantendo a fonte base.
+    """
+    marcadores = list(RE_ARTIGO.finditer(texto))
+    if len(marcadores) < MIN_ARTIGOS:
+        return [(t, fonte_base) for t in dividir_em_trechos(texto)]
+
+    saida = []
+    # preâmbulo (capa/índice) antes do 1º artigo -> fonte base
+    preambulo = texto[:marcadores[0].start()].strip()
+    if len(preambulo) > 200:
+        for parte in dividir_em_trechos(preambulo):
+            saida.append((parte, fonte_base))
+
+    for i, m in enumerate(marcadores):
+        inicio = m.start()
+        fim = marcadores[i + 1].start() if i + 1 < len(marcadores) else len(texto)
+        bloco = texto[inicio:fim].strip()
+        if not bloco:
+            continue
+        rotulo = re.sub(r"\s+", " ", m.group(1)).strip()  # "Art.  103º" -> "Art. 103º"
+        fonte = f"{fonte_base} · {rotulo}"
+        # artigo longo é subdividido mantendo a mesma fonte (não perde o artigo)
+        for parte in dividir_em_trechos(bloco):
+            saida.append((parte, fonte))
+    return saida
+
+
 def gerar_embeddings(cliente, modelo, trechos):
     """Gera embeddings em lotes; retorna lista de vetores na mesma ordem."""
     vetores = []
@@ -189,11 +228,13 @@ def main():
 
     trechos, metadados = [], []
     for texto, fonte, nivel, nome in documentos:
-        partes = dividir_em_trechos(texto)
-        for parte in partes:
+        pares = rotular_trechos(texto, fonte)
+        for parte, fonte_especifica in pares:
             trechos.append(parte)
-            metadados.append((fonte, nivel, nome))
-        print(f"  {nome}: {len(partes)} trecho(s) [fonte: {fonte} | nivel: {nivel}]")
+            metadados.append((fonte_especifica, nivel, nome))
+        com_artigo = sum(1 for _, f in pares if " · Art. " in f)
+        extra = f" ({com_artigo} com artigo)" if com_artigo else ""
+        print(f"  {nome}: {len(pares)} trecho(s){extra} [fonte base: {fonte} | nivel: {nivel}]")
 
     print(f"\nTotal: {len(trechos)} trechos. Gerando embeddings ...")
     inicio = time.time()

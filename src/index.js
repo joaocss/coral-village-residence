@@ -24,8 +24,13 @@ const INSTRUCAO_SISTEMA = [
   "e oriente falar com a administração pelo WhatsApp (79) 98149-4415 ou com a",
   "portaria pelo (79) 99105-8273. Nunca invente dados, valores, prazos ou regras.",
   "Escreva em português do Brasil, de forma direta e cordial.",
-  "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li> e <strong>.",
-  "Não inclua a citação da fonte no corpo — ela é adicionada separadamente."
+  "Cada TRECHO vem rotulado com a origem entre parênteses, por exemplo",
+  "(Regimento Interno · Art. 45). SEMPRE que a resposta se apoiar em uma regra",
+  "específica, cite o artigo exato no corpo do texto — por exemplo:",
+  "'conforme o Art. 45 do Regimento Interno'. Se o trecho indicar parágrafo (§)",
+  "ou inciso, inclua-os também. Cite apenas artigos que realmente apareçam nos",
+  "trechos; nunca invente números de artigo, parágrafo ou inciso.",
+  "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li> e <strong>."
 ].join(" ");
 
 function responderJson(dados, status, origem) {
@@ -117,9 +122,12 @@ async function tratarChat(request, env) {
       })
       .join("\n\n");
 
+    // Linha "Fonte" separada mostra só o(s) documento(s); o artigo específico
+    // é citado pelo modelo no corpo (o rótulo por artigo vem em cada trecho).
     const fontes = [];
     trechos.forEach(function (t) {
-      if (t.fonte && fontes.indexOf(t.fonte) === -1) fontes.push(t.fonte);
+      const base = (t.fonte || "documento").split(" · Art")[0].trim();
+      if (base && fontes.indexOf(base) === -1) fontes.push(base);
     });
     const fonte = fontes.slice(0, 2).join(" · ");
 
