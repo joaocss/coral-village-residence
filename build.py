@@ -159,6 +159,7 @@ CABECALHO = """<!DOCTYPE html>
 {nav}
     </nav>
     <div class="topo-acoes">
+      <a href="entrar.html" class="btn btn-contorno btn-sm" id="btnAcesso" data-acesso>Entrar</a>
       <a href="coral-assist.html" class="btn btn-coral btn-sm">Coral Assist</a>
       <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
     </div>

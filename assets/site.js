@@ -533,4 +533,20 @@
     }, { threshold: 0.2 });
     observador.observe(grafico);
   }
+
+  /* ---------- Botão de acesso: "Entrar" vira "Minha área" com sessão ---------- */
+  var btnAcesso = document.querySelector("[data-acesso]");
+  if (btnAcesso) {
+    try {
+      var bruto = localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token");
+      if (bruto) {
+        var s = JSON.parse(bruto);
+        var exp = (s && s.expires_at) || (s && s.currentSession && s.currentSession.expires_at) || 0;
+        if (!exp || exp * 1000 > Date.now()) {
+          btnAcesso.textContent = "Minha área";
+          btnAcesso.setAttribute("href", "painel.html");
+        }
+      }
+    } catch (e) { /* sem sessão válida: mantém "Entrar" */ }
+  }
 })();

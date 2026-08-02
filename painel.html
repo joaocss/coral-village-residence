@@ -67,6 +67,10 @@
       <h2>Cadastro por unidade</h2>
       <p class="sub">Escolha o apartamento e veja/adicione proprietários e inquilinos.</p>
       <div class="cartao">
+        <div class="linha-form">
+          <div class="campo"><label for="filtro-bloco">Bloco</label><select id="filtro-bloco"></select></div>
+          <div class="campo"><label for="filtro-andar">Andar</label><select id="filtro-andar"></select></div>
+        </div>
         <div class="campo">
           <label for="unidade">Apartamento</label>
           <select id="unidade"></select>
@@ -182,7 +186,18 @@
 
     <!-- Visão do morador comum -->
     <div id="bloco-morador" style="display:none">
-      <h2>Minha unidade</h2>
+      <h2>Minha área</h2>
+      <p class="sub">Escolha o que deseja fazer.</p>
+      <div class="cartao" style="margin-bottom:18px">
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <a href="index.html" style="display:inline-block;padding:10px 18px;border-radius:9px;background:var(--marinho);color:#fff;text-decoration:none;font-size:14px;font-weight:600">← Continuar no site</a>
+          <a href="coral-assist.html" style="display:inline-block;padding:10px 18px;border-radius:9px;background:var(--coral);color:#fff;text-decoration:none;font-size:14px;font-weight:600">Coral Assist</a>
+          <a href="https://web.condfy.com.br/login" target="_blank" rel="noopener" style="display:inline-block;padding:10px 18px;border-radius:9px;background:var(--turq);color:#fff;text-decoration:none;font-size:14px;font-weight:600">Condfy · entregas, visitas e facial ↗</a>
+        </div>
+        <p class="sub" style="margin:12px 0 0">No <strong>Condfy</strong> você acompanha entregas, libera visitas e cadastra pessoas para o acesso por reconhecimento facial.</p>
+      </div>
+
+      <h2 style="font-size:19px">Minha unidade</h2>
       <p class="sub">Pessoas registradas no seu apartamento. Você pode cadastrar familiares e inquilinos da sua unidade.</p>
       <div class="cartao">
         <table id="tab-minha"><tbody></tbody></table>
@@ -236,7 +251,8 @@
 
     async function garantirUnidades() {
       if (UNIDADES.length) return UNIDADES;
-      const { data } = await sb.from("unidades").select("id,identificador").order("bloco_num").order("numero");
+      const { data } = await sb.from("unidades")
+        .select("id,identificador,bloco_nome,bloco_num,andar,numero").order("bloco_num").order("numero");
       UNIDADES = data || [];
       return UNIDADES;
     }
@@ -244,6 +260,26 @@
       const base = incluirVazio ? '<option value="">— sem unidade —</option>' : "";
       return base + UNIDADES.map(function (u) {
         return '<option value="' + u.id + '"' + (String(u.id) === String(sel) ? " selected" : "") +
+          ">" + esc(u.identificador) + "</option>"; }).join("");
+    }
+    function blocosUnicos() {
+      var vistos = {}, out = [];
+      UNIDADES.forEach(function (u) { if (!vistos[u.bloco_nome]) { vistos[u.bloco_nome] = 1; out.push({ nome: u.bloco_nome, num: u.bloco_num }); } });
+      out.sort(function (a, b) { return a.num - b.num; });
+      return out;
+    }
+    function andaresUnicos() {
+      var vistos = {}, out = [];
+      UNIDADES.forEach(function (u) { if (vistos[u.andar] === undefined) { vistos[u.andar] = 1; out.push(u.andar); } });
+      out.sort(function (a, b) { return a - b; });
+      return out;
+    }
+    function rotuloAndar(a) { return Number(a) === 0 ? "Térreo" : (a + "º andar"); }
+    function optsUnidadesFiltrado(bloco, andar, selId) {
+      return UNIDADES.filter(function (u) {
+        return (!bloco || u.bloco_nome === bloco) && (andar === "" || String(u.andar) === String(andar));
+      }).map(function (u) {
+        return '<option value="' + u.id + '"' + (String(u.id) === String(selId) ? " selected" : "") +
           ">" + esc(u.identificador) + "</option>"; }).join("");
     }
     function rotuloTipo(t) {
@@ -293,12 +329,22 @@
     // ---- Unidades + moradores ----
     async function carregarUnidades() {
       await garantirUnidades();
-      const sel = $("unidade");
-      sel.innerHTML = optsUnidades();
+      $("filtro-bloco").innerHTML = '<option value="">Todos os blocos</option>' + blocosUnicos().map(function (b) {
+        return '<option value="' + esc(b.nome) + '">' + esc(b.nome) + "</option>"; }).join("");
+      $("filtro-andar").innerHTML = '<option value="">Todos os andares</option>' + andaresUnicos().map(function (a) {
+        return '<option value="' + a + '">' + rotuloAndar(a) + "</option>"; }).join("");
       $("m-unidade-dest").innerHTML = optsUnidades();
-      sel.addEventListener("change", function () { resetMoradorForm(); carregarMoradores(); });
+      $("unidade").addEventListener("change", function () { resetMoradorForm(); carregarMoradores(); });
+      $("filtro-bloco").addEventListener("change", aplicarFiltroUnidade);
+      $("filtro-andar").addEventListener("change", aplicarFiltroUnidade);
+      aplicarFiltroUnidade();
+    }
+
+    function aplicarFiltroUnidade() {
+      $("unidade").innerHTML = optsUnidadesFiltrado($("filtro-bloco").value, $("filtro-andar").value, "");
       resetMoradorForm();
-      if (UNIDADES.length) carregarMoradores();
+      if ($("unidade").value) { carregarMoradores(); }
+      else { $("tab-moradores").querySelector("tbody").innerHTML = ""; $("sem-moradores").style.display = "block"; }
     }
 
     async function carregarMoradores() {
@@ -541,7 +587,8 @@
         const rot = p.ativo === false ? "Inativo" : "Ativo";
         const at = '<button class="acao" style="padding:4px 12px;font-size:12px;background:' + cor +
           '" data-ativo="' + p.id + '" data-valor="' + (p.ativo === false ? "1" : "0") + '">' + rot + "</button>";
-        return "<tr><td>" + esc(p.nome) + "</td><td>" + esc(p.email) + "</td><td>" + sel + "</td><td>" + selUni + "</td><td>" + at + "</td></tr>";
+        const del = ' <button class="lixo" data-del-login="' + p.id + '" title="Excluir login definitivamente">&times;</button>';
+        return "<tr><td>" + esc(p.nome) + "</td><td>" + esc(p.email) + "</td><td>" + sel + "</td><td>" + selUni + "</td><td>" + at + del + "</td></tr>";
       }).join("");
       tb.querySelectorAll("[data-papel]").forEach(function (s) {
         s.addEventListener("change", function () {
@@ -556,6 +603,14 @@
       tb.querySelectorAll("[data-ativo]").forEach(function (b) {
         b.addEventListener("click", async function () {
           await api("/api/admin/atualizar", "POST", { id: b.dataset.ativo, ativo: b.dataset.valor === "1" });
+          carregarLogins();
+        });
+      });
+      tb.querySelectorAll("[data-del-login]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Excluir DEFINITIVAMENTE este login? A conta de acesso e o perfil serão apagados.")) return;
+          const r = await api("/api/admin/excluir", "POST", { id: b.dataset.delLogin });
+          if (!r.ok) { alert("Não foi possível excluir: " + ((r.dados && r.dados.erro) || "erro")); return; }
           carregarLogins();
         });
       });

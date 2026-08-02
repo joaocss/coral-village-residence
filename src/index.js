@@ -288,6 +288,16 @@ async function tratarAdmin(request, env, url) {
     return responderJson({ ok: r.ok }, r.ok ? 200 : 500, origem);
   }
 
+  if (url.pathname === "/api/admin/excluir" && request.method === "POST") {
+    let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+    if (!b.id) return responderJson({ erro: "id ausente" }, 400, origem);
+    if (b.id === gestor.id) return responderJson({ erro: "você não pode excluir o próprio login" }, 400, origem);
+    // apaga o usuário de autenticação (ignora se já não existir) e depois o perfil
+    await fetch(env.SUPABASE_URL + "/auth/v1/admin/users/" + b.id, { method: "DELETE", headers: cabecalhoServico(env) });
+    const pr = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?id=eq." + b.id, { method: "DELETE", headers: cabecalhoServico(env) });
+    return responderJson({ ok: pr.ok }, pr.ok ? 200 : 500, origem);
+  }
+
   if (url.pathname === "/api/admin/notificar" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
     if (!b.email) return responderJson({ erro: "morador sem e-mail" }, 400, origem);
