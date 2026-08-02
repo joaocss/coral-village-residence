@@ -126,8 +126,10 @@
               <option value="subsindico">Subsíndico</option>
               <option value="sindico">Síndico</option>
             </select></div>
-          <div class="campo"><label>Senha (deixe em branco para gerar)</label><input id="l-senha" type="text"></div>
         </div>
+        <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
+          <input type="checkbox" id="l-convite" checked style="width:auto"> Enviar convite por e-mail (a pessoa define a senha)</label>
+        <div class="campo" id="campo-senha" style="display:none;max-width:340px"><label>Senha (deixe em branco para gerar)</label><input id="l-senha" type="text"></div>
         <button class="acao" id="l-add">Criar login</button>
         <p class="msg" id="l-msg"></p>
       </div>
@@ -349,21 +351,28 @@
       });
     }
 
+    var elConvite = $("l-convite");
+    if (elConvite) elConvite.addEventListener("change", function () {
+      $("campo-senha").style.display = elConvite.checked ? "none" : "block";
+    });
+
     $("l-add").addEventListener("click", async function () {
       const msg = $("l-msg"); msg.textContent = ""; msg.className = "msg";
       const email = $("l-email").value.trim();
       if (!email) { msg.textContent = "Informe o e-mail."; msg.className = "msg err"; return; }
+      const convite = elConvite ? elConvite.checked : true;
       this.disabled = true;
       const { ok, dados } = await api("/api/admin/criar", "POST", {
-        email: email, nome: $("l-nome").value.trim() || null,
-        papel: $("l-papel").value, senha: $("l-senha").value.trim() || null
+        email: email, nome: $("l-nome").value.trim() || null, papel: $("l-papel").value,
+        convite: convite, senha: convite ? null : ($("l-senha").value.trim() || null)
       });
       this.disabled = false;
       if (!ok) { msg.textContent = "Erro: " + (dados.erro || "falha ao criar"); msg.className = "msg err"; return; }
       msg.className = "msg ok";
-      msg.innerHTML = dados.senha
-        ? "Login criado. Senha gerada: <b>" + esc(dados.senha) + "</b> — copie e entregue à pessoa."
-        : "Login criado.";
+      msg.innerHTML = dados.convite
+        ? "Convite enviado para <b>" + esc(email) + "</b>. A pessoa define a senha pelo link do e-mail."
+        : (dados.senha ? "Login criado. Senha gerada: <b>" + esc(dados.senha) + "</b> — copie e entregue."
+          : "Login criado.");
       $("l-email").value = ""; $("l-nome").value = ""; $("l-senha").value = "";
       carregarLogins();
     });

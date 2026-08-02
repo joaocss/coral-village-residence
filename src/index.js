@@ -217,32 +217,54 @@ async function tratarAdmin(request, env, url) {
   if (url.pathname === "/api/admin/criar" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
     if (!b.email || !b.papel) return responderJson({ erro: "informe e-mail e papel" }, 400, origem);
-    if (b.senha && String(b.senha).length < 6)
-      return responderJson({ erro: "a senha deve ter ao menos 6 caracteres (ou deixe em branco para gerar)" }, 400, origem);
-    const senha = b.senha ? b.senha : gerarSenha();
-    const cr = await fetch(env.SUPABASE_URL + "/auth/v1/admin/users", {
-      method: "POST", headers: cabecalhoServico(env),
-      body: JSON.stringify({ email: b.email, password: senha, email_confirm: true })
-    });
-    const cj = await cr.json();
-    if (!cr.ok || !cj.id) {
-      const m = (cj.msg || cj.error_description || cj.error || "").toString();
-      const dup = cr.status === 422 || /registered|already|exists/i.test(m);
-      return responderJson({ erro: dup
-        ? "Este e-mail já possui conta. Se o cadastro ficou incompleto, apague-o em Authentication → Users e tente de novo."
-        : (m || "falha ao criar conta") }, 400, origem);
+
+    const msgDup = "Este e-mail já possui conta. Se o cadastro ficou incompleto, apague-o em Authentication → Users e tente de novo.";
+    let userId = null, senhaGerada = null;
+
+    if (b.convite) {
+      // Convite por e-mail: a pessoa define a própria senha
+      const site = env.SITE_URL || "https://coralvillage.com.br";
+      const iv = await fetch(env.SUPABASE_URL + "/auth/v1/invite", {
+        method: "POST", headers: cabecalhoServico(env),
+        body: JSON.stringify({ email: b.email, data: { nome: b.nome || null }, redirect_to: site + "/definir-senha" })
+      });
+      const ij = await iv.json();
+      if (!iv.ok || !ij.id) {
+        const m = (ij.msg || ij.error_description || ij.error || "").toString();
+        const dup = iv.status === 422 || /registered|already|exists/i.test(m);
+        return responderJson({ erro: dup ? msgDup : (m || "falha ao enviar o convite — verifique o SMTP (Resend) no Supabase") }, 400, origem);
+      }
+      userId = ij.id;
+    } else {
+      // Senha manual (ou gerada)
+      if (b.senha && String(b.senha).length < 6)
+        return responderJson({ erro: "a senha deve ter ao menos 6 caracteres (ou deixe em branco para gerar)" }, 400, origem);
+      const senha = b.senha ? b.senha : gerarSenha();
+      const cr = await fetch(env.SUPABASE_URL + "/auth/v1/admin/users", {
+        method: "POST", headers: cabecalhoServico(env),
+        body: JSON.stringify({ email: b.email, password: senha, email_confirm: true })
+      });
+      const cj = await cr.json();
+      if (!cr.ok || !cj.id) {
+        const m = (cj.msg || cj.error_description || cj.error || "").toString();
+        const dup = cr.status === 422 || /registered|already|exists/i.test(m);
+        return responderJson({ erro: dup ? msgDup : (m || "falha ao criar conta") }, 400, origem);
+      }
+      userId = cj.id;
+      senhaGerada = b.senha ? null : senha;
     }
+
     const pr = await fetch(env.SUPABASE_URL + "/rest/v1/perfis", {
       method: "POST",
       headers: Object.assign(cabecalhoServico(env), { Prefer: "resolution=merge-duplicates" }),
-      body: JSON.stringify({ id: cj.id, nome: b.nome || null, email: b.email,
+      body: JSON.stringify({ id: userId, nome: b.nome || null, email: b.email,
         papel: b.papel, unidade_id: b.unidade_id || null, ativo: true })
     });
     if (!pr.ok) {
       let det = ""; try { det = JSON.stringify(await pr.json()); } catch (e) {}
       return responderJson({ erro: "conta criada, mas falhou ao salvar o perfil — " + det }, 500, origem);
     }
-    return responderJson({ ok: true, email: b.email, senha: (b.senha ? null : senha) }, 200, origem);
+    return responderJson({ ok: true, convite: !!b.convite, email: b.email, senha: senhaGerada }, 200, origem);
   }
 
   if (url.pathname === "/api/admin/atualizar" && request.method === "POST") {

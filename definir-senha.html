@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Definir senha — Coral Village Residence</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --coral:#E8604C; --marinho:#10333D; --areia:#FBF6F2; --linha:#e7dcd3; --tinta:#17303a; --suave:#5c6f76; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--areia);
+    font-family:"Poppins",system-ui,sans-serif; color:var(--tinta); padding:24px; }
+  .cartao { width:100%; max-width:390px; background:#fff; border:1px solid var(--linha);
+    border-radius:18px; padding:34px 30px; box-shadow:0 12px 40px rgba(16,51,61,.08); }
+  .marca { display:flex; align-items:center; gap:10px; margin-bottom:22px; }
+  .marca img { width:38px; height:auto; }
+  .marca b { font-family:"Fraunces",serif; font-size:19px; color:var(--marinho); line-height:1; }
+  .marca span { display:block; font-size:10px; letter-spacing:.18em; color:var(--suave); text-transform:uppercase; }
+  h1 { font-family:"Fraunces",serif; font-size:22px; margin:0 0 4px; color:var(--marinho); }
+  p.sub { margin:0 0 22px; font-size:14px; color:var(--suave); }
+  label { display:block; font-size:13px; font-weight:500; margin:14px 0 5px; }
+  input { width:100%; padding:11px 13px; border:1px solid var(--linha); border-radius:10px;
+    font-size:15px; font-family:inherit; background:#fff; color:var(--tinta); }
+  input:focus { outline:2px solid var(--coral); outline-offset:1px; border-color:var(--coral); }
+  button { width:100%; margin-top:22px; padding:12px; border:none; border-radius:10px;
+    background:var(--coral); color:#fff; font-size:15px; font-weight:600; font-family:inherit; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:default; }
+  .aviso { margin-top:14px; font-size:13.5px; text-align:center; display:none; }
+  .aviso.err { color:#c0392b; } .aviso.ok { color:#17706F; }
+  #estado { font-size:14px; color:var(--suave); }
+</style>
+</head>
+<body>
+  <form class="cartao" id="form">
+    <div class="marca">
+      <img src="logo-simbolo.svg" alt="">
+      <div><b>Coral Village</b><span>Residence</span></div>
+    </div>
+    <h1>Definir senha</h1>
+    <p class="sub">Crie a senha do seu acesso ao portal do condomínio.</p>
+    <div id="estado">Validando o convite…</div>
+    <div id="campos" style="display:none">
+      <label for="senha">Nova senha</label>
+      <input id="senha" type="password" autocomplete="new-password" minlength="6" placeholder="Mínimo 6 caracteres">
+      <label for="senha2">Confirmar senha</label>
+      <input id="senha2" type="password" autocomplete="new-password">
+      <button type="submit" id="btn">Salvar senha</button>
+    </div>
+    <p class="aviso" id="aviso"></p>
+  </form>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://ghavsszbgdpzdvzwyafu.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
+    const $ = function (id) { return document.getElementById(id); };
+    if (typeof supabase === "undefined") { $("estado").textContent = "Não foi possível carregar. Recarregue."; }
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let pronto = false;
+    function liberar() {
+      if (pronto) return; pronto = true;
+      $("estado").style.display = "none";
+      $("campos").style.display = "block";
+    }
+    // O supabase-js lê o token do link (convite/recuperação) e cria a sessão.
+    sb.auth.onAuthStateChange(function (_e, session) { if (session) liberar(); });
+    sb.auth.getSession().then(function (r) { if (r.data.session) liberar(); });
+    setTimeout(function () {
+      if (!pronto) {
+        $("estado").textContent = "Link inválido ou expirado. Peça um novo convite à administração.";
+      }
+    }, 4000);
+
+    $("form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const aviso = $("aviso"); aviso.style.display = "none";
+      const s1 = $("senha").value, s2 = $("senha2").value;
+      if (s1.length < 6) { aviso.className = "aviso err"; aviso.textContent = "A senha precisa de ao menos 6 caracteres."; aviso.style.display = "block"; return; }
+      if (s1 !== s2) { aviso.className = "aviso err"; aviso.textContent = "As senhas não coincidem."; aviso.style.display = "block"; return; }
+      $("btn").disabled = true; $("btn").textContent = "Salvando…";
+      const { error } = await sb.auth.updateUser({ password: s1 });
+      if (error) {
+        aviso.className = "aviso err"; aviso.textContent = "Não foi possível salvar. Tente pelo link do e-mail novamente.";
+        aviso.style.display = "block"; $("btn").disabled = false; $("btn").textContent = "Salvar senha";
+      } else {
+        aviso.className = "aviso ok"; aviso.textContent = "Senha definida! Redirecionando…"; aviso.style.display = "block";
+        setTimeout(function () { location.replace("painel.html"); }, 1200);
+      }
+    });
+  </script>
+</body>
+</html>
