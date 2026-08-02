@@ -142,7 +142,7 @@ RESERVAS = topo_pagina(
     <div class="grade g3">
       <div class="card"><span class="icone-caixa">__I1__</span><h3>1. Baixe o GRUVI</h3><p>Procure por <strong>"Gruvi"</strong> na App Store ou na Play Store e instale o aplicativo.</p></div>
       <div class="card"><span class="icone-caixa turq">__I2__</span><h3>2. Atualize o cadastro</h3><p>Envie seus dados à administradora Excelência pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a> para liberar o acesso.</p></div>
-      <div class="card"><span class="icone-caixa">__I3__</span><h3>3. Escolha data e área</h3><p>Reserve salão, churrasqueira, car wash e agende mudanças diretamente no app.</p></div>
+      <div class="card"><span class="icone-caixa">__I3__</span><h3>3. Escolha data e área</h3><p>Reserve salão, churrasqueira, car wash, Espaço Mulher e agende mudanças diretamente no app.</p></div>
     </div>
   </div>
 </section>
@@ -189,6 +189,18 @@ RESERVAS = topo_pagina(
         </ul>
       </div>
 
+      <div class="card">
+        <span class="icone-caixa">__I_MULHER__</span>
+        <h3>Espaço Mulher</h3>
+        <p>Estética e bem-estar, exclusivo das moradoras.</p>
+        <ul class="regra-lista mt-8">
+          <li><strong>Uso:</strong> mínimo de 3 horas por reserva</li>
+          <li><strong>Antecedência:</strong> 48 horas</li>
+          <li><strong>Taxa:</strong> 10% da taxa condominial</li>
+          <li><strong>Horário:</strong> seg a sex 8h–17h · sáb e dom 8h–14h</li>
+        </ul>
+      </div>
+
     </div>
 
     <h2 class="centro mt-52">Resumo dos prazos e valores</h2>
@@ -199,6 +211,7 @@ RESERVAS = topo_pagina(
           <tr><td><strong>Salão de festas</strong></td><td>24 horas</td><td>90 dias</td><td class="num">20%</td><td>Até 80 pessoas · silêncio às 22h</td></tr>
           <tr><td><strong>Churrasqueira</strong></td><td>5 dias</td><td>60 dias</td><td class="num">5%</td><td>Até 11 pessoas · 9h às 22h</td></tr>
           <tr><td><strong>Car wash</strong></td><td>48 horas</td><td>—</td><td class="num">4%</td><td>Uso de até 2 horas</td></tr>
+          <tr><td><strong>Espaço Mulher</strong></td><td>48 horas</td><td>—</td><td class="num">10%</td><td>Mín. 3h · seg a sex 8h–17h, sáb e dom 8h–14h · chave na portaria</td></tr>
           <tr><td><strong>Mudança</strong></td><td>Conforme app</td><td>—</td><td class="num">—</td><td>Agendamento obrigatório pelo GRUVI</td></tr>
         </tbody>
       </table>
@@ -236,7 +249,8 @@ RESERVAS = topo_pagina(
 
 RESERVAS = (RESERVAS
             .replace("__I1__", ic("chat")).replace("__I2__", ic("pessoas")).replace("__I3__", ic("calendario"))
-            .replace("__I_FESTA__", ic("festa")).replace("__I_FOGO__", ic("fogo")).replace("__I_CARRO__", ic("carro")))
+            .replace("__I_FESTA__", ic("festa")).replace("__I_FOGO__", ic("fogo")).replace("__I_CARRO__", ic("carro"))
+            .replace("__I_MULHER__", ic("faisca")))
 
 
 # ==================================================================
@@ -301,7 +315,7 @@ GUIA = topo_pagina(
         <h2>Tudo o que o GRUVI resolve</h2>
         <p>O GRUVI é o aplicativo oficial dos moradores do Coral Village. Baixe na loja do seu celular buscando por <strong>"Gruvi"</strong>.</p>
         <ul class="regra-lista">
-          <li>Reserva de áreas comuns: salão, churrasqueira e car wash.</li>
+          <li>Reserva de áreas comuns: salão, churrasqueira, car wash e Espaço Mulher.</li>
           <li>Agendamento de <strong>mudanças</strong>.</li>
           <li>Acesso a <strong>atas de assembleia</strong>, <strong>regimento interno</strong> e <strong>convenção</strong>.</li>
           <li>Comunicados oficiais da administração.</li>

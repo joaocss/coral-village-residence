@@ -173,7 +173,7 @@ AREAS = [
     ("lazer-aereo", "Piscinas", "8h–23h", "Área aquática para toda a família. Segunda-feira fechada para tratamento.", "Proibido vidro e animais"),
     ("academia", "Academia", "24h", "Espaço fitness equipado, aberto a qualquer hora do dia.", "Proibido menores de 12 anos"),
     ("confraria", "Espaço gourmet", "Reservável", "Ambiente de confraternização com churrasqueira, para até 11 pessoas.", "9h às 22h"),
-    ("espaco-mulher", "Espaço Mulher", "Livre", "Ambiente de beleza e bem-estar dedicado às moradoras.", "Uso compartilhado"),
+    ("espaco-mulher", "Espaço Mulher", "Reservável", "Espaço de estética e bem-estar das moradoras: massagem, lavagem, escovação e manicure.", "Taxa de 10%"),
 ]
 
 BLOCOS = [
@@ -415,13 +415,15 @@ ESTRUTURA = topo_pagina(
       </article>
 
       <article class="card-foto">
-        <div class="foto"><span class="selo-canto">Livre</span>__F_MULHER__</div>
+        <div class="foto"><span class="selo-canto">Reservável</span>__F_MULHER__</div>
         <div class="corpo">
           <h3>Espaço Mulher</h3>
-          <p>Ambiente de beleza e bem-estar dedicado às moradoras do condomínio.</p>
+          <p>Ambiente de estética e bem-estar exclusivo das moradoras, com cadeira de massagem, lavagem de cabelo, escovação e espaço para manicure.</p>
           <ul class="regra-lista">
-            <li>Uso compartilhado entre as moradoras.</li>
-            <li>Deixe o espaço limpo e organizado para a próxima.</li>
+            <li>Uso <strong>exclusivo das moradoras</strong>, mediante reserva no aplicativo.</li>
+            <li>Seg a sex das <strong>8h às 17h</strong>; sábados e domingos das <strong>8h às 14h</strong>.</li>
+            <li>Reserva com <strong>48h de antecedência</strong>, mínimo de 3h por uso.</li>
+            <li>Taxa de <strong>10%</strong> da taxa condominial · chave retirada na portaria.</li>
           </ul>
         </div>
       </article>
@@ -462,6 +464,7 @@ ESTRUTURA = topo_pagina(
           <tr><td><strong>Salão de festas</strong></td><td>Sob reserva</td><td>80 pessoas</td><td>Reserva de 24h a 90 dias · taxa de 20% · silêncio às 22h</td></tr>
           <tr><td><strong>Car wash</strong></td><td>Sob reserva</td><td>1 veículo</td><td>Antecedência de 48h · uso de até 2h · taxa de 4%</td></tr>
           <tr><td><strong>Minimercado</strong></td><td>24 horas</td><td>—</td><td>Autônomo, sem operador</td></tr>
+          <tr><td><strong>Espaço Mulher</strong></td><td>Seg a sex 8h–17h · sáb e dom 8h–14h</td><td>—</td><td>Reserva com 48h · mín. 3h · taxa de 10% · chave na portaria</td></tr>
         </tbody>
       </table>
     </div>

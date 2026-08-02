@@ -188,6 +188,11 @@
       fonte: "Regimento Interno · Garagens e Reservas"
     },
     {
+      chaves: ["espaco mulher", "espaço mulher", "sala das mulheres", "estetica", "estética", "beleza", "manicure", "cabelo", "massagem"],
+      resposta: "<p>O <strong>Espaço Mulher</strong> é de uso exclusivo das moradoras, para estética e bem-estar (cadeira de massagem, lavagem de cabelo, escovação e manicure).</p><ul><li>Uso <strong>mediante reserva no app</strong>, com <strong>48h de antecedência</strong> e tempo mínimo de <strong>3 horas</strong>.</li><li>Horário: <strong>seg a sex das 8h às 17h</strong>; sábados e domingos das 8h às 14h.</li><li>Taxa de <strong>10%</strong> da taxa condominial.</li><li>A chave é retirada na portaria; proibido uso comercial.</li></ul>",
+      fonte: "Regimento Interno · Art. 169 e 170"
+    },
+    {
       chaves: ["taxa", "condominio quanto", "valor do condominio", "boleto", "mensalidade", "vencimento", "quanto pago"],
       resposta: "<p>A taxa condominial ordinária é de <strong>R$ 395,00</strong> com bônus de adimplência, e <strong>R$ 445,00</strong> sem o bônus. O vencimento é todo dia <strong>10</strong>.</p><p>Em caso de atraso: multa de 2%, juros de 1% ao mês e correção pelo IPCA. Após 30 dias, acrescem 20% de honorários de cobrança.</p><p>A 2ª via é emitida no portal da garantidora DSC Condominial.</p>",
       fonte: "Ata da AGE de 25/11/2025 e Convenção"
