@@ -169,7 +169,16 @@
           <div class="campo"><label>Morador (opcional)</label><select id="oc-morador"></select></div>
         </div>
 
-        <h2 style="font-size:17px;margin-top:20px">Histórico da unidade</h2>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap">
+          <h2 style="font-size:17px;margin:0">Histórico da unidade</h2>
+          <span id="oc-contador" class="tag" style="background:#fdeee9;color:#c0392b;display:none"></span>
+          <select id="oc-status-filtro" style="width:auto;margin-left:auto">
+            <option value="">Todos os status</option>
+            <option value="aberta">Abertas</option>
+            <option value="tratando">Em tratamento</option>
+            <option value="fechada">Fechadas</option>
+          </select>
+        </div>
         <table id="tab-oc"><tbody></tbody></table>
         <div id="sem-oc" class="vazio">Nenhuma ocorrência para esta unidade.</div>
 
@@ -897,6 +906,7 @@
       $("oc-bloco").addEventListener("change", aplicarFiltroOc);
       $("oc-andar").addEventListener("change", aplicarFiltroOc);
       $("oc-unidade").addEventListener("change", function () { carregarMoradoresOc(); carregarOcorrencias(); });
+      $("oc-status-filtro").addEventListener("change", renderOcorrencias);
       aplicarFiltroOc();
     }
 
@@ -915,30 +925,66 @@
         return '<option value="' + m.id + '">' + esc(m.nome) + " (" + esc(rotuloTipo(m.tipo)) + ")</option>"; }).join("");
     }
 
+    let OC_LISTA = [];
+    const OC_ROT_STATUS = { aberta: "Aberta", tratando: "Tratando", fechada: "Fechada" };
+    function chipStatus(st) {
+      var cores = { aberta: ["#fdeee9", "#c0392b"], tratando: ["#e8f0fb", "#2b6cb0"], fechada: ["#e7f3f1", "#17706F"] };
+      var c = cores[st] || cores.aberta;
+      return '<span class="tag" style="background:' + c[0] + ';color:' + c[1] + '">' + (OC_ROT_STATUS[st] || st) + "</span>";
+    }
+
     async function carregarOcorrencias() {
       const uid = ocUnidadeSel();
-      const tb = $("tab-oc").querySelector("tbody");
-      if (!uid) { tb.innerHTML = ""; $("sem-oc").style.display = "block"; return; }
+      if (!uid) { OC_LISTA = []; renderOcorrencias(); return; }
       const { data } = await sb.from("ocorrencias")
         .select("*, ocorrencia_anexos(id,caminho,tipo,nome)")
         .eq("unidade_id", uid).order("data_ocorrencia", { ascending: false });
+      OC_LISTA = data || [];
+      renderOcorrencias();
+    }
+
+    function renderOcorrencias() {
+      const tb = $("tab-oc").querySelector("tbody");
       OC_CACHE = {};
-      if (!data || !data.length) { tb.innerHTML = ""; $("sem-oc").style.display = "block"; return; }
+      OC_LISTA.forEach(function (o) { OC_CACHE[o.id] = o; });
+      const abertas = OC_LISTA.filter(function (o) { return o.status !== "fechada"; }).length;
+      const cont = $("oc-contador");
+      cont.textContent = abertas + " em aberto";
+      cont.style.display = OC_LISTA.length ? "inline-block" : "none";
+      const filtro = $("oc-status-filtro").value;
+      const lista = filtro ? OC_LISTA.filter(function (o) { return o.status === filtro; }) : OC_LISTA;
+      if (!lista.length) { tb.innerHTML = ""; $("sem-oc").style.display = "block"; return; }
       $("sem-oc").style.display = "none";
-      tb.innerHTML = "<tr><th>Quando</th><th>Categoria</th><th>Título</th><th>Anexos</th><th></th></tr>" + data.map(function (o) {
-        OC_CACHE[o.id] = o;
+      tb.innerHTML = "<tr><th>Status</th><th>Quando</th><th>Registro</th><th>Anexos</th><th></th></tr>" + lista.map(function (o) {
         const quando = String(o.data_ocorrencia || "").replace("T", " ").slice(0, 16);
         const anexos = o.ocorrencia_anexos || [];
         const btnAnexos = anexos.length
           ? '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--turq)" data-oc-anexos="' + o.id + '">' + anexos.length + " anexo(s)</button>"
           : '<span class="vazio" style="font-size:12px">—</span>';
-        const del = OC_GESTOR ? ' <button class="lixo" data-oc-del="' + o.id + '" title="Remover">&times;</button>' : "";
-        return "<tr><td>" + esc(quando) + "</td><td>" + esc(o.categoria) + "</td><td>" + esc(o.titulo) +
-          (o.descricao ? '<br><span class="vazio" style="font-size:12px">' + esc(o.descricao) + "</span>" : "") +
-          "</td><td>" + btnAnexos + "</td><td>" + del + "</td></tr>";
+        const autor = o.registrado_por_nome
+          ? '<br><span class="vazio" style="font-size:11.5px">por ' + esc(o.registrado_por_nome) + (o.registrado_por_papel ? " (" + esc(o.registrado_por_papel) + ")" : "") + "</span>"
+          : "";
+        const registro = "<strong>" + esc(o.titulo) + "</strong> · " + esc(o.categoria) +
+          (o.descricao ? '<br><span class="vazio" style="font-size:12px">' + esc(o.descricao) + "</span>" : "") + autor;
+        let statusCell;
+        if (OC_GESTOR) {
+          statusCell = '<select data-oc-status="' + o.id + '">' + ["aberta", "tratando", "fechada"].map(function (s) {
+            return '<option value="' + s + '"' + (s === o.status ? " selected" : "") + ">" + OC_ROT_STATUS[s] + "</option>"; }).join("") + "</select>";
+        } else {
+          statusCell = chipStatus(o.status);
+        }
+        const del = OC_GESTOR ? '<button class="lixo" data-oc-del="' + o.id + '" title="Remover">&times;</button>' : "";
+        return "<tr><td>" + statusCell + "</td><td>" + esc(quando) + "</td><td>" + registro + "</td><td>" + btnAnexos + "</td><td>" + del + "</td></tr>";
       }).join("");
       tb.querySelectorAll("[data-oc-anexos]").forEach(function (b) {
         b.addEventListener("click", function () { abrirAnexosOc(OC_CACHE[b.dataset.ocAnexos]); });
+      });
+      tb.querySelectorAll("[data-oc-status]").forEach(function (s) {
+        s.addEventListener("change", async function () {
+          await sb.from("ocorrencias").update({ status: s.value }).eq("id", s.dataset.ocStatus);
+          const o = OC_CACHE[s.dataset.ocStatus]; if (o) o.status = s.value;
+          renderOcorrencias();
+        });
       });
       tb.querySelectorAll("[data-oc-del]").forEach(function (b) {
         b.addEventListener("click", async function () {
@@ -980,7 +1026,11 @@
         unidade_id: uid, morador_id: $("oc-morador").value ? Number($("oc-morador").value) : null,
         categoria: $("oc-categoria").value, titulo: $("oc-titulo").value.trim(),
         descricao: $("oc-desc").value.trim() || null,
-        data_ocorrencia: $("oc-data").value ? new Date($("oc-data").value).toISOString() : new Date().toISOString()
+        data_ocorrencia: $("oc-data").value ? new Date($("oc-data").value).toISOString() : new Date().toISOString(),
+        status: "aberta",
+        registrado_por: (PERFIL && PERFIL.id) || null,
+        registrado_por_nome: (PERFIL && PERFIL.nome) || null,
+        registrado_por_papel: (PERFIL && PERFIL.papel) || null
       };
       const { data: oc, error } = await sb.from("ocorrencias").insert(reg).select().single();
       if (error) { this.disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
@@ -993,7 +1043,19 @@
           await sb.from("ocorrencia_anexos").insert({ ocorrencia_id: oc.id, caminho: caminho, tipo: tipoAnexo(f), nome: f.name });
         }
       }
-      this.disabled = false; msg.textContent = "Ocorrência registrada."; msg.className = "msg ok";
+      // notifica o síndico por e-mail (a portaria dispara via Worker)
+      const uniSel = $("oc-unidade"); const uniTxt = uniSel.options[uniSel.selectedIndex] ? uniSel.options[uniSel.selectedIndex].text : "";
+      const morSel = $("oc-morador"); const morTxt = (morSel.value && morSel.options[morSel.selectedIndex]) ? morSel.options[morSel.selectedIndex].text : "";
+      const autorTxt = ((PERFIL && PERFIL.nome) || "") + (PERFIL && PERFIL.papel ? " (" + PERFIL.papel + ")" : "");
+      const rn = await api("/api/ocorrencia/notificar", "POST", {
+        titulo: reg.titulo, descricao: reg.descricao, categoria: reg.categoria,
+        unidade: uniTxt, morador: morTxt,
+        quando: new Date(reg.data_ocorrencia).toLocaleString("pt-BR"),
+        registrado_por: autorTxt
+      });
+      this.disabled = false;
+      msg.textContent = rn.ok ? "Ocorrência registrada e síndico notificado por e-mail." : "Ocorrência registrada (não foi possível notificar o síndico).";
+      msg.className = "msg ok";
       $("oc-titulo").value = ""; $("oc-desc").value = ""; $("oc-anexos").value = ""; $("oc-data").value = agoraLocal();
       carregarOcorrencias();
     });

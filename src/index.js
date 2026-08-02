@@ -331,12 +331,72 @@ async function tratarAdmin(request, env, url) {
   return responderJson({ erro: "rota não encontrada" }, 404, origem);
 }
 
+// ------------------------------------------------------------------
+// OCORRÊNCIAS — notificação por e-mail ao síndico (portaria pode disparar)
+// ------------------------------------------------------------------
+function escHtml(t) {
+  return String(t == null ? "" : t).replace(/[&<>]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c];
+  });
+}
+
+async function emailsDoSindico(env) {
+  const r = await fetch(env.SUPABASE_URL +
+    "/rest/v1/perfis?select=email&papel=in.(sindico,subsindico)&ativo=eq.true",
+    { headers: cabecalhoServico(env) });
+  let emails = [];
+  if (r.ok) {
+    const linhas = await r.json();
+    emails = linhas.map(function (l) { return l.email; }).filter(Boolean);
+  }
+  if (!emails.length) emails = ["condominiocoralvillage@gmail.com"];
+  return emails;
+}
+
+async function tratarOcorrenciaNotificar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["portaria", "sindico", "subsindico"].indexOf(papel) === -1)
+    return responderJson({ erro: "sem permissão" }, 403, origem);
+  if (!env.RESEND_API_KEY) return responderJson({ erro: "RESEND_API_KEY não configurada no Worker" }, 400, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+
+  const destinos = await emailsDoSindico(env);
+  const linha = function (rot, val) { return val ? "<p><strong>" + rot + ":</strong> " + escHtml(val) + "</p>" : ""; };
+  const html =
+    "<p>Uma nova ocorrência foi registrada no Coral Village Residence:</p>" +
+    "<p style='font-size:16px'><strong>" + escHtml(b.titulo || "Ocorrência") + "</strong></p>" +
+    linha("Unidade", b.unidade) + linha("Morador", b.morador) +
+    linha("Categoria", b.categoria) + linha("Quando", b.quando) +
+    (b.descricao ? "<p>" + escHtml(b.descricao) + "</p>" : "") +
+    (b.registrado_por ? "<p style='color:#5c6f76'>Registrado por: " + escHtml(b.registrado_por) + "</p>" : "") +
+    "<p><a href='https://coralvillage.com.br/painel.html'>Abrir o painel de ocorrências</a></p>" +
+    "<p>— Coral Village Residence</p>";
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: "Coral Village Residence <nao-responda@coralvillage.com.br>",
+      to: destinos, subject: "Nova ocorrência — " + (b.titulo || "Coral Village"), html: html
+    })
+  });
+  if (!r.ok) { let d = ""; try { d = JSON.stringify(await r.json()); } catch (e) {} return responderJson({ erro: "falha no envio: " + d }, 400, origem); }
+  return responderJson({ ok: true, destinos: destinos.length }, 200, origem);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/admin/")) {
       if (request.method === "OPTIONS") return tratarOptions(env);
       return tratarAdmin(request, env, url);
+    }
+    if (url.pathname === "/api/ocorrencia/notificar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarOcorrenciaNotificar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/chat") {
       if (request.method === "OPTIONS") return tratarOptions(env);
