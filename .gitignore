@@ -48,6 +48,7 @@ rag/corpus/
 
 # Arquivos do repositório
 !/README.md
+!/docs/
 !/.gitignore
 !/.gitattributes
 !/.nojekyll
