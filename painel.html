@@ -155,6 +155,41 @@
       </div>
     </div>
 
+    <!-- Ocorrências (portaria registra; gestão vê o histórico) -->
+    <div id="bloco-ocorrencias" style="display:none">
+      <h2>Ocorrências</h2>
+      <p class="sub">Registro de ocorrências por unidade. Fica no histórico da unidade e é visível à gestão.</p>
+      <div class="cartao">
+        <div class="linha-form">
+          <div class="campo"><label>Bloco</label><select id="oc-bloco"></select></div>
+          <div class="campo"><label>Andar</label><select id="oc-andar"></select></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label>Unidade</label><select id="oc-unidade"></select></div>
+          <div class="campo"><label>Morador (opcional)</label><select id="oc-morador"></select></div>
+        </div>
+
+        <h2 style="font-size:17px;margin-top:20px">Histórico da unidade</h2>
+        <table id="tab-oc"><tbody></tbody></table>
+        <div id="sem-oc" class="vazio">Nenhuma ocorrência para esta unidade.</div>
+
+        <h2 style="font-size:17px;margin-top:24px">Registrar ocorrência</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Categoria</label><select id="oc-categoria">
+            <option value="ocorrencia">Ocorrência</option><option value="entrega">Entrega</option>
+            <option value="visita">Visita</option><option value="reclamacao">Reclamação</option>
+            <option value="manutencao">Manutenção</option><option value="outro">Outro</option></select></div>
+          <div class="campo"><label>Título</label><input id="oc-titulo" type="text" placeholder="Ex.: Encomenda recebida na portaria"></div>
+          <div class="campo"><label>Data e hora</label><input id="oc-data" type="datetime-local"></div>
+        </div>
+        <div class="campo"><label>Descrição</label><textarea id="oc-desc" placeholder="Relato do que aconteceu"></textarea></div>
+        <div class="campo"><label>Anexos (imagem, vídeo, áudio ou documento — pode selecionar vários)</label>
+          <input id="oc-anexos" type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt" multiple></div>
+        <button class="acao" id="oc-add">Registrar ocorrência</button>
+        <p class="msg" id="oc-msg"></p>
+      </div>
+    </div>
+
     <!-- Logins e papéis (só síndico) -->
     <div id="bloco-logins" style="display:none">
       <h2>Logins &amp; papéis</h2>
@@ -169,6 +204,7 @@
           <div class="campo"><label>Papel</label>
             <select id="l-papel">
               <option value="morador">Morador</option>
+              <option value="portaria">Portaria</option>
               <option value="gestao">Gestão / Conselho</option>
               <option value="supervisor">Supervisor</option>
               <option value="subsindico">Subsíndico</option>
@@ -307,15 +343,20 @@
 
         const admin = ["supervisor", "sindico", "subsindico"].indexOf(PERFIL.papel) !== -1;
         const ehGestor = PERFIL.papel === "sindico" || PERFIL.papel === "subsindico";
+        const ehPortaria = PERFIL.papel === "portaria";
+        const ehMoradorComum = !admin && !ehPortaria;
+        const veOcorrencias = ehPortaria || ehGestor;
         $("bloco-cadastro").style.display = admin ? "block" : "none";
         $("bloco-func").style.display = admin ? "block" : "none";
         $("bloco-adv").style.display = admin ? "block" : "none";
+        $("bloco-ocorrencias").style.display = veOcorrencias ? "block" : "none";
         $("bloco-logins").style.display = ehGestor ? "block" : "none";
-        $("bloco-morador").style.display = admin ? "none" : "block";
+        $("bloco-morador").style.display = ehMoradorComum ? "block" : "none";
 
         if (admin) { carregarUnidades(); carregarFuncionarios(); iniciarAdvertencias(); }
-        else { carregarMinhaUnidade(); }
+        if (ehMoradorComum) carregarMinhaUnidade();
         if (ehGestor) carregarLogins();
+        if (veOcorrencias) iniciarOcorrencias(ehGestor);
       } catch (e) {
         $("carregando").innerHTML = "Erro ao carregar o painel:<br><b style='color:#c0392b'>" +
           esc(e && e.message ? e.message : e) + "</b><br><br>Recarregue. Se continuar, me mande este texto.";
@@ -568,7 +609,7 @@
       return { ok: r.ok, dados: dados };
     }
 
-    const PAPEIS = ["morador", "gestao", "supervisor", "subsindico", "sindico"];
+    const PAPEIS = ["morador", "portaria", "gestao", "supervisor", "subsindico", "sindico"];
 
     async function carregarLogins() {
       await garantirUnidades();
@@ -807,6 +848,127 @@
         '<p class="cab" style="margin-top:30px;font-size:12px">Coral Village Residence · documento gerado pelo painel de gestão.</p>' +
         '</body></html>');
       w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 400);
+    });
+
+    // ---- Ocorrências (portaria registra; gestão vê o histórico) ----
+    let OC_GESTOR = false;
+    let OC_CACHE = {};
+    function agoraLocal() {
+      var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().slice(0, 16);
+    }
+    function ocUnidadeSel() { return $("oc-unidade").value ? Number($("oc-unidade").value) : null; }
+
+    async function iniciarOcorrencias(ehGestor) {
+      OC_GESTOR = !!ehGestor;
+      await garantirUnidades();
+      $("oc-bloco").innerHTML = '<option value="">Todos os blocos</option>' + blocosUnicos().map(function (b) {
+        return '<option value="' + esc(b.nome) + '">' + esc(b.nome) + "</option>"; }).join("");
+      $("oc-andar").innerHTML = '<option value="">Todos os andares</option>' + andaresUnicos().map(function (a) {
+        return '<option value="' + a + '">' + rotuloAndar(a) + "</option>"; }).join("");
+      $("oc-data").value = agoraLocal();
+      $("oc-bloco").addEventListener("change", aplicarFiltroOc);
+      $("oc-andar").addEventListener("change", aplicarFiltroOc);
+      $("oc-unidade").addEventListener("change", function () { carregarMoradoresOc(); carregarOcorrencias(); });
+      aplicarFiltroOc();
+    }
+
+    function aplicarFiltroOc() {
+      $("oc-unidade").innerHTML = optsUnidadesFiltrado($("oc-bloco").value, $("oc-andar").value, "");
+      carregarMoradoresOc();
+      carregarOcorrencias();
+    }
+
+    async function carregarMoradoresOc() {
+      const uid = ocUnidadeSel();
+      const base = '<option value="">— nenhum / geral da unidade —</option>';
+      if (!uid) { $("oc-morador").innerHTML = base; return; }
+      const { data } = await sb.from("moradores").select("id,nome,tipo").eq("unidade_id", uid).order("tipo");
+      $("oc-morador").innerHTML = base + (data || []).map(function (m) {
+        return '<option value="' + m.id + '">' + esc(m.nome) + " (" + esc(rotuloTipo(m.tipo)) + ")</option>"; }).join("");
+    }
+
+    async function carregarOcorrencias() {
+      const uid = ocUnidadeSel();
+      const tb = $("tab-oc").querySelector("tbody");
+      if (!uid) { tb.innerHTML = ""; $("sem-oc").style.display = "block"; return; }
+      const { data } = await sb.from("ocorrencias")
+        .select("*, ocorrencia_anexos(id,caminho,tipo,nome)")
+        .eq("unidade_id", uid).order("data_ocorrencia", { ascending: false });
+      OC_CACHE = {};
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-oc").style.display = "block"; return; }
+      $("sem-oc").style.display = "none";
+      tb.innerHTML = "<tr><th>Quando</th><th>Categoria</th><th>Título</th><th>Anexos</th><th></th></tr>" + data.map(function (o) {
+        OC_CACHE[o.id] = o;
+        const quando = String(o.data_ocorrencia || "").replace("T", " ").slice(0, 16);
+        const anexos = o.ocorrencia_anexos || [];
+        const btnAnexos = anexos.length
+          ? '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--turq)" data-oc-anexos="' + o.id + '">' + anexos.length + " anexo(s)</button>"
+          : '<span class="vazio" style="font-size:12px">—</span>';
+        const del = OC_GESTOR ? ' <button class="lixo" data-oc-del="' + o.id + '" title="Remover">&times;</button>' : "";
+        return "<tr><td>" + esc(quando) + "</td><td>" + esc(o.categoria) + "</td><td>" + esc(o.titulo) +
+          (o.descricao ? '<br><span class="vazio" style="font-size:12px">' + esc(o.descricao) + "</span>" : "") +
+          "</td><td>" + btnAnexos + "</td><td>" + del + "</td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-oc-anexos]").forEach(function (b) {
+        b.addEventListener("click", function () { abrirAnexosOc(OC_CACHE[b.dataset.ocAnexos]); });
+      });
+      tb.querySelectorAll("[data-oc-del]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover esta ocorrência e seus anexos?")) return;
+          const o = OC_CACHE[b.dataset.ocDel] || {};
+          const caminhos = (o.ocorrencia_anexos || []).map(function (a) { return a.caminho; });
+          if (caminhos.length) await sb.storage.from("ocorrencias").remove(caminhos);
+          await sb.from("ocorrencias").delete().eq("id", b.dataset.ocDel);
+          carregarOcorrencias();
+        });
+      });
+    }
+
+    async function abrirAnexosOc(o) {
+      if (!o) return;
+      const anexos = o.ocorrencia_anexos || [];
+      for (let i = 0; i < anexos.length; i++) {
+        const { data: sig } = await sb.storage.from("ocorrencias").createSignedUrl(anexos[i].caminho, 300);
+        if (sig && sig.signedUrl) window.open(sig.signedUrl, "_blank");
+      }
+    }
+
+    function tipoAnexo(f) {
+      const t = f.type || "";
+      if (t.indexOf("image") === 0) return "imagem";
+      if (t.indexOf("video") === 0) return "video";
+      if (t.indexOf("audio") === 0) return "audio";
+      return "documento";
+    }
+
+    var elOcAdd = $("oc-add");
+    if (elOcAdd) elOcAdd.addEventListener("click", async function () {
+      const msg = $("oc-msg"); msg.textContent = ""; msg.className = "msg";
+      const uid = ocUnidadeSel();
+      if (!uid) { msg.textContent = "Selecione a unidade."; msg.className = "msg err"; return; }
+      if (!$("oc-titulo").value.trim()) { msg.textContent = "Informe o título."; msg.className = "msg err"; return; }
+      this.disabled = true; msg.textContent = "Salvando…";
+      const reg = {
+        unidade_id: uid, morador_id: $("oc-morador").value ? Number($("oc-morador").value) : null,
+        categoria: $("oc-categoria").value, titulo: $("oc-titulo").value.trim(),
+        descricao: $("oc-desc").value.trim() || null,
+        data_ocorrencia: $("oc-data").value ? new Date($("oc-data").value).toISOString() : new Date().toISOString()
+      };
+      const { data: oc, error } = await sb.from("ocorrencias").insert(reg).select().single();
+      if (error) { this.disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      const arquivos = $("oc-anexos").files;
+      for (let i = 0; i < arquivos.length; i++) {
+        const f = arquivos[i];
+        const caminho = "oc/" + oc.id + "/" + i + "-" + f.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const up = await sb.storage.from("ocorrencias").upload(caminho, f, { upsert: true });
+        if (!up.error) {
+          await sb.from("ocorrencia_anexos").insert({ ocorrencia_id: oc.id, caminho: caminho, tipo: tipoAnexo(f), nome: f.name });
+        }
+      }
+      this.disabled = false; msg.textContent = "Ocorrência registrada."; msg.className = "msg ok";
+      $("oc-titulo").value = ""; $("oc-desc").value = ""; $("oc-anexos").value = ""; $("oc-data").value = agoraLocal();
+      carregarOcorrencias();
     });
 
     iniciar();
