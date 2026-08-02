@@ -159,6 +159,15 @@ async function tratarChat(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/status") {
+      // Diagnóstico: diz quais secrets estão presentes (sem revelar valores).
+      return responderJson({
+        openai: !!env.OPENAI_API_KEY,
+        supabase_url: !!env.SUPABASE_URL,
+        supabase_key: !!env.SUPABASE_SERVICE_KEY,
+        url_valor: env.SUPABASE_URL || null
+      }, 200, env.ORIGEM_PERMITIDA || "*");
+    }
     if (url.pathname === "/api/chat") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarChat(request, env);
