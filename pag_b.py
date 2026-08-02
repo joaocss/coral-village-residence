@@ -141,7 +141,7 @@ RESERVAS = topo_pagina(
     <p class="sub">Todas as reservas são feitas pelo aplicativo oficial do condomínio.</p>
     <div class="grade g3">
       <div class="card"><span class="icone-caixa">__I1__</span><h3>1. Baixe o GRUVI</h3><p>Procure por <strong>"Gruvi"</strong> na App Store ou na Play Store e instale o aplicativo.</p></div>
-      <div class="card"><span class="icone-caixa turq">__I2__</span><h3>2. Atualize o cadastro</h3><p>Envie seus dados à administradora Uniserv pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a> para liberar o acesso.</p></div>
+      <div class="card"><span class="icone-caixa turq">__I2__</span><h3>2. Atualize o cadastro</h3><p>Envie seus dados à administradora Excelência pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a> para liberar o acesso.</p></div>
       <div class="card"><span class="icone-caixa">__I3__</span><h3>3. Escolha data e área</h3><p>Reserve salão, churrasqueira, car wash, Espaço Mulher e agende mudanças diretamente no app.</p></div>
     </div>
   </div>
@@ -302,7 +302,7 @@ GUIA = topo_pagina(
       <div class="card"><span class="icone-caixa">__I_CARRO__</span><h3>Estacionamento</h3><p>Uma vaga por unidade. Visitantes usam as vagas laterais, fora do condomínio.</p></div>
       <div class="card"><span class="icone-caixa turq">__I_FOGO__</span><h3>Gás</h3><p>Fornecimento pela Supergasbras, com medição individual por unidade.</p></div>
       <div class="card"><span class="icone-caixa">__I_CARTAO2__</span><h3>Boletos</h3><p>Emitidos pela garantidora DSC Condominial.</p></div>
-      <div class="card"><span class="icone-caixa turq">__I_PESSOAS__</span><h3>Administradora</h3><p>Uniserv — cadastro, financeiro e assembleias.</p></div>
+      <div class="card"><span class="icone-caixa turq">__I_PESSOAS__</span><h3>Administradora</h3><p>Excelência — cadastro, financeiro e assembleias.</p></div>
     </div>
   </div>
 </section>
@@ -323,7 +323,7 @@ GUIA = topo_pagina(
       </div>
       <div class="card card-borda">
         <h3>Atualização de cadastro</h3>
-        <p style="color:var(--texto-suave);margin-bottom:14px">Novos proprietários e inquilinos devem atualizar o cadastro com a administradora Uniserv pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a>, enviando:</p>
+        <p style="color:var(--texto-suave);margin-bottom:14px">Novos proprietários e inquilinos devem atualizar o cadastro com a administradora Excelência pelo WhatsApp <a href="https://wa.me/5579981494415" target="_blank" rel="noopener">(79) 98149-4415</a>, enviando:</p>
         <ul class="regra-lista">
           <li>Nome completo e CPF</li>
           <li>Bloco e número do apartamento</li>
@@ -348,7 +348,7 @@ GUIA = topo_pagina(
           <tr><td><strong>Portaria</strong> (24h)</td><td>WhatsApp (79) 99105-8273</td></tr>
           <tr><td>2ª via de boleto e declaração de quitação</td><td>DSC · WhatsApp (11) 99553-0560</td></tr>
           <tr><td>Chamado de garantia da unidade</td><td>PRIMASA · WhatsApp (79) 99610-6296 · contato@primasaengenharia.com.br</td></tr>
-          <tr><td>Cadastro e acesso ao app GRUVI</td><td>Uniserv · WhatsApp (79) 98149-4415</td></tr>
+          <tr><td>Cadastro e acesso ao app GRUVI</td><td>Excelência · WhatsApp (79) 98149-4415</td></tr>
           <tr><td>Liberação de obras na unidade</td><td>condominiocoralvillage@gmail.com</td></tr>
           <tr><td>Ligação de água</td><td>IGUÁ · 0800 400 4482 (WhatsApp)</td></tr>
           <tr><td>Ligação de energia</td><td>Energisa · WhatsApp (79) 98101-0715</td></tr>

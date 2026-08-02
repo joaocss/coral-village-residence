@@ -234,7 +234,7 @@
     },
     {
       chaves: ["gruvi", "aplicativo", "app", "cadastro", "acesso ao app"],
-      resposta: "<p>O <strong>GRUVI</strong> é o aplicativo oficial do condomínio. Nele você reserva áreas, agenda mudanças e consulta atas, regimento e convenção.</p><p>Para liberar o acesso, atualize o cadastro com a administradora Uniserv pelo WhatsApp (79) 98149-4415, enviando nome, CPF, bloco e unidade, e-mail, telefone e a matrícula do imóvel ou o contrato de locação.</p>",
+      resposta: "<p>O <strong>GRUVI</strong> é o aplicativo oficial do condomínio. Nele você reserva áreas, agenda mudanças e consulta atas, regimento e convenção.</p><p>Para liberar o acesso, atualize o cadastro com a administradora Excelência pelo WhatsApp (79) 98149-4415, enviando nome, CPF, bloco e unidade, e-mail, telefone e a matrícula do imóvel ou o contrato de locação.</p>",
       fonte: "Guia do Morador · App GRUVI"
     },
     {

@@ -105,8 +105,8 @@ __CONSULTIVO__
     <p class="sub">Equipe própria e terceirizada responsável pela operação do condomínio.</p>
     <div class="grade g3">
       <div class="card"><span class="icone-caixa">__I_FERR__</span><h3>Supervisor</h3><p><strong>Daniel Oliveira Santos</strong> — funcionário próprio, coordena a operação diária, a manutenção e o contato com fornecedores.</p></div>
-      <div class="card"><span class="icone-caixa turq">__I_PESS2__</span><h3>Equipe terceirizada</h3><p><strong>Only Up Serviços</strong> — 9 colaboradores em portaria, ronda e serviços gerais, em escala 24 horas.</p></div>
-      <div class="card"><span class="icone-caixa">__I_CASA__</span><h3>Administradora</h3><p><strong>Uniserv</strong> — gestão financeira, contabilidade, departamento pessoal e assembleias.</p></div>
+      <div class="card"><span class="icone-caixa turq">__I_PESS2__</span><h3>Equipe terceirizada</h3><p><strong>Uniserv</strong> — 9 colaboradores em portaria, ronda e serviços gerais, em escala 24 horas.</p></div>
+      <div class="card"><span class="icone-caixa">__I_CASA__</span><h3>Administradora</h3><p><strong>Excelência Condominial</strong> — gestão financeira, contabilidade, departamento pessoal e assembleias.</p></div>
     </div>
   </div>
 </section>
@@ -154,7 +154,7 @@ __CONSULTIVO__
         <h3>Assembleia Geral Extraordinária · 25/11/2025</h3>
         <ul class="regra-lista mt-8">
           <li>Taxa condominial aprovada em R$ 395,00, com vencimento dia 10.</li>
-          <li>Contratação da terceirizada Only Up para mão de obra (58 votos).</li>
+          <li>Contratação da terceirizada Uniserv para mão de obra (58 votos).</li>
           <li>Contratação da garantidora DSC, com deságio de 4,10%.</li>
           <li>Aprovação do Regimento Interno.</li>
         </ul>
@@ -178,14 +178,14 @@ GOVERNANCA = (GOVERNANCA
 # TRANSPARÊNCIA
 # ==================================================================
 DESPESAS = [
-    ("Mão de obra terceirizada", "Only Up Serviços Terceirizados", 37025.42),
+    ("Mão de obra terceirizada", "Uniserv", 37025.42),
     ("CFTV — parcela 1 de 15", "Grupo AjuTec · investimento em segurança", 13440.00),
     ("Outras despesas", "Limpeza, material de consumo e diversos", 4876.91),
     ("Energia elétrica", "Energisa · áreas comuns", 4103.81),
     ("Gás", "Supergasbras · áreas comuns", 2441.56),
     ("Manutenção predial", "Segel Multi Soluções · bombas, piscina e elétrica", 1900.00),
     ("Assessoria jurídica", "Assis Mendonça Advogados Associados", 1621.00),
-    ("Administradora", "Uniserv", 1604.17),
+    ("Administradora", "Excelência Condominial", 1604.17),
     ("Jardinagem", "J.M Paisagismo", 1200.00),
     ("Elevadores", "Otis Elevadores", 1144.20),
     ("Seguro predial", "Allianz · parcela 1 de 6", 1130.21),
@@ -193,8 +193,8 @@ DESPESAS = [
 ]
 
 CONTRATOS = [
-    ("Only Up Serviços Terceirizados", "Mão de obra: portaria, limpeza e ronda (9 colaboradores)", "45.865.353/0001-92", "Renovação automática", "Ativo"),
-    ("Uniserv", "Gestão financeira, contabilidade, DP e assembleias", "— (a confirmar)", "Vigência a confirmar", "Ativo"),
+    ("Uniserv", "Mão de obra: portaria, limpeza e ronda (9 colaboradores)", "— (a confirmar)", "Renovação automática", "Ativo"),
+    ("Excelência Condominial", "Gestão financeira, contabilidade, DP e assembleias", "40.271.534/0001-77", "12 meses desde 25/11/2025 · renovação automática", "Ativo"),
     ("Assis Mendonça Advogados", "Cobrança, defesas e comparecimento a assembleias", "27.565.583/0001-54", "Aviso prévio de 60 dias", "Ativo"),
     ("DSC Condominial", "Garantidora de crédito · antecipação da receita", "39.545.800/0001-23", "6 meses desde 01/12/2025 · renovação automática", "Revisar"),
     ("Grupo AjuTec", "Fornecimento e instalação de CFTV", "—", "15 parcelas · garantia de 24 meses", "Em execução"),
@@ -425,7 +425,7 @@ PORTAIS = topo_pagina(
     <div class="grade g3">
       <a class="doc-item" href="https://apps.apple.com/br/search?term=gruvi" target="_blank" rel="noopener"><span class="doc-ic">🍎</span><span class="doc-txt"><strong>App Store</strong><span>Buscar por "Gruvi"</span></span><span class="doc-seta">↗</span></a>
       <a class="doc-item" href="https://play.google.com/store/search?q=gruvi&c=apps" target="_blank" rel="noopener"><span class="doc-ic">🤖</span><span class="doc-txt"><strong>Google Play</strong><span>Buscar por "Gruvi"</span></span><span class="doc-seta">↗</span></a>
-      <a class="doc-item" href="https://wa.me/5579981494415" target="_blank" rel="noopener"><span class="doc-ic">💬</span><span class="doc-txt"><strong>Liberar acesso</strong><span>Uniserv · (79) 98149-4415</span></span><span class="doc-seta">↗</span></a>
+      <a class="doc-item" href="https://wa.me/5579981494415" target="_blank" rel="noopener"><span class="doc-ic">💬</span><span class="doc-txt"><strong>Liberar acesso</strong><span>Excelência Condominial · (79) 98149-4415</span></span><span class="doc-seta">↗</span></a>
     </div>
   </div>
 </section>
@@ -466,7 +466,7 @@ PORTAIS = PORTAIS.replace("__I_FERR__", ic("ferramenta")).replace("__I_CART__", 
 # ==================================================================
 ZAPS = [
     ("Portaria", "(79) 99105-8273 · 24 horas", "5579991058273"),
-    ("Administradora Uniserv", "(79) 98149-4415 · cadastro e financeiro", "5579981494415"),
+    ("Administradora Excelência Condominial", "(79) 98149-4415 · cadastro e financeiro", "5579981494415"),
     ("DSC Condominial", "(11) 99553-0560 · boletos e quitação", "5511995530560"),
     ("PRIMASA Engenharia", "(79) 99610-6296 · garantias da unidade", "5579996106296"),
     ("Energisa", "(79) 98101-0715 · ligação de energia", "5579981010715"),
