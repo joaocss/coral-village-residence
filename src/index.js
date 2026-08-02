@@ -156,9 +156,106 @@ async function tratarChat(request, env) {
   }
 }
 
+// ------------------------------------------------------------------
+// ADMINISTRAÇÃO — gestão de logins (exige papel síndico)
+// ------------------------------------------------------------------
+function cabecalhoServico(env) {
+  return {
+    apikey: env.SUPABASE_SERVICE_KEY,
+    Authorization: "Bearer " + env.SUPABASE_SERVICE_KEY,
+    "Content-Type": "application/json"
+  };
+}
+
+async function usuarioDoToken(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.replace(/^Bearer\s+/i, "").trim();
+  if (!token) return null;
+  const r = await fetch(env.SUPABASE_URL + "/auth/v1/user", {
+    headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: "Bearer " + token }
+  });
+  if (!r.ok) return null;
+  return await r.json();
+}
+
+async function papelDoUsuario(env, userId) {
+  const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?select=papel&id=eq." + userId,
+    { headers: cabecalhoServico(env) });
+  if (!r.ok) return null;
+  const linhas = await r.json();
+  return linhas[0] ? linhas[0].papel : null;
+}
+
+async function exigirSindico(request, env) {
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return null;
+  return (await papelDoUsuario(env, u.id)) === "sindico" ? u : null;
+}
+
+function gerarSenha() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const arr = new Uint32Array(12);
+  crypto.getRandomValues(arr);
+  let s = "";
+  for (let i = 0; i < 12; i++) s += abc[arr[i] % abc.length];
+  return s;
+}
+
+async function tratarAdmin(request, env, url) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const sindico = await exigirSindico(request, env);
+  if (!sindico) return responderJson({ erro: "acesso restrito ao síndico" }, 403, origem);
+
+  if (url.pathname === "/api/admin/listar" && request.method === "GET") {
+    const r = await fetch(env.SUPABASE_URL +
+      "/rest/v1/perfis?select=id,nome,email,papel,unidade_id,ativo&order=papel",
+      { headers: cabecalhoServico(env) });
+    return responderJson(await r.json(), r.ok ? 200 : 500, origem);
+  }
+
+  if (url.pathname === "/api/admin/criar" && request.method === "POST") {
+    let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+    if (!b.email || !b.papel) return responderJson({ erro: "informe e-mail e papel" }, 400, origem);
+    const senha = (b.senha && String(b.senha).length >= 6) ? b.senha : gerarSenha();
+    const cr = await fetch(env.SUPABASE_URL + "/auth/v1/admin/users", {
+      method: "POST", headers: cabecalhoServico(env),
+      body: JSON.stringify({ email: b.email, password: senha, email_confirm: true })
+    });
+    const cj = await cr.json();
+    if (!cr.ok || !cj.id) return responderJson({ erro: cj.msg || cj.error_description || cj.error || "falha ao criar conta" }, 400, origem);
+    const pr = await fetch(env.SUPABASE_URL + "/rest/v1/perfis", {
+      method: "POST",
+      headers: Object.assign(cabecalhoServico(env), { Prefer: "resolution=merge-duplicates" }),
+      body: JSON.stringify({ id: cj.id, nome: b.nome || null, email: b.email,
+        papel: b.papel, unidade_id: b.unidade_id || null, ativo: true })
+    });
+    if (!pr.ok) return responderJson({ erro: "conta criada, mas falhou ao salvar o perfil" }, 500, origem);
+    return responderJson({ ok: true, email: b.email, senha: (b.senha ? null : senha) }, 200, origem);
+  }
+
+  if (url.pathname === "/api/admin/atualizar" && request.method === "POST") {
+    let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+    if (!b.id) return responderJson({ erro: "id ausente" }, 400, origem);
+    const patch = {};
+    if (b.papel) patch.papel = b.papel;
+    if (typeof b.ativo === "boolean") patch.ativo = b.ativo;
+    if (b.unidade_id !== undefined) patch.unidade_id = b.unidade_id || null;
+    const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?id=eq." + b.id, {
+      method: "PATCH", headers: cabecalhoServico(env), body: JSON.stringify(patch)
+    });
+    return responderJson({ ok: r.ok }, r.ok ? 200 : 500, origem);
+  }
+
+  return responderJson({ erro: "rota não encontrada" }, 404, origem);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/admin/")) {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      return tratarAdmin(request, env, url);
+    }
     if (url.pathname === "/api/chat") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarChat(request, env);

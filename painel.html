@@ -107,6 +107,31 @@
       </div>
     </div>
 
+    <!-- Logins e papéis (só síndico) -->
+    <div id="bloco-logins" style="display:none">
+      <h2>Logins &amp; papéis</h2>
+      <p class="sub">Crie acessos e defina o papel de cada pessoa. Visível apenas para o síndico.</p>
+      <div class="cartao">
+        <table id="tab-logins"><tbody></tbody></table>
+        <div id="sem-logins" class="vazio">Nenhum outro login cadastrado.</div>
+        <h2 style="font-size:17px;margin-top:24px">Criar login</h2>
+        <div class="linha-form">
+          <div class="campo"><label>E-mail</label><input id="l-email" type="email"></div>
+          <div class="campo"><label>Nome</label><input id="l-nome" type="text"></div>
+          <div class="campo"><label>Papel</label>
+            <select id="l-papel">
+              <option value="morador">Morador</option>
+              <option value="gestao">Gestão / Conselho</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="sindico">Síndico</option>
+            </select></div>
+          <div class="campo"><label>Senha (deixe em branco para gerar)</label><input id="l-senha" type="text"></div>
+        </div>
+        <button class="acao" id="l-add">Criar login</button>
+        <p class="msg" id="l-msg"></p>
+      </div>
+    </div>
+
     <!-- Visão do morador comum -->
     <div id="bloco-morador" style="display:none">
       <h2>Minha unidade</h2>
@@ -149,18 +174,26 @@
           sb.from("perfis").select("*").eq("id", session.user.id).maybeSingle(), 8000, "o perfil");
         if (perr) throw new Error("perfil — " + perr.message + (perr.hint ? " (" + perr.hint + ")" : ""));
         PERFIL = perfil || { papel: "morador", nome: session.user.email };
+        if (PERFIL.ativo === false) {
+          await sb.auth.signOut();
+          $("carregando").textContent = "Seu acesso está desativado. Fale com a administração.";
+          return;
+        }
         $("nome").textContent = PERFIL.nome || session.user.email;
         $("papel").textContent = PERFIL.papel;
         $("carregando").style.display = "none";
         $("app").style.display = "block";
 
         const admin = PERFIL.papel === "supervisor" || PERFIL.papel === "sindico";
+        const ehSindico = PERFIL.papel === "sindico";
         $("bloco-cadastro").style.display = admin ? "block" : "none";
         $("bloco-func").style.display = admin ? "block" : "none";
+        $("bloco-logins").style.display = ehSindico ? "block" : "none";
         $("bloco-morador").style.display = admin ? "none" : "block";
 
         if (admin) { carregarUnidades(); carregarFuncionarios(); }
         else { carregarMinhaUnidade(); }
+        if (ehSindico) carregarLogins();
       } catch (e) {
         $("carregando").innerHTML = "Erro ao carregar o painel:<br><b style='color:#c0392b'>" +
           esc(e && e.message ? e.message : e) + "</b><br><br>Recarregue. Se continuar, me mande este texto.";
@@ -270,6 +303,69 @@
           esc([m.email, m.telefone].filter(Boolean).join(" · ")) + "</td></tr>";
       }).join("");
     }
+
+    // ---- Logins e papéis (síndico) ----
+    async function api(path, method, body) {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch(path, {
+        method: method || "GET",
+        headers: { "Content-Type": "application/json",
+          "Authorization": "Bearer " + (session ? session.access_token : "") },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      let dados = {}; try { dados = await r.json(); } catch (e) {}
+      return { ok: r.ok, dados: dados };
+    }
+
+    const PAPEIS = ["morador", "gestao", "supervisor", "sindico"];
+
+    async function carregarLogins() {
+      const { ok, dados } = await api("/api/admin/listar", "GET");
+      const tb = $("tab-logins").querySelector("tbody");
+      if (!ok || !Array.isArray(dados) || !dados.length) {
+        tb.innerHTML = ""; $("sem-logins").style.display = "block"; return;
+      }
+      $("sem-logins").style.display = "none";
+      tb.innerHTML = "<tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Acesso</th></tr>" + dados.map(function (p) {
+        const sel = '<select data-papel="' + p.id + '">' + PAPEIS.map(function (x) {
+          return '<option value="' + x + '"' + (x === p.papel ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select>";
+        const cor = p.ativo === false ? "#c0392b" : "#17706F";
+        const rot = p.ativo === false ? "Inativo" : "Ativo";
+        const at = '<button class="acao" style="padding:4px 12px;font-size:12px;background:' + cor +
+          '" data-ativo="' + p.id + '" data-valor="' + (p.ativo === false ? "1" : "0") + '">' + rot + "</button>";
+        return "<tr><td>" + esc(p.nome) + "</td><td>" + esc(p.email) + "</td><td>" + sel + "</td><td>" + at + "</td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-papel]").forEach(function (s) {
+        s.addEventListener("change", function () {
+          api("/api/admin/atualizar", "POST", { id: s.dataset.papel, papel: s.value });
+        });
+      });
+      tb.querySelectorAll("[data-ativo]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          await api("/api/admin/atualizar", "POST", { id: b.dataset.ativo, ativo: b.dataset.valor === "1" });
+          carregarLogins();
+        });
+      });
+    }
+
+    $("l-add").addEventListener("click", async function () {
+      const msg = $("l-msg"); msg.textContent = ""; msg.className = "msg";
+      const email = $("l-email").value.trim();
+      if (!email) { msg.textContent = "Informe o e-mail."; msg.className = "msg err"; return; }
+      this.disabled = true;
+      const { ok, dados } = await api("/api/admin/criar", "POST", {
+        email: email, nome: $("l-nome").value.trim() || null,
+        papel: $("l-papel").value, senha: $("l-senha").value.trim() || null
+      });
+      this.disabled = false;
+      if (!ok) { msg.textContent = "Erro: " + (dados.erro || "falha ao criar"); msg.className = "msg err"; return; }
+      msg.className = "msg ok";
+      msg.innerHTML = dados.senha
+        ? "Login criado. Senha gerada: <b>" + esc(dados.senha) + "</b> — copie e entregue à pessoa."
+        : "Login criado.";
+      $("l-email").value = ""; $("l-nome").value = ""; $("l-senha").value = "";
+      carregarLogins();
+    });
 
     iniciar();
   </script>
