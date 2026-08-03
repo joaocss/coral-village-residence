@@ -321,6 +321,17 @@
     <div id="bloco-contratos" class="secao">
       <h2>Contratos</h2>
       <p class="sub">Contratos do condomínio. Acesso restrito ao síndico e à gestão.</p>
+
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Acompanhamento inteligente</h2>
+        <p class="sub" style="margin:0 0 12px">Pergunte sobre os contratos cadastrados — a IA responde com base no texto deles (só o que foi anexado e ingerido).</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="cia-pergunta" type="text" placeholder="Ex.: Quando vence o contrato da Uniserv? Qual o índice de reajuste?" style="flex:1;min-width:220px">
+          <button class="acao" id="cia-enviar">Perguntar</button>
+        </div>
+        <div id="cia-resposta" style="margin-top:14px"></div>
+      </div>
+
       <div class="cartao">
         <div class="linha-form">
           <div class="campo"><label>Buscar (título, fornecedor, objeto…)</label><input id="ct-busca" type="text" placeholder="Digite para filtrar"></div>
@@ -1475,6 +1486,35 @@
       resetLicencaForm();
       carregarLicencas();
     });
+
+    // ---- Acompanhamento inteligente dos contratos (IA, só gestão) ----
+    // Sanitiza o HTML vindo do modelo: mantém só tags simples, sem atributos.
+    function limparHtmlIa(html) {
+      return String(html == null ? "" : html).replace(/<(\/?)([a-zA-Z0-9]+)[^>]*>/g, function (m, barra, tag) {
+        return ["p", "ul", "li", "strong", "br", "em"].indexOf(tag.toLowerCase()) === -1 ? "" : "<" + barra + tag.toLowerCase() + ">";
+      });
+    }
+    var elCiaEnviar = $("cia-enviar");
+    async function perguntarContratos() {
+      const p = ($("cia-pergunta").value || "").trim();
+      const alvo = $("cia-resposta");
+      if (!p) { alvo.innerHTML = ""; return; }
+      elCiaEnviar.disabled = true;
+      alvo.innerHTML = '<span class="vazio">Consultando os contratos…</span>';
+      const r = await api("/api/contratos/chat", "POST", { pergunta: p });
+      elCiaEnviar.disabled = false;
+      if (!r.ok) { alvo.innerHTML = '<span class="msg err">' + esc((r.dados && r.dados.erro) || "Falha ao consultar.") + "</span>"; return; }
+      if (!r.dados || r.dados.resposta == null) {
+        alvo.innerHTML = '<span class="vazio">Não encontrei isso nos contratos cadastrados. Confira se o PDF foi anexado e ingerido (rag/ingerir_contratos.py).</span>';
+        return;
+      }
+      const fonte = r.dados.fonte ? '<p class="vazio" style="font-size:12px;margin-top:6px">Fonte: ' + esc(r.dados.fonte) + "</p>" : "";
+      alvo.innerHTML = '<div style="background:#f7fbfa;border:1px solid var(--linha);border-radius:10px;padding:12px 14px">' + limparHtmlIa(r.dados.resposta) + "</div>" + fonte;
+    }
+    if (elCiaEnviar) {
+      elCiaEnviar.addEventListener("click", perguntarContratos);
+      $("cia-pergunta").addEventListener("keydown", function (e) { if (e.key === "Enter") perguntarContratos(); });
+    }
 
     iniciar();
   </script>

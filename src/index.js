@@ -33,6 +33,19 @@ const INSTRUCAO_SISTEMA = [
   "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li> e <strong>."
 ].join(" ");
 
+// Prompt do assistente de CONTRATOS (uso restrito à gestão, nível 'contrato').
+const INSTRUCAO_CONTRATOS = [
+  "Você é o assistente de contratos do condomínio Coral Village Residence,",
+  "usado apenas pela gestão (síndico e conselho).",
+  "Responda SOMENTE com base nos TRECHOS de contratos fornecidos abaixo.",
+  "Se a resposta não estiver nos trechos, diga que não encontrou essa informação",
+  "nos contratos cadastrados. Nunca invente valores, prazos, cláusulas ou nomes.",
+  "Escreva em português do Brasil, de forma direta e objetiva.",
+  "Cada TRECHO vem rotulado com o contrato de origem entre parênteses.",
+  "SEMPRE que citar um dado, indique de qual contrato ele veio.",
+  "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li> e <strong>."
+].join(" ");
+
 function responderJson(dados, status, origem) {
   return new Response(JSON.stringify(dados), {
     status: status,
@@ -57,108 +70,129 @@ function tratarOptions(env) {
   });
 }
 
+// Núcleo do RAG: embedding -> busca pgvector (restrita aos `niveis`) -> resposta.
+// Reutilizado pelo chat público (niveis=['publico']) e pelo chat de contratos
+// (niveis=['contrato'], só gestão). Retorna { resposta, fonte } ou { resposta:null }.
+async function responderRag(env, pergunta, niveis, instrucao) {
+  // 1) Embedding da pergunta
+  const emb = await fetch("https://api.openai.com/v1/embeddings", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + env.OPENAI_API_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: env.MODELO_EMBEDDING || MODELO_EMBEDDING_PADRAO,
+      input: pergunta
+    })
+  });
+  if (!emb.ok) throw new Error("embedding " + emb.status);
+  const vetor = (await emb.json()).data[0].embedding;
+
+  // 2) Busca dos trechos no Supabase (função pgvector buscar_documentos)
+  const busca = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/buscar_documentos", {
+    method: "POST",
+    headers: {
+      "apikey": env.SUPABASE_SERVICE_KEY,
+      "Authorization": "Bearer " + env.SUPABASE_SERVICE_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      consulta_embedding: vetor,
+      qtd: QTD_TRECHOS,
+      limite_similaridade: LIMITE_SIMILARIDADE,
+      niveis: niveis
+    })
+  });
+  if (!busca.ok) throw new Error("supabase " + busca.status);
+  const trechos = await busca.json();
+  if (!Array.isArray(trechos) || trechos.length === 0) return { resposta: null };
+
+  // 3) Contexto e fontes distintas
+  const contexto = trechos
+    .map(function (t, i) {
+      return "[" + (i + 1) + "] (" + (t.fonte || "documento") + ")\n" + t.conteudo;
+    })
+    .join("\n\n");
+  const fontes = [];
+  trechos.forEach(function (t) {
+    const base = (t.fonte || "documento").split(" · Art")[0].trim();
+    if (base && fontes.indexOf(base) === -1) fontes.push(base);
+  });
+  const fonte = fontes.slice(0, 2).join(" · ");
+
+  // 4) Geração da resposta
+  const chat = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + env.OPENAI_API_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: env.MODELO_CHAT || MODELO_CHAT_PADRAO,
+      temperature: 0.2,
+      max_tokens: 600,
+      messages: [
+        { role: "system", content: instrucao },
+        { role: "user", content: "TRECHOS:\n" + contexto + "\n\nPERGUNTA: " + pergunta }
+      ]
+    })
+  });
+  if (!chat.ok) throw new Error("chat " + chat.status);
+  const chatJson = await chat.json();
+  const texto = (chatJson.choices &&
+    chatJson.choices[0] &&
+    chatJson.choices[0].message &&
+    chatJson.choices[0].message.content
+    ? chatJson.choices[0].message.content
+    : "").trim();
+  if (!texto) return { resposta: null };
+  return { resposta: texto, fonte: fonte };
+}
+
+function lerPergunta(request) {
+  return request.json().then(function (corpo) {
+    return (corpo && corpo.pergunta ? String(corpo.pergunta) : "").trim();
+  }).catch(function () { return null; });
+}
+
 async function tratarChat(request, env) {
   const origem = env.ORIGEM_PERMITIDA || "*";
-
   if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
     return responderJson({ erro: "backend não configurado" }, 500, origem);
   }
-
-  let pergunta;
-  try {
-    const corpo = await request.json();
-    pergunta = (corpo && corpo.pergunta ? String(corpo.pergunta) : "").trim();
-  } catch (e) {
-    return responderJson({ erro: "requisição inválida" }, 400, origem);
-  }
+  let pergunta = await lerPergunta(request);
+  if (pergunta === null) return responderJson({ erro: "requisição inválida" }, 400, origem);
   if (!pergunta) return responderJson({ erro: "pergunta vazia" }, 400, origem);
-  if (pergunta.length > MAX_CARACTERES_PERGUNTA) {
-    pergunta = pergunta.slice(0, MAX_CARACTERES_PERGUNTA);
-  }
-
+  if (pergunta.length > MAX_CARACTERES_PERGUNTA) pergunta = pergunta.slice(0, MAX_CARACTERES_PERGUNTA);
   try {
-    // 1) Embedding da pergunta
-    const emb = await fetch("https://api.openai.com/v1/embeddings", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + env.OPENAI_API_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: env.MODELO_EMBEDDING || MODELO_EMBEDDING_PADRAO,
-        input: pergunta
-      })
-    });
-    if (!emb.ok) throw new Error("embedding " + emb.status);
-    const embJson = await emb.json();
-    const vetor = embJson.data[0].embedding;
+    const r = await responderRag(env, pergunta, ["publico"], INSTRUCAO_SISTEMA);
+    return responderJson(r, 200, origem);
+  } catch (e) {
+    return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
+  }
+}
 
-    // 2) Busca dos trechos no Supabase (função pgvector buscar_documentos)
-    const busca = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/buscar_documentos", {
-      method: "POST",
-      headers: {
-        "apikey": env.SUPABASE_SERVICE_KEY,
-        "Authorization": "Bearer " + env.SUPABASE_SERVICE_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        consulta_embedding: vetor,
-        qtd: QTD_TRECHOS,
-        limite_similaridade: LIMITE_SIMILARIDADE,
-        niveis: ["publico"]
-      })
-    });
-    if (!busca.ok) throw new Error("supabase " + busca.status);
-    const trechos = await busca.json();
-
-    if (!Array.isArray(trechos) || trechos.length === 0) {
-      return responderJson({ resposta: null }, 200, origem);
-    }
-
-    // 3) Contexto e fontes distintas
-    const contexto = trechos
-      .map(function (t, i) {
-        return "[" + (i + 1) + "] (" + (t.fonte || "documento") + ")\n" + t.conteudo;
-      })
-      .join("\n\n");
-
-    // Linha "Fonte" separada mostra só o(s) documento(s); o artigo específico
-    // é citado pelo modelo no corpo (o rótulo por artigo vem em cada trecho).
-    const fontes = [];
-    trechos.forEach(function (t) {
-      const base = (t.fonte || "documento").split(" · Art")[0].trim();
-      if (base && fontes.indexOf(base) === -1) fontes.push(base);
-    });
-    const fonte = fontes.slice(0, 2).join(" · ");
-
-    // 4) Geração da resposta
-    const chat = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + env.OPENAI_API_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: env.MODELO_CHAT || MODELO_CHAT_PADRAO,
-        temperature: 0.2,
-        max_tokens: 600,
-        messages: [
-          { role: "system", content: INSTRUCAO_SISTEMA },
-          { role: "user", content: "TRECHOS:\n" + contexto + "\n\nPERGUNTA: " + pergunta }
-        ]
-      })
-    });
-    if (!chat.ok) throw new Error("chat " + chat.status);
-    const chatJson = await chat.json();
-    const texto = (chatJson.choices &&
-      chatJson.choices[0] &&
-      chatJson.choices[0].message &&
-      chatJson.choices[0].message.content
-      ? chatJson.choices[0].message.content
-      : "").trim();
-
-    if (!texto) return responderJson({ resposta: null }, 200, origem);
-    return responderJson({ resposta: texto, fonte: fonte }, 200, origem);
+// Chat dos CONTRATOS — restrito a síndico/subsíndico/gestão. Busca só o nível
+// 'contrato', que NUNCA é servido pelo chat público.
+async function tratarContratosChat(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["sindico", "subsindico", "gestao"].indexOf(papel) === -1) {
+    return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
+  }
+  if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
+    return responderJson({ erro: "backend não configurado" }, 500, origem);
+  }
+  let pergunta = await lerPergunta(request);
+  if (pergunta === null) return responderJson({ erro: "requisição inválida" }, 400, origem);
+  if (!pergunta) return responderJson({ erro: "pergunta vazia" }, 400, origem);
+  if (pergunta.length > MAX_CARACTERES_PERGUNTA) pergunta = pergunta.slice(0, MAX_CARACTERES_PERGUNTA);
+  try {
+    const r = await responderRag(env, pergunta, ["contrato"], INSTRUCAO_CONTRATOS);
+    return responderJson(r, 200, origem);
   } catch (e) {
     return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
   }
@@ -396,6 +430,11 @@ export default {
     if (url.pathname === "/api/ocorrencia/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarOcorrenciaNotificar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/contratos/chat") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarContratosChat(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/chat") {
