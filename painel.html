@@ -441,6 +441,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script>
     const SUPABASE_URL = "https://ghavsszbgdpzdvzwyafu.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
@@ -1546,6 +1547,40 @@
       else alert("Não foi possível abrir o arquivo.");
     }
 
+    // pdf.js: extrai o texto do PDF no navegador (não sobe PDF pro Worker, só o texto).
+    if (typeof pdfjsLib !== "undefined") {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    }
+    async function extrairTextoPdf(file) {
+      if (typeof pdfjsLib === "undefined") throw new Error("leitor de PDF indisponível");
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      let texto = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        texto += content.items.map(function (it) { return it.str; }).join(" ") + "\n\n";
+      }
+      return texto.trim();
+    }
+    // Indexa o contrato na IA automaticamente ao salvar (texto -> Worker -> embeddings).
+    async function indexarContratoIA(contratoId, titulo, file, msg) {
+      try {
+        msg.textContent = "Lendo o PDF para a IA…"; msg.className = "msg";
+        let texto = "";
+        if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") texto = await extrairTextoPdf(file);
+        if (!texto) { msg.textContent = "Contrato salvo. (O arquivo não é um PDF com texto — a IA não conseguiu lê-lo; use OCR ou o script de ingestão.)"; msg.className = "msg ok"; return; }
+        msg.textContent = "Indexando na IA…";
+        const r = await api("/api/contratos/ingerir", "POST", { contrato_id: contratoId, titulo: titulo, texto: texto });
+        if (r.ok && r.dados && r.dados.trechos) msg.textContent = "Contrato salvo e IA atualizada (" + r.dados.trechos + " trecho(s)).";
+        else if (r.ok) msg.textContent = "Contrato salvo. " + ((r.dados && r.dados.aviso) || "Nada indexado.");
+        else msg.textContent = "Contrato salvo, mas a indexação na IA falhou: " + ((r.dados && r.dados.erro) || "");
+        msg.className = "msg ok";
+      } catch (e) {
+        msg.textContent = "Contrato salvo (não consegui ler o PDF para a IA: " + (e.message || e) + ")."; msg.className = "msg ok";
+      }
+    }
+
     const CT_CAT = { servico: "Serviço", manutencao: "Manutenção", seguro: "Seguro", fornecimento: "Fornecimento", obra: "Obra", juridico: "Jurídico", outro: "Outro" };
     const CT_STATUS = { vigente: ["ok2", "Vigente"], suspenso: ["prox", "Suspenso"], encerrado: ["", "Encerrado"] };
     let CONTRATOS = [], CT_CACHE = {}, CT_EDIT = null;
@@ -1629,6 +1664,7 @@
       const titulo = $("ct-titulo").value.trim();
       if (!titulo) { msg.textContent = "Informe o título."; msg.className = "msg err"; return; }
       this.disabled = true; msg.textContent = "Salvando…";
+      const editId = CT_EDIT;
       const reg = {
         titulo: titulo, fornecedor: $("ct-fornecedor").value.trim() || null, categoria: $("ct-categoria").value,
         objeto: $("ct-objeto").value.trim() || null, valor: $("ct-valor").value ? Number($("ct-valor").value) : null,
@@ -1638,14 +1674,16 @@
       };
       const arq = $("ct-arquivo").files[0];
       if (arq) { const cam = await subirArquivoContratos(arq, "contrato"); if (cam) reg.caminho = cam; }
-      const res = CT_EDIT
-        ? await sb.from("contratos").update(reg).eq("id", CT_EDIT)
-        : await sb.from("contratos").insert(reg);
-      this.disabled = false;
-      if (res.error) { msg.textContent = "Erro: " + res.error.message; msg.className = "msg err"; return; }
-      msg.textContent = CT_EDIT ? "Contrato atualizado." : "Contrato salvo."; msg.className = "msg ok";
+      let cid = editId, res;
+      if (editId) { res = await sb.from("contratos").update(reg).eq("id", editId); }
+      else { res = await sb.from("contratos").insert(reg).select("id").single(); if (!res.error && res.data) cid = res.data.id; }
+      if (res.error) { this.disabled = false; msg.textContent = "Erro: " + res.error.message; msg.className = "msg err"; return; }
       resetContratoForm();
       carregarContratos();
+      // Anexou PDF? indexa na IA automaticamente (extrai texto no navegador -> Worker).
+      if (arq && cid) { await indexarContratoIA(cid, reg.titulo, arq, msg); }
+      else { msg.textContent = editId ? "Contrato atualizado." : "Contrato salvo."; msg.className = "msg ok"; }
+      this.disabled = false;
     });
 
     const LC_STATUS = { vigente: ["ok2", "Vigente"], em_renovacao: ["prox", "Em renovação"], vencida: ["venc", "Vencida"], dispensada: ["", "Dispensada"] };

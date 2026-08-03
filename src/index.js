@@ -173,6 +173,89 @@ async function tratarChat(request, env) {
   }
 }
 
+// Divide um texto longo em trechos com sobreposição (porta do rag/ingerir.py).
+function dividirTrechos(texto) {
+  texto = (texto || "").trim();
+  if (!texto) return [];
+  const TAM = 1000, SOBRE = 150;
+  const trechos = [];
+  let inicio = 0;
+  const n = texto.length;
+  while (inicio < n) {
+    let fim = Math.min(inicio + TAM, n);
+    if (fim < n) {
+      let corte = texto.lastIndexOf("\n\n", fim);
+      if (corte < inicio) corte = texto.lastIndexOf(". ", fim);
+      if (corte > inicio + TAM / 2) fim = corte + 1;
+    }
+    const t = texto.slice(inicio, fim).trim();
+    if (t) trechos.push(t);
+    if (fim >= n) break;
+    inicio = Math.max(fim - SOBRE, inicio + 1);
+  }
+  return trechos;
+}
+
+async function embutirTrechos(env, trechos) {
+  const vetores = [];
+  const LOTE = 96;
+  for (let i = 0; i < trechos.length; i += LOTE) {
+    const lote = trechos.slice(i, i + LOTE);
+    const emb = await fetch("https://api.openai.com/v1/embeddings", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: env.MODELO_EMBEDDING || MODELO_EMBEDDING_PADRAO, input: lote })
+    });
+    if (!emb.ok) throw new Error("embedding " + emb.status);
+    (await emb.json()).data.forEach(function (d) { vetores.push(d.embedding); });
+  }
+  return vetores;
+}
+
+// Indexa um contrato na IA: recebe o TEXTO já extraído no navegador (pdf.js),
+// gera os embeddings e regrava os trechos (nível 'contrato', contrato_id).
+// Automático ao salvar o contrato — o síndico não roda script nenhum.
+async function tratarContratosIngerir(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["sindico", "subsindico", "gestao"].indexOf(papel) === -1) {
+    return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
+  }
+  if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
+    return responderJson({ erro: "backend não configurado" }, 500, origem);
+  }
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const contratoId = Number(b && b.contrato_id);
+  const titulo = (b && b.titulo ? String(b.titulo) : "Contrato").slice(0, 200);
+  const texto = (b && b.texto ? String(b.texto) : "").trim();
+  if (!contratoId) return responderJson({ erro: "contrato_id ausente" }, 400, origem);
+
+  const cab = cabecalhoServico(env);
+  try {
+    // reingestão limpa: apaga os trechos antigos deste contrato
+    await fetch(env.SUPABASE_URL + "/rest/v1/documentos?contrato_id=eq." + contratoId, {
+      method: "DELETE", headers: Object.assign({}, cab, { Prefer: "return=minimal" })
+    });
+    const trechos = dividirTrechos(texto);
+    if (!trechos.length) {
+      return responderJson({ ok: true, trechos: 0, aviso: "PDF sem texto extraível (possivelmente digitalizado)." }, 200, origem);
+    }
+    const vetores = await embutirTrechos(env, trechos);
+    const linhas = trechos.map(function (t, i) {
+      return { conteudo: t, fonte: titulo, nivel_acesso: "contrato", contrato_id: contratoId, embedding: vetores[i] };
+    });
+    const ins = await fetch(env.SUPABASE_URL + "/rest/v1/documentos", {
+      method: "POST", headers: Object.assign({}, cab, { Prefer: "return=minimal" }), body: JSON.stringify(linhas)
+    });
+    if (!ins.ok) { let d = ""; try { d = JSON.stringify(await ins.json()); } catch (e) {} throw new Error("insert " + ins.status + " " + d); }
+    return responderJson({ ok: true, trechos: linhas.length }, 200, origem);
+  } catch (e) {
+    return responderJson({ erro: "falha ao indexar", detalhe: String(e.message || e) }, 500, origem);
+  }
+}
+
 // Chat dos CONTRATOS — restrito a síndico/subsíndico/gestão. Busca só o nível
 // 'contrato', que NUNCA é servido pelo chat público.
 async function tratarContratosChat(request, env) {
@@ -430,6 +513,11 @@ export default {
     if (url.pathname === "/api/ocorrencia/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarOcorrenciaNotificar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/contratos/ingerir") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarContratosIngerir(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/contratos/chat") {

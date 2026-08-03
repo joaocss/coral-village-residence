@@ -9,7 +9,10 @@ privado 'contratos'), extrai o texto do PDF, gera embeddings e grava na tabela
 so sao consultados pelo endpoint gated /api/contratos/chat (sindico/gestao) -
 NUNCA pelo Coral Assist publico.
 
-Rode sempre que adicionar/trocar o PDF de um contrato.
+OBS: no uso normal a indexacao acontece AUTOMATICA ao salvar o contrato no
+painel (o navegador extrai o texto do PDF e o Worker gera os embeddings). Este
+script e um utilitario de REPROCESSAMENTO EM MASSA / PDFs escaneados ou para
+reindexar tudo de uma vez.
 
 Uso:
     python ingerir_contratos.py                 # todos os contratos com PDF
