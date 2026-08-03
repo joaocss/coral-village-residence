@@ -654,7 +654,7 @@ async function processarWhatsapp(env, mensagens) {
     } catch (e) { console.error("[wpp] erro no RAG:", e && e.message); }
     if (!texto) texto = "Não encontrei essa informação nos documentos que consulto. Fale com a administração pelo WhatsApp (79) 98149-4415.";
     const env_r = await enviarWhatsapp(env, m.from, texto);
-    console.log("[wpp] resposta para", m.from, "ok=", env_r.ok, env_r.ok ? "" : JSON.stringify(env_r.dados || env_r.erro));
+    console.log("[wpp] resposta para", m.from, "ok=", env_r.ok, "resp=", JSON.stringify(env_r.dados || env_r.erro || ""));
   }
 }
 
