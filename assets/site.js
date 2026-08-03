@@ -613,6 +613,11 @@
     var el = document.getElementById(id);
     if (el && !el.value && valor) el.value = valor;
   }
+  function escNome(t) {
+    return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
   (function () {
     var botoes = document.querySelectorAll("[data-acesso]");
     var bruto;
@@ -621,16 +626,24 @@
     var s; try { s = JSON.parse(bruto); } catch (e) { return; }
     var exp = (s && s.expires_at) || (s && s.currentSession && s.currentSession.expires_at) || 0;
     if (exp && exp * 1000 <= Date.now()) return; // sessão expirada
-    // botões de acesso viram "Minha área" (ou texto próprio) e apontam ao painel
-    for (var i = 0; i < botoes.length; i++) {
-      botoes[i].textContent = botoes[i].getAttribute("data-acesso-logado") || "Minha área";
-      botoes[i].setAttribute("href", "painel.html");
-    }
-    // auto-preenche o formulário de contato/reclamação com os dados da sessão
+    // dados da sessão (nome/e-mail) para o indicador de logado e o auto-preenchimento
     var token = (s && s.access_token) || (s && s.currentSession && s.currentSession.access_token);
     var dados = token ? decodificarJwt(token) : null;
+    var nome = dados && dados.user_metadata && dados.user_metadata.nome;
+    var primeiro = nome ? String(nome).trim().split(/\s+/)[0] : "";
+    // botões de acesso viram "Minha área" e apontam ao painel. O botão do
+    // cabeçalho (#btnAcesso) mostra "● Nome" (verde) deixando claro que está logado.
+    for (var i = 0; i < botoes.length; i++) {
+      botoes[i].setAttribute("href", "painel.html");
+      if (botoes[i].id === "btnAcesso") {
+        botoes[i].innerHTML = '<span style="color:#2fb344" aria-hidden="true">●</span> ' +
+          escNome(primeiro || "Minha área");
+        botoes[i].setAttribute("title", "Você está logado — abrir Minha área");
+      } else {
+        botoes[i].textContent = botoes[i].getAttribute("data-acesso-logado") || "Minha área";
+      }
+    }
     if (dados) {
-      var nome = dados.user_metadata && dados.user_metadata.nome;
       preencherSeVazio("nome", nome);
       preencherSeVazio("retorno", dados.email);
     }

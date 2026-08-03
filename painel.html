@@ -185,6 +185,21 @@
     <div id="bloco-adv" class="secao">
       <h2>Advertências, multas e documentos</h2>
       <p class="sub">Escolha a unidade e o morador para registrar ocorrências (com provas) ou anexar documentos.</p>
+
+      <!-- Relatório flexível: geral ou por bloco/unidade/tipo, imprimível -->
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Relatório de advertências e multas</h2>
+        <p class="sub" style="margin:0 0 12px">Gere um relatório <strong>geral</strong> (todas as unidades) ou filtrado por bloco, unidade e tipo. Não é obrigatório escolher unidade. O relatório abre pronto para imprimir.</p>
+        <div class="linha-form">
+          <div class="campo"><label>Bloco</label><select id="rel-bloco"></select></div>
+          <div class="campo"><label>Unidade</label><select id="rel-unidade"></select></div>
+          <div class="campo"><label>Tipo</label><select id="rel-tipo">
+            <option value="">Todos</option><option value="advertencia">Só advertências</option><option value="multa">Só multas</option></select></div>
+        </div>
+        <button class="acao" id="rel-gerar" style="background:var(--marinho)">Gerar relatório (imprimir)</button>
+        <p class="msg" id="rel-msg"></p>
+      </div>
+
       <div class="cartao">
         <div class="linha-form">
           <div class="campo"><label>Unidade</label><select id="a-unidade"></select></div>
@@ -1117,6 +1132,74 @@
       var hoje = new Date().toISOString().slice(0, 10);
       $("a-data").value = hoje;
       if (data && data.length) carregarMoradoresAdv();
+      iniciarRelatorio();
+    }
+
+    // ---- Relatório flexível (geral / por bloco / por unidade / por tipo) ----
+    async function iniciarRelatorio() {
+      await garantirUnidades();
+      $("rel-bloco").innerHTML = '<option value="">Todos os blocos</option>' + blocosUnicos().map(function (b) {
+        return '<option value="' + esc(b.nome) + '">' + esc(b.nome) + "</option>"; }).join("");
+      preencherRelUnidade();
+      $("rel-bloco").addEventListener("change", preencherRelUnidade);
+      $("rel-gerar").addEventListener("click", gerarRelatorioFlex);
+    }
+    function preencherRelUnidade() {
+      const bloco = $("rel-bloco").value;
+      const lista = UNIDADES.filter(function (u) { return !bloco || u.bloco_nome === bloco; });
+      $("rel-unidade").innerHTML = '<option value="">Todas as unidades</option>' + lista.map(function (u) {
+        return '<option value="' + u.id + '">' + esc(u.identificador) + "</option>"; }).join("");
+    }
+    async function gerarRelatorioFlex() {
+      const msg = $("rel-msg"); msg.textContent = "Gerando…"; msg.className = "msg";
+      const bloco = $("rel-bloco").value;
+      const unidadeId = $("rel-unidade").value ? Number($("rel-unidade").value) : null;
+      const tipo = $("rel-tipo").value;
+      let q = sb.from("advertencias")
+        .select("*, moradores(nome,tipo), unidades(identificador,bloco_nome)")
+        .order("unidade_id").order("data_ocorrencia", { ascending: false });
+      if (unidadeId) q = q.eq("unidade_id", unidadeId);
+      else if (bloco) {
+        const ids = UNIDADES.filter(function (u) { return u.bloco_nome === bloco; }).map(function (u) { return u.id; });
+        q = q.in("unidade_id", ids.length ? ids : [-1]);
+      }
+      if (tipo) q = q.eq("tipo", tipo);
+      const { data, error } = await q;
+      if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      const linhas = data || [];
+      if (!linhas.length) { msg.textContent = "Nenhuma ocorrência para esse filtro."; msg.className = "msg err"; return; }
+
+      const nMulta = linhas.filter(function (a) { return a.tipo === "multa"; }).length;
+      const somaMulta = linhas.reduce(function (s, a) { return s + (a.tipo === "multa" && a.valor ? Number(a.valor) : 0); }, 0);
+      const escopo = unidadeId
+        ? "Unidade: " + esc((linhas[0].unidades || {}).identificador || "—")
+        : (bloco ? "Bloco: " + esc(bloco) : "Geral — todas as unidades");
+      const rotTipo = tipo === "multa" ? "Multas" : (tipo === "advertencia" ? "Advertências" : "Advertências e multas");
+      const corpo = linhas.map(function (a) {
+        const uni = (a.unidades || {}).identificador || "—";
+        const mor = (a.moradores || {}).nome || "—";
+        return "<tr><td>" + esc(uni) + "</td><td>" + esc(mor) + "</td><td>" + esc(a.data_ocorrencia) +
+          "</td><td>" + (a.tipo === "multa" ? "Multa" : "Advertência") + "</td><td>" + esc(a.titulo) +
+          "</td><td>" + (a.valor ? "R$ " + Number(a.valor).toFixed(2) : "—") +
+          '</td><td>' + esc(a.descricao || "") + "</td></tr>";
+      }).join("");
+      const w = window.open("", "_blank");
+      w.document.write('<html><head><meta charset="utf-8"><title>Relatório de ocorrências</title>' +
+        '<style>body{font-family:Georgia,serif;color:#17303a;padding:40px;max-width:960px;margin:auto}' +
+        'h1{color:#10333D;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:16px;font-family:system-ui;font-size:13px}' +
+        'th,td{border:1px solid #ddd;padding:7px;text-align:left;vertical-align:top}th{background:#10333D;color:#fff}' +
+        '.cab{color:#5c6f76;font-family:system-ui}.tot{margin-top:16px;font-family:system-ui;font-size:14px}</style></head><body>' +
+        '<h1>Relatório de ocorrências</h1>' +
+        '<p class="cab"><b>' + escopo + '</b> · ' + rotTipo +
+        '<br><b>Emitido em:</b> ' + new Date().toLocaleDateString("pt-BR") + '</p>' +
+        '<table><tr><th>Unidade</th><th>Morador</th><th>Data</th><th>Tipo</th><th>Título</th><th>Valor</th><th>Descrição</th></tr>' +
+        corpo + '</table>' +
+        '<p class="tot"><b>Total de registros:</b> ' + linhas.length + ' · <b>Multas:</b> ' + nMulta +
+        ' · <b>Soma das multas:</b> R$ ' + somaMulta.toFixed(2) + '</p>' +
+        '<p class="cab" style="margin-top:24px;font-size:12px">Coral Village Residence · documento gerado pelo painel de gestão.</p>' +
+        '</body></html>');
+      w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 400);
+      msg.textContent = "Relatório gerado (" + linhas.length + " registro(s))."; msg.className = "msg ok";
     }
 
     async function carregarMoradoresAdv() {
