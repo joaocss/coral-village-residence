@@ -4,6 +4,10 @@
 (function () {
   "use strict";
 
+  // Chave do token de sessão no localStorage — vem do config do tenant
+  // (assets/config.js); fallback para o projeto do Coral se o config não carregar.
+  var CHAVE_SESSAO = (window.CVCONFIG && window.CVCONFIG.STORAGE_KEY) || "sb-ghavsszbgdpzdvzwyafu-auth-token";
+
   /* ---------- Menu mobile e submenus ---------- */
   var nav = document.getElementById("nav");
   var menuBtn = document.getElementById("menuBtn");
@@ -93,7 +97,7 @@
   /* ---------- Portões de acesso (sessão real do morador) ---------- */
   function temSessaoValida() {
     try {
-      var bruto = localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token");
+      var bruto = localStorage.getItem(CHAVE_SESSAO);
       if (!bruto) return false;
       var s = JSON.parse(bruto);
       var exp = (s && s.expires_at) || (s && s.currentSession && s.currentSession.expires_at) || 0;
@@ -132,7 +136,7 @@
     if (!temSessaoValida()) return;                    // sem login: mantém mascarado
     var token = "";
     try {
-      var s = JSON.parse(localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token"));
+      var s = JSON.parse(localStorage.getItem(CHAVE_SESSAO));
       token = (s && s.access_token) || (s && s.currentSession && s.currentSession.access_token) || "";
     } catch (e) { return; }
     if (!token) return;
@@ -446,7 +450,7 @@
   function tokenSessao() {
     try {
       if (!temSessaoValida()) return "";
-      var s = JSON.parse(localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token"));
+      var s = JSON.parse(localStorage.getItem(CHAVE_SESSAO));
       return (s && s.access_token) || (s && s.currentSession && s.currentSession.access_token) || "";
     } catch (e) { return ""; }
   }
@@ -621,7 +625,7 @@
   (function () {
     var botoes = document.querySelectorAll("[data-acesso]");
     var bruto;
-    try { bruto = localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token"); } catch (e) { return; }
+    try { bruto = localStorage.getItem(CHAVE_SESSAO); } catch (e) { return; }
     if (!bruto) return;
     var s; try { s = JSON.parse(bruto); } catch (e) { return; }
     var exp = (s && s.expires_at) || (s && s.currentSession && s.currentSession.expires_at) || 0;

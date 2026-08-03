@@ -54,10 +54,11 @@
     <p class="aviso" id="aviso"></p>
   </form>
 
+  <script src="assets/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    const SUPABASE_URL = "https://ghavsszbgdpzdvzwyafu.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
+    const SUPABASE_URL = (window.CVCONFIG && window.CVCONFIG.SUPABASE_URL) || "https://ghavsszbgdpzdvzwyafu.supabase.co";
+    const SUPABASE_KEY = (window.CVCONFIG && window.CVCONFIG.SUPABASE_KEY) || "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
     const $ = function (id) { return document.getElementById(id); };
     if (typeof supabase === "undefined") { $("estado").textContent = "Nao foi possivel carregar. Recarregue a pagina."; }
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);

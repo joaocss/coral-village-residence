@@ -214,6 +214,7 @@ RODAPE = """</main>
 
 __ASSIST__
 
+<script src="assets/config.js"></script>
 <script src="assets/site.js" defer></script>
 </body>
 </html>

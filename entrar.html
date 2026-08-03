@@ -50,10 +50,11 @@
     <a class="voltar" href="index.html">← Voltar ao site</a>
   </form>
 
+  <script src="assets/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    const SUPABASE_URL = "https://ghavsszbgdpzdvzwyafu.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
+    const SUPABASE_URL = (window.CVCONFIG && window.CVCONFIG.SUPABASE_URL) || "https://ghavsszbgdpzdvzwyafu.supabase.co";
+    const SUPABASE_KEY = (window.CVCONFIG && window.CVCONFIG.SUPABASE_KEY) || "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     // Já logado? vai direto para o painel.

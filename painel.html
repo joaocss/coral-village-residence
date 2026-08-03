@@ -454,12 +454,13 @@
 
   </div>
 
+  <script src="assets/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script>
-    const SUPABASE_URL = "https://ghavsszbgdpzdvzwyafu.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
+    const SUPABASE_URL = (window.CVCONFIG && window.CVCONFIG.SUPABASE_URL) || "https://ghavsszbgdpzdvzwyafu.supabase.co";
+    const SUPABASE_KEY = (window.CVCONFIG && window.CVCONFIG.SUPABASE_KEY) || "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
     const $ = function (id) { return document.getElementById(id); };
     if (typeof supabase === "undefined") {
       $("carregando").textContent = "Não foi possível carregar a biblioteca de login. Verifique a conexão e recarregue.";
