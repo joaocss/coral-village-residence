@@ -28,9 +28,12 @@
   .cartao { background:var(--cartao); border:1px solid var(--linha); border-radius:14px; padding:20px;
     box-shadow:0 2px 12px rgba(16,51,61,.05); }
   label { display:block; font-size:12.5px; font-weight:500; margin:0 0 5px; color:var(--suave); }
-  select, input { width:100%; padding:10px 12px; border:1px solid var(--linha); border-radius:9px;
+  select, input, textarea { width:100%; padding:10px 12px; border:1px solid var(--linha); border-radius:9px;
     font:inherit; font-size:14.5px; background:#fff; color:var(--tinta); }
-  select:focus, input:focus { outline:2px solid var(--coral); outline-offset:1px; }
+  textarea { min-height:70px; resize:vertical; }
+  select:focus, input:focus, textarea:focus { outline:2px solid var(--coral); outline-offset:1px; }
+  .tag.venc { background:#fdeee9; color:#c0392b; } .tag.prox { background:#fff4e5; color:#a35b00; }
+  .tag.ok2 { background:#e7f3f1; color:#17706F; }
   .linha-form { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
   @media (max-width:560px){ .linha-form{ grid-template-columns:1fr; } }
   .campo { margin-bottom:12px; }
@@ -314,6 +317,73 @@
       </div>
     </div>
 
+    <!-- Contratos (só síndico + gestão) -->
+    <div id="bloco-contratos" class="secao">
+      <h2>Contratos</h2>
+      <p class="sub">Contratos do condomínio. Acesso restrito ao síndico e à gestão.</p>
+      <div class="cartao">
+        <div class="linha-form">
+          <div class="campo"><label>Buscar (título, fornecedor, objeto…)</label><input id="ct-busca" type="text" placeholder="Digite para filtrar"></div>
+          <div class="campo"><label>Status</label><select id="ct-status-filtro">
+            <option value="">Todos</option><option value="vigente">Vigentes</option>
+            <option value="suspenso">Suspensos</option><option value="encerrado">Encerrados</option></select></div>
+        </div>
+        <table id="tab-contratos"><tbody></tbody></table>
+        <div id="sem-contratos" class="vazio">Nenhum contrato cadastrado.</div>
+
+        <h2 style="font-size:17px;margin-top:24px" id="ct-form-titulo">Adicionar contrato</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Título</label><input id="ct-titulo" type="text" placeholder="Ex.: Portaria e limpeza — Uniserv"></div>
+          <div class="campo"><label>Fornecedor</label><input id="ct-fornecedor" type="text"></div>
+          <div class="campo"><label>Categoria</label><select id="ct-categoria">
+            <option value="servico">Serviço</option><option value="manutencao">Manutenção</option>
+            <option value="seguro">Seguro</option><option value="fornecimento">Fornecimento</option>
+            <option value="obra">Obra</option><option value="juridico">Jurídico</option><option value="outro">Outro</option></select></div>
+          <div class="campo"><label>Status</label><select id="ct-status">
+            <option value="vigente">Vigente</option><option value="suspenso">Suspenso</option><option value="encerrado">Encerrado</option></select></div>
+          <div class="campo"><label>Valor (R$)</label><input id="ct-valor" type="number" step="0.01" placeholder="—"></div>
+          <div class="campo"><label>Periodicidade</label><select id="ct-periodicidade">
+            <option value="mensal">Mensal</option><option value="anual">Anual</option><option value="unico">Único</option><option value="outro">Outro</option></select></div>
+          <div class="campo"><label>Vigência — início</label><input id="ct-inicio" type="date"></div>
+          <div class="campo"><label>Vigência — fim</label><input id="ct-fim" type="date"></div>
+          <div class="campo"><label>Índice de reajuste</label><input id="ct-reajuste" type="text" placeholder="Ex.: IGP-M, IPCA"></div>
+        </div>
+        <div class="campo"><label>Objeto / escopo</label><textarea id="ct-objeto" placeholder="Do que trata o contrato"></textarea></div>
+        <div class="campo"><label>Arquivo do contrato (PDF)</label><input id="ct-arquivo" type="file"></div>
+        <button class="acao" id="ct-add">Salvar contrato</button>
+        <button class="acao" id="ct-cancelar" style="display:none;background:var(--suave);margin-left:8px">Cancelar</button>
+        <p class="msg" id="ct-msg"></p>
+      </div>
+    </div>
+
+    <!-- Licenças (só síndico + gestão) -->
+    <div id="bloco-licencas" class="secao">
+      <h2>Licenças</h2>
+      <p class="sub">Alvarás, AVCB, potabilidade e demais licenças, com controle de vencimento.</p>
+      <div class="cartao">
+        <div class="campo"><label>Buscar (nome, órgão…)</label><input id="lc-busca" type="text" placeholder="Digite para filtrar"></div>
+        <table id="tab-licencas"><tbody></tbody></table>
+        <div id="sem-licencas" class="vazio">Nenhuma licença cadastrada.</div>
+
+        <h2 style="font-size:17px;margin-top:24px" id="lc-form-titulo">Adicionar licença</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Nome</label><input id="lc-nome" type="text" placeholder="Ex.: AVCB — Auto de Vistoria do Corpo de Bombeiros"></div>
+          <div class="campo"><label>Órgão emissor</label><input id="lc-orgao" type="text" placeholder="Ex.: Corpo de Bombeiros"></div>
+          <div class="campo"><label>Número</label><input id="lc-numero" type="text"></div>
+          <div class="campo"><label>Status</label><select id="lc-status">
+            <option value="vigente">Vigente</option><option value="em_renovacao">Em renovação</option>
+            <option value="vencida">Vencida</option><option value="dispensada">Dispensada</option></select></div>
+          <div class="campo"><label>Emissão</label><input id="lc-emissao" type="date"></div>
+          <div class="campo"><label>Vencimento</label><input id="lc-vencimento" type="date"></div>
+        </div>
+        <div class="campo"><label>Observação</label><textarea id="lc-obs" placeholder="Opcional"></textarea></div>
+        <div class="campo"><label>Arquivo (PDF)</label><input id="lc-arquivo" type="file"></div>
+        <button class="acao" id="lc-add">Salvar licença</button>
+        <button class="acao" id="lc-cancelar" style="display:none;background:var(--suave);margin-left:8px">Cancelar</button>
+        <p class="msg" id="lc-msg"></p>
+      </div>
+    </div>
+
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -416,11 +486,14 @@
         $("carregando").style.display = "none";
         $("app").style.display = "block";
 
-        const admin = ["supervisor", "sindico", "subsindico"].indexOf(PERFIL.papel) !== -1;
-        const ehGestor = PERFIL.papel === "sindico" || PERFIL.papel === "subsindico";
-        const ehPortaria = PERFIL.papel === "portaria";
-        const ehMoradorComum = !admin && !ehPortaria;
+        const papel = PERFIL.papel;
+        const ehGestor = papel === "sindico" || papel === "subsindico";
+        const ehGestao = papel === "gestao";           // conselho
+        const ehPortaria = papel === "portaria";
+        const ehMoradorComum = papel === "morador";
+        const admin = ehGestor || papel === "supervisor"; // cadastro de moradores/funcionários
         const veOcorrencias = ehPortaria || ehGestor;
+        const podeContratos = ehGestor || ehGestao;       // contratos/licenças: só síndico + gestão
 
         // Advertências/multas são exclusivas do síndico/subsíndico (não do supervisor).
         const SECOES = [
@@ -428,6 +501,8 @@
           { id: "bloco-morador",     rotulo: "Minha unidade",       visivel: ehMoradorComum },
           { id: "bloco-cadastro",    rotulo: "Moradores",           visivel: admin },
           { id: "bloco-adv",         rotulo: "Advertências e multas", visivel: ehGestor },
+          { id: "bloco-contratos",   rotulo: "Contratos",           visivel: podeContratos },
+          { id: "bloco-licencas",    rotulo: "Licenças",            visivel: podeContratos },
           { id: "bloco-func",        rotulo: "Funcionários",        visivel: admin },
           { id: "bloco-docs",        rotulo: "Documentos",          visivel: true },
           { id: "bloco-logins",      rotulo: "Logins & papéis",     visivel: ehGestor }
@@ -438,6 +513,7 @@
         if (ehGestor) { iniciarAdvertencias(); carregarLogins(); }
         if (ehMoradorComum) carregarMinhaUnidade();
         if (veOcorrencias) iniciarOcorrencias(ehGestor, ehPortaria);
+        if (podeContratos) { carregarContratos(); carregarLicencas(); }
         carregarDocumentosPortal(admin);
       } catch (e) {
         $("carregando").innerHTML = "Erro ao carregar o painel:<br><b style='color:#c0392b'>" +
@@ -1180,6 +1256,224 @@
       msg.textContent = "Documento adicionado."; msg.className = "msg ok";
       $("dp-titulo").value = ""; $("dp-arquivo").value = "";
       carregarDocumentosPortal(DOCS_GESTOR);
+    });
+
+    // ---- Contratos e Licenças (só síndico + gestão) ----
+    function fmtMoeda(v) { return (v == null || v === "") ? "—" : "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function fmtData(d) { return d ? String(d).slice(0, 10).split("-").reverse().join("/") : "—"; }
+    function diasAte(d) {
+      if (!d) return null;
+      var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+      var alvo = new Date(String(d).slice(0, 10) + "T00:00:00");
+      return Math.round((alvo - hoje) / 86400000);
+    }
+    function badgeVenc(d) {
+      var dias = diasAte(d);
+      if (dias === null) return "";
+      if (dias < 0) return '<span class="tag venc">vencido há ' + (-dias) + "d</span>";
+      if (dias <= 30) return '<span class="tag prox">vence em ' + dias + "d</span>";
+      return '<span class="tag ok2">vence em ' + dias + "d</span>";
+    }
+    function subirArquivoContratos(f, prefixo) {
+      var caminho = prefixo + "/" + Date.now() + "-" + f.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      return sb.storage.from("contratos").upload(caminho, f, { upsert: true }).then(function (up) {
+        return up.error ? null : caminho;
+      });
+    }
+    async function abrirArquivoContratos(caminho) {
+      const { data: sig } = await sb.storage.from("contratos").createSignedUrl(caminho, 300);
+      if (sig && sig.signedUrl) window.open(sig.signedUrl, "_blank");
+      else alert("Não foi possível abrir o arquivo.");
+    }
+
+    const CT_CAT = { servico: "Serviço", manutencao: "Manutenção", seguro: "Seguro", fornecimento: "Fornecimento", obra: "Obra", juridico: "Jurídico", outro: "Outro" };
+    const CT_STATUS = { vigente: ["ok2", "Vigente"], suspenso: ["prox", "Suspenso"], encerrado: ["", "Encerrado"] };
+    let CONTRATOS = [], CT_CACHE = {}, CT_EDIT = null;
+
+    async function carregarContratos() {
+      const { data } = await sb.from("contratos").select("*").order("titulo");
+      CONTRATOS = data || [];
+      CT_CACHE = {}; CONTRATOS.forEach(function (c) { CT_CACHE[c.id] = c; });
+      renderContratos();
+    }
+    function renderContratos() {
+      const tb = $("tab-contratos").querySelector("tbody");
+      const busca = ($("ct-busca").value || "").trim().toLowerCase();
+      const st = $("ct-status-filtro").value;
+      const lista = CONTRATOS.filter(function (c) {
+        if (st && c.status !== st) return false;
+        if (busca) {
+          const alvo = [c.titulo, c.fornecedor, c.objeto, CT_CAT[c.categoria]].filter(Boolean).join(" ").toLowerCase();
+          if (alvo.indexOf(busca) === -1) return false;
+        }
+        return true;
+      });
+      if (!lista.length) { tb.innerHTML = ""; $("sem-contratos").style.display = "block"; return; }
+      $("sem-contratos").style.display = "none";
+      tb.innerHTML = "<tr><th>Contrato</th><th>Categoria</th><th>Vigência</th><th>Valor</th><th>Status</th><th>Arquivo</th><th></th></tr>" + lista.map(function (c) {
+        const stc = CT_STATUS[c.status] || ["", c.status];
+        const chip = '<span class="tag ' + stc[0] + '">' + stc[1] + "</span>";
+        const venc = c.status === "vigente" ? " " + badgeVenc(c.vigencia_fim) : "";
+        const forn = c.fornecedor ? '<br><span class="vazio" style="font-size:12px">' + esc(c.fornecedor) + "</span>" : "";
+        const per = c.periodicidade ? '<br><span class="vazio" style="font-size:11px">' + esc(c.periodicidade) + "</span>" : "";
+        const arq = c.caminho ? '<button class="acao" style="padding:4px 10px;font-size:12px" data-ct-abrir="' + esc(c.caminho) + '">Abrir</button>' : '<span class="vazio">—</span>';
+        return "<tr><td><strong>" + esc(c.titulo) + "</strong>" + forn + "</td><td>" + esc(CT_CAT[c.categoria] || c.categoria) +
+          "</td><td>" + fmtData(c.vigencia_inicio) + " → " + fmtData(c.vigencia_fim) + venc + "</td><td>" + fmtMoeda(c.valor) + per +
+          "</td><td>" + chip + "</td><td>" + arq +
+          '</td><td><button class="acao" style="padding:4px 10px;font-size:12px" data-ct-edit="' + c.id + '">Editar</button> ' +
+          '<button class="lixo" data-ct-del="' + c.id + '" data-cam="' + esc(c.caminho || "") + '" title="Remover">&times;</button></td></tr>';
+      }).join("");
+      tb.querySelectorAll("[data-ct-abrir]").forEach(function (b) {
+        b.addEventListener("click", function () { abrirArquivoContratos(b.dataset.ctAbrir); });
+      });
+      tb.querySelectorAll("[data-ct-edit]").forEach(function (b) {
+        b.addEventListener("click", function () { editarContrato(CT_CACHE[b.dataset.ctEdit]); });
+      });
+      tb.querySelectorAll("[data-ct-del]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover este contrato?")) return;
+          if (b.dataset.cam) await sb.storage.from("contratos").remove([b.dataset.cam]);
+          await sb.from("contratos").delete().eq("id", b.dataset.ctDel);
+          if (String(CT_EDIT) === String(b.dataset.ctDel)) resetContratoForm();
+          carregarContratos();
+        });
+      });
+    }
+    function editarContrato(c) {
+      if (!c) return;
+      CT_EDIT = c.id;
+      $("ct-titulo").value = c.titulo || ""; $("ct-fornecedor").value = c.fornecedor || "";
+      $("ct-categoria").value = c.categoria || "servico"; $("ct-status").value = c.status || "vigente";
+      $("ct-valor").value = c.valor != null ? c.valor : ""; $("ct-periodicidade").value = c.periodicidade || "mensal";
+      $("ct-inicio").value = c.vigencia_inicio || ""; $("ct-fim").value = c.vigencia_fim || "";
+      $("ct-reajuste").value = c.reajuste_indice || ""; $("ct-objeto").value = c.objeto || "";
+      $("ct-arquivo").value = "";
+      $("ct-form-titulo").textContent = "Editar contrato";
+      $("ct-add").textContent = "Salvar alterações";
+      $("ct-cancelar").style.display = "inline-block";
+      $("ct-msg").textContent = ""; $("ct-titulo").focus();
+    }
+    function resetContratoForm() {
+      CT_EDIT = null;
+      ["ct-titulo", "ct-fornecedor", "ct-valor", "ct-inicio", "ct-fim", "ct-reajuste", "ct-objeto", "ct-arquivo"].forEach(function (id) { $(id).value = ""; });
+      $("ct-categoria").value = "servico"; $("ct-status").value = "vigente"; $("ct-periodicidade").value = "mensal";
+      $("ct-form-titulo").textContent = "Adicionar contrato";
+      $("ct-add").textContent = "Salvar contrato";
+      $("ct-cancelar").style.display = "none";
+    }
+    $("ct-cancelar").addEventListener("click", function (e) { e.preventDefault(); resetContratoForm(); $("ct-msg").textContent = ""; });
+    $("ct-busca").addEventListener("input", renderContratos);
+    $("ct-status-filtro").addEventListener("change", renderContratos);
+    $("ct-add").addEventListener("click", async function () {
+      const msg = $("ct-msg"); msg.textContent = ""; msg.className = "msg";
+      const titulo = $("ct-titulo").value.trim();
+      if (!titulo) { msg.textContent = "Informe o título."; msg.className = "msg err"; return; }
+      this.disabled = true; msg.textContent = "Salvando…";
+      const reg = {
+        titulo: titulo, fornecedor: $("ct-fornecedor").value.trim() || null, categoria: $("ct-categoria").value,
+        objeto: $("ct-objeto").value.trim() || null, valor: $("ct-valor").value ? Number($("ct-valor").value) : null,
+        periodicidade: $("ct-periodicidade").value, vigencia_inicio: $("ct-inicio").value || null,
+        vigencia_fim: $("ct-fim").value || null, reajuste_indice: $("ct-reajuste").value.trim() || null,
+        status: $("ct-status").value
+      };
+      const arq = $("ct-arquivo").files[0];
+      if (arq) { const cam = await subirArquivoContratos(arq, "contrato"); if (cam) reg.caminho = cam; }
+      const res = CT_EDIT
+        ? await sb.from("contratos").update(reg).eq("id", CT_EDIT)
+        : await sb.from("contratos").insert(reg);
+      this.disabled = false;
+      if (res.error) { msg.textContent = "Erro: " + res.error.message; msg.className = "msg err"; return; }
+      msg.textContent = CT_EDIT ? "Contrato atualizado." : "Contrato salvo."; msg.className = "msg ok";
+      resetContratoForm();
+      carregarContratos();
+    });
+
+    const LC_STATUS = { vigente: ["ok2", "Vigente"], em_renovacao: ["prox", "Em renovação"], vencida: ["venc", "Vencida"], dispensada: ["", "Dispensada"] };
+    let LICENCAS = [], LC_CACHE = {}, LC_EDIT = null;
+
+    async function carregarLicencas() {
+      const { data } = await sb.from("licencas").select("*").order("vencimento");
+      LICENCAS = data || [];
+      LC_CACHE = {}; LICENCAS.forEach(function (l) { LC_CACHE[l.id] = l; });
+      renderLicencas();
+    }
+    function renderLicencas() {
+      const tb = $("tab-licencas").querySelector("tbody");
+      const busca = ($("lc-busca").value || "").trim().toLowerCase();
+      const lista = LICENCAS.filter(function (l) {
+        if (!busca) return true;
+        return [l.nome, l.orgao, l.numero].filter(Boolean).join(" ").toLowerCase().indexOf(busca) !== -1;
+      });
+      if (!lista.length) { tb.innerHTML = ""; $("sem-licencas").style.display = "block"; return; }
+      $("sem-licencas").style.display = "none";
+      tb.innerHTML = "<tr><th>Licença</th><th>Número</th><th>Vencimento</th><th>Status</th><th>Arquivo</th><th></th></tr>" + lista.map(function (l) {
+        const stc = LC_STATUS[l.status] || ["", l.status];
+        const chip = '<span class="tag ' + stc[0] + '">' + stc[1] + "</span>";
+        const orgao = l.orgao ? '<br><span class="vazio" style="font-size:12px">' + esc(l.orgao) + "</span>" : "";
+        const venc = l.status !== "dispensada" ? " " + badgeVenc(l.vencimento) : "";
+        const arq = l.caminho ? '<button class="acao" style="padding:4px 10px;font-size:12px" data-lc-abrir="' + esc(l.caminho) + '">Abrir</button>' : '<span class="vazio">—</span>';
+        return "<tr><td><strong>" + esc(l.nome) + "</strong>" + orgao + "</td><td>" + esc(l.numero || "—") +
+          "</td><td>" + fmtData(l.vencimento) + venc + "</td><td>" + chip + "</td><td>" + arq +
+          '</td><td><button class="acao" style="padding:4px 10px;font-size:12px" data-lc-edit="' + l.id + '">Editar</button> ' +
+          '<button class="lixo" data-lc-del="' + l.id + '" data-cam="' + esc(l.caminho || "") + '" title="Remover">&times;</button></td></tr>';
+      }).join("");
+      tb.querySelectorAll("[data-lc-abrir]").forEach(function (b) {
+        b.addEventListener("click", function () { abrirArquivoContratos(b.dataset.lcAbrir); });
+      });
+      tb.querySelectorAll("[data-lc-edit]").forEach(function (b) {
+        b.addEventListener("click", function () { editarLicenca(LC_CACHE[b.dataset.lcEdit]); });
+      });
+      tb.querySelectorAll("[data-lc-del]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover esta licença?")) return;
+          if (b.dataset.cam) await sb.storage.from("contratos").remove([b.dataset.cam]);
+          await sb.from("licencas").delete().eq("id", b.dataset.lcDel);
+          if (String(LC_EDIT) === String(b.dataset.lcDel)) resetLicencaForm();
+          carregarLicencas();
+        });
+      });
+    }
+    function editarLicenca(l) {
+      if (!l) return;
+      LC_EDIT = l.id;
+      $("lc-nome").value = l.nome || ""; $("lc-orgao").value = l.orgao || ""; $("lc-numero").value = l.numero || "";
+      $("lc-status").value = l.status || "vigente"; $("lc-emissao").value = l.emissao || ""; $("lc-vencimento").value = l.vencimento || "";
+      $("lc-obs").value = l.observacao || ""; $("lc-arquivo").value = "";
+      $("lc-form-titulo").textContent = "Editar licença";
+      $("lc-add").textContent = "Salvar alterações";
+      $("lc-cancelar").style.display = "inline-block";
+      $("lc-msg").textContent = ""; $("lc-nome").focus();
+    }
+    function resetLicencaForm() {
+      LC_EDIT = null;
+      ["lc-nome", "lc-orgao", "lc-numero", "lc-emissao", "lc-vencimento", "lc-obs", "lc-arquivo"].forEach(function (id) { $(id).value = ""; });
+      $("lc-status").value = "vigente";
+      $("lc-form-titulo").textContent = "Adicionar licença";
+      $("lc-add").textContent = "Salvar licença";
+      $("lc-cancelar").style.display = "none";
+    }
+    $("lc-cancelar").addEventListener("click", function (e) { e.preventDefault(); resetLicencaForm(); $("lc-msg").textContent = ""; });
+    $("lc-busca").addEventListener("input", renderLicencas);
+    $("lc-add").addEventListener("click", async function () {
+      const msg = $("lc-msg"); msg.textContent = ""; msg.className = "msg";
+      const nome = $("lc-nome").value.trim();
+      if (!nome) { msg.textContent = "Informe o nome."; msg.className = "msg err"; return; }
+      this.disabled = true; msg.textContent = "Salvando…";
+      const reg = {
+        nome: nome, orgao: $("lc-orgao").value.trim() || null, numero: $("lc-numero").value.trim() || null,
+        status: $("lc-status").value, emissao: $("lc-emissao").value || null, vencimento: $("lc-vencimento").value || null,
+        observacao: $("lc-obs").value.trim() || null
+      };
+      const arq = $("lc-arquivo").files[0];
+      if (arq) { const cam = await subirArquivoContratos(arq, "licenca"); if (cam) reg.caminho = cam; }
+      const res = LC_EDIT
+        ? await sb.from("licencas").update(reg).eq("id", LC_EDIT)
+        : await sb.from("licencas").insert(reg);
+      this.disabled = false;
+      if (res.error) { msg.textContent = "Erro: " + res.error.message; msg.className = "msg err"; return; }
+      msg.textContent = LC_EDIT ? "Licença atualizada." : "Licença salva."; msg.className = "msg ok";
+      resetLicencaForm();
+      carregarLicencas();
     });
 
     iniciar();
