@@ -89,8 +89,35 @@
 
     <!-- Cadastro de moradores por unidade (supervisor/síndico) -->
     <div id="bloco-cadastro" class="secao">
-      <h2>Cadastro por unidade</h2>
-      <p class="sub">Escolha o apartamento e veja/adicione proprietários e inquilinos.</p>
+      <h2>Moradores</h2>
+      <p class="sub">Busque, importe em massa e gerencie proprietários e inquilinos por unidade.</p>
+
+      <!-- Buscar morador por nome + filtro por tipo -->
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Buscar morador</h2>
+        <p class="sub" style="margin:0 0 12px">Pesquise por nome e clique no resultado para ver o bloco e o apartamento (e editar).</p>
+        <div class="linha-form">
+          <div class="campo"><label>Nome</label><input id="bm-nome" type="text" placeholder="Digite o nome do morador"></div>
+          <div class="campo"><label>Tipo</label><select id="bm-tipo">
+            <option value="">Todos</option><option value="proprietario">Proprietários</option>
+            <option value="inquilino">Inquilinos</option><option value="dependente">Dependentes</option></select></div>
+        </div>
+        <table id="tab-busca-morador"><tbody></tbody></table>
+        <div id="bm-vazio" class="vazio">Digite um nome ou escolha um tipo para listar os moradores.</div>
+      </div>
+
+      <!-- Importar proprietários por planilha -->
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Importar em massa (planilha)</h2>
+        <p class="sub" style="margin:0 0 12px">Envie um arquivo <strong>.xlsx</strong> ou <strong>.csv</strong> com as colunas
+          <strong>unidade, nome, cpf, email, telefone</strong> (e opcionalmente <strong>tipo</strong> = proprietario/inquilino/dependente; sem a coluna, entra como proprietário).
+          A coluna <strong>unidade</strong> precisa bater com o apartamento (ex.: "Bali 101"). <a href="#" id="imp-modelo">Baixar modelo</a></p>
+        <input id="imp-arquivo" type="file" accept=".xlsx,.xls,.csv">
+        <div id="imp-previa" style="margin-top:12px;overflow-x:auto"></div>
+        <button class="acao" id="imp-confirmar" style="display:none;margin-top:10px">Importar os válidos</button>
+        <p class="msg" id="imp-msg"></p>
+      </div>
+
       <div class="cartao">
         <div class="linha-form">
           <div class="campo"><label for="filtro-bloco">Bloco</label><select id="filtro-bloco"></select></div>
@@ -116,6 +143,21 @@
         <button class="acao" id="m-add">Adicionar à unidade</button>
         <button class="acao" id="m-cancelar" style="display:none;background:var(--suave);margin-left:8px">Cancelar</button>
         <p class="msg" id="m-msg"></p>
+      </div>
+
+      <!-- Documentos de um morador específico (ex.: contrato de aluguel do inquilino) -->
+      <div id="card-dm" class="cartao" style="display:none;margin-top:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Documentos de <span id="dm-nome"></span></h2>
+        <p class="sub" style="margin:0 0 10px">Anexe documentos ao cadastro deste morador — por exemplo, o contrato de aluguel do inquilino.</p>
+        <table id="tab-dm"><tbody></tbody></table>
+        <div id="dm-vazio" class="vazio">Nenhum documento anexado.</div>
+        <div class="linha-form" style="margin-top:10px">
+          <div class="campo"><label>Título</label><input id="dm-titulo" type="text" placeholder="Ex.: Contrato de aluguel"></div>
+          <div class="campo"><label>Arquivo</label><input id="dm-arquivo" type="file"></div>
+        </div>
+        <button class="acao" id="dm-add">Anexar documento</button>
+        <button class="acao" id="dm-fechar" style="background:var(--suave);margin-left:8px">Fechar</button>
+        <p class="msg" id="dm-msg"></p>
       </div>
     </div>
 
@@ -398,6 +440,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     const SUPABASE_URL = "https://ghavsszbgdpzdvzwyafu.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
@@ -520,7 +563,7 @@
         ];
         montarAbas(SECOES);
 
-        if (admin) { carregarUnidades(); carregarFuncionarios(); }
+        if (admin) { carregarUnidades(); carregarFuncionarios(); iniciarMoradoresPlus(); }
         if (ehGestor) { iniciarAdvertencias(); carregarLogins(); }
         if (ehMoradorComum) carregarMinhaUnidade();
         if (veOcorrencias) iniciarOcorrencias(ehGestor, ehPortaria);
@@ -571,10 +614,14 @@
         const contato = [m.email, m.telefone].filter(Boolean).map(esc).join("<br>");
         return "<tr><td>" + esc(m.nome) + "</td><td>" + tag + "</td><td>" + contato +
           '</td><td><button class="acao" style="padding:4px 10px;font-size:12px" data-edit="' + m.id + '">Editar</button> ' +
+          '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--turq)" data-docs="' + m.id + '">Docs</button> ' +
           '<button class="lixo" data-del="' + m.id + '" title="Remover">&times;</button></td></tr>';
       }).join("");
       tb.querySelectorAll("[data-edit]").forEach(function (b) {
         b.addEventListener("click", function () { editarMorador(MORADORES_CAD[b.dataset.edit]); });
+      });
+      tb.querySelectorAll("[data-docs]").forEach(function (b) {
+        b.addEventListener("click", function () { abrirDocsMoradorCad(MORADORES_CAD[b.dataset.docs]); });
       });
       tb.querySelectorAll("[data-del]").forEach(function (b) {
         b.addEventListener("click", async function () {
@@ -641,6 +688,208 @@
       if (String($("unidade").value) !== String(voltarUnidade)) { $("unidade").value = voltarUnidade; $("m-unidade-dest").value = voltarUnidade; }
       carregarMoradores();
     });
+
+    // ---- Buscar morador + importar planilha + docs do morador ----
+    let BUSCA_CACHE = {};
+    let IMP_VALIDAS = [];
+
+    function iniciarMoradoresPlus() {
+      $("bm-nome").addEventListener("input", buscarMoradores);
+      $("bm-tipo").addEventListener("change", buscarMoradores);
+      $("imp-arquivo").addEventListener("change", previaImportacao);
+      $("imp-confirmar").addEventListener("click", confirmarImportacao);
+      $("imp-modelo").addEventListener("click", baixarModeloImportacao);
+      $("dm-add").addEventListener("click", anexarDocMorador);
+      $("dm-fechar").addEventListener("click", function () { $("card-dm").style.display = "none"; DM_MORADOR = null; });
+    }
+
+    async function buscarMoradores() {
+      const nome = ($("bm-nome").value || "").trim();
+      const tipo = $("bm-tipo").value;
+      const tb = $("tab-busca-morador").querySelector("tbody");
+      if (!nome && !tipo) { tb.innerHTML = ""; $("bm-vazio").style.display = "block"; $("bm-vazio").textContent = "Digite um nome ou escolha um tipo para listar os moradores."; return; }
+      let q = sb.from("moradores").select("id,nome,tipo,unidade_id,unidades(identificador)").order("nome").limit(100);
+      if (nome) q = q.ilike("nome", "%" + nome + "%");
+      if (tipo) q = q.eq("tipo", tipo);
+      const { data } = await q;
+      BUSCA_CACHE = {};
+      (data || []).forEach(function (m) { BUSCA_CACHE[m.id] = m; });
+      if (!data || !data.length) { tb.innerHTML = ""; $("bm-vazio").style.display = "block"; $("bm-vazio").textContent = "Nenhum morador encontrado."; return; }
+      $("bm-vazio").style.display = "none";
+      tb.innerHTML = "<tr><th>Nome</th><th>Tipo</th><th>Unidade</th><th></th></tr>" + data.map(function (m) {
+        const cls = m.tipo === "inquilino" ? "tag inq" : "tag";
+        const uni = m.unidades ? esc(m.unidades.identificador) : "— sem unidade —";
+        return "<tr><td>" + esc(m.nome) + '</td><td><span class="' + cls + '">' + rotuloTipo(m.tipo) + "</span></td><td>" + uni +
+          '</td><td><button class="acao" style="padding:4px 12px;font-size:12px" data-ver="' + m.id + '">Ver / editar</button></td></tr>';
+      }).join("");
+      tb.querySelectorAll("[data-ver]").forEach(function (b) {
+        b.addEventListener("click", function () { irParaUnidade(BUSCA_CACHE[b.dataset.ver]); });
+      });
+    }
+
+    function irParaUnidade(m) {
+      if (!m || !m.unidade_id) { alert("Este morador não está vinculado a uma unidade."); return; }
+      const u = UNIDADES.filter(function (x) { return String(x.id) === String(m.unidade_id); })[0];
+      if (!u) return;
+      $("filtro-bloco").value = u.bloco_nome;
+      $("filtro-andar").value = String(u.andar);
+      aplicarFiltroUnidade();
+      $("unidade").value = String(m.unidade_id);
+      resetMoradorForm();
+      carregarMoradores();
+      $("unidade").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    // ---- Importação por planilha ----
+    function semAcento(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+    function normalizarTipo(t) {
+      const x = semAcento(t).trim().toLowerCase();
+      if (x.indexOf("inquilin") === 0) return "inquilino";
+      if (x.indexOf("depend") === 0) return "dependente";
+      return "proprietario";
+    }
+    function chaveNormalizada(obj) {
+      const out = {};
+      Object.keys(obj).forEach(function (k) { out[semAcento(k).trim().toLowerCase()] = obj[k]; });
+      return out;
+    }
+
+    async function previaImportacao() {
+      const msg = $("imp-msg"); msg.textContent = ""; msg.className = "msg";
+      IMP_VALIDAS = [];
+      $("imp-confirmar").style.display = "none";
+      const arq = $("imp-arquivo").files[0];
+      if (!arq) { $("imp-previa").innerHTML = ""; return; }
+      if (typeof XLSX === "undefined") { msg.textContent = "Leitor de planilha indisponível. Recarregue a página."; msg.className = "msg err"; return; }
+      await garantirUnidades();
+      const porIdent = {};
+      UNIDADES.forEach(function (u) { porIdent[semAcento(u.identificador).trim().toLowerCase()] = u; });
+
+      let linhas;
+      try { linhas = await lerPlanilha(arq); }
+      catch (e) { msg.textContent = "Não consegui ler a planilha: " + (e.message || e); msg.className = "msg err"; return; }
+      if (!linhas.length) { $("imp-previa").innerHTML = '<span class="vazio">Planilha vazia.</span>'; return; }
+
+      const previa = linhas.map(function (bruta) {
+        const r = chaveNormalizada(bruta);
+        const nome = String(r.nome || "").trim();
+        const uniTxt = String(r.unidade || r.apartamento || r.apto || "").trim();
+        const u = porIdent[semAcento(uniTxt).toLowerCase()];
+        const tipo = normalizarTipo(r.tipo);
+        let erro = "";
+        if (!nome) erro = "sem nome";
+        else if (!uniTxt) erro = "sem unidade";
+        else if (!u) erro = "unidade não encontrada";
+        const ok = !erro;
+        if (ok) IMP_VALIDAS.push({ unidade_id: u.id, tipo: tipo, nome: nome,
+          cpf: String(r.cpf || "").trim() || null, email: String(r.email || "").trim() || null,
+          telefone: String(r.telefone || r.tel || "").trim() || null });
+        return { nome: nome || "—", uniTxt: uniTxt || "—", tipo: tipo, ok: ok, erro: erro };
+      });
+      const validos = previa.filter(function (p) { return p.ok; }).length;
+      $("imp-previa").innerHTML = "<table><tr><th>Nome</th><th>Unidade</th><th>Tipo</th><th>Situação</th></tr>" +
+        previa.map(function (p) {
+          const sit = p.ok ? '<span class="tag ok2">ok</span>' : '<span class="tag venc">' + esc(p.erro) + "</span>";
+          return "<tr><td>" + esc(p.nome) + "</td><td>" + esc(p.uniTxt) + "</td><td>" + rotuloTipo(p.tipo) + "</td><td>" + sit + "</td></tr>";
+        }).join("") + "</table>";
+      msg.textContent = validos + " de " + previa.length + " linha(s) prontas para importar.";
+      msg.className = validos ? "msg ok" : "msg err";
+      $("imp-confirmar").style.display = validos ? "inline-block" : "none";
+      $("imp-confirmar").textContent = "Importar " + validos + " morador(es)";
+    }
+
+    function lerPlanilha(file) {
+      return new Promise(function (res, rej) {
+        const fr = new FileReader();
+        fr.onload = function (e) {
+          try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            res(XLSX.utils.sheet_to_json(ws, { defval: "" }));
+          } catch (err) { rej(err); }
+        };
+        fr.onerror = function () { rej(new Error("falha ao ler o arquivo")); };
+        fr.readAsArrayBuffer(file);
+      });
+    }
+
+    async function confirmarImportacao() {
+      const msg = $("imp-msg"); msg.textContent = ""; msg.className = "msg";
+      if (!IMP_VALIDAS.length) return;
+      this.disabled = true; msg.textContent = "Importando…";
+      const { error } = await sb.from("moradores").insert(IMP_VALIDAS);
+      this.disabled = false;
+      if (error) { msg.textContent = "Erro ao importar: " + error.message; msg.className = "msg err"; return; }
+      msg.textContent = IMP_VALIDAS.length + " morador(es) importado(s) com sucesso."; msg.className = "msg ok";
+      IMP_VALIDAS = []; $("imp-arquivo").value = ""; $("imp-previa").innerHTML = ""; $("imp-confirmar").style.display = "none";
+      if ($("unidade").value) carregarMoradores();
+    }
+
+    function baixarModeloImportacao(e) {
+      e.preventDefault();
+      const exemplo = (UNIDADES[0] && UNIDADES[0].identificador) || "Bali 101";
+      const csv = "unidade,nome,cpf,email,telefone,tipo\n" +
+        '"' + exemplo + '","Fulano de Tal","000.000.000-00","fulano@email.com","(79) 90000-0000","proprietario"\n';
+      const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "modelo-importacao-moradores.csv";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    }
+
+    // ---- Documentos de um morador (contrato de aluguel etc.) ----
+    let DM_MORADOR = null;
+    function abrirDocsMoradorCad(m) {
+      if (!m) return;
+      DM_MORADOR = m;
+      $("dm-nome").textContent = m.nome + " (" + rotuloTipo(m.tipo) + ")";
+      $("dm-titulo").value = ""; $("dm-arquivo").value = ""; $("dm-msg").textContent = "";
+      $("card-dm").style.display = "block";
+      $("card-dm").scrollIntoView({ behavior: "smooth", block: "center" });
+      carregarDocsDM();
+    }
+    async function carregarDocsDM() {
+      const tb = $("tab-dm").querySelector("tbody");
+      if (!DM_MORADOR) { tb.innerHTML = ""; return; }
+      const { data } = await sb.from("documentos_morador").select("*").eq("morador_id", DM_MORADOR.id).order("criado_em", { ascending: false });
+      if (!data || !data.length) { tb.innerHTML = ""; $("dm-vazio").style.display = "block"; return; }
+      $("dm-vazio").style.display = "none";
+      tb.innerHTML = "<tr><th>Documento</th><th>Data</th><th></th></tr>" + data.map(function (d) {
+        return "<tr><td>" + esc(d.titulo) + "</td><td>" + esc((d.criado_em || "").slice(0, 10)) +
+          '</td><td><button class="acao" style="padding:4px 10px;font-size:12px" data-dmabrir="' + esc(d.caminho) + '">Abrir</button> ' +
+          '<button class="lixo" data-dmdel="' + d.id + '" data-cam="' + esc(d.caminho) + '" title="Remover">&times;</button></td></tr>';
+      }).join("");
+      tb.querySelectorAll("[data-dmabrir]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          const { data: sig } = await sb.storage.from("docs-morador").createSignedUrl(b.dataset.dmabrir, 300);
+          if (sig && sig.signedUrl) window.open(sig.signedUrl, "_blank");
+        });
+      });
+      tb.querySelectorAll("[data-dmdel]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover este documento?")) return;
+          await sb.storage.from("docs-morador").remove([b.dataset.cam]);
+          await sb.from("documentos_morador").delete().eq("id", b.dataset.dmdel);
+          carregarDocsDM();
+        });
+      });
+    }
+    async function anexarDocMorador() {
+      const msg = $("dm-msg"); msg.textContent = ""; msg.className = "msg";
+      if (!DM_MORADOR) return;
+      const titulo = $("dm-titulo").value.trim();
+      const arq = $("dm-arquivo").files[0];
+      if (!titulo || !arq) { msg.textContent = "Informe título e arquivo."; msg.className = "msg err"; return; }
+      this.disabled = true; msg.textContent = "Enviando…";
+      const caminho = "mor/" + DM_MORADOR.id + "/" + Date.now() + "-" + arq.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const up = await sb.storage.from("docs-morador").upload(caminho, arq, { upsert: true });
+      if (up.error) { this.disabled = false; msg.textContent = "Erro no upload: " + up.error.message; msg.className = "msg err"; return; }
+      await sb.from("documentos_morador").insert({ morador_id: DM_MORADOR.id, unidade_id: DM_MORADOR.unidade_id, titulo: titulo, caminho: caminho });
+      this.disabled = false; msg.textContent = "Documento anexado."; msg.className = "msg ok";
+      $("dm-titulo").value = ""; $("dm-arquivo").value = "";
+      carregarDocsDM();
+    }
 
     // ---- Funcionários ----
     async function carregarFuncionarios() {
