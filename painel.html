@@ -47,6 +47,19 @@
   .msg { font-size:13.5px; margin-top:10px; }
   .msg.ok { color:var(--turq); } .msg.err { color:#c0392b; }
   .aviso { max-width:520px; margin:60px auto; text-align:center; color:var(--suave); }
+  /* Barra de ações comum a todos os portais */
+  .barra-acoes { display:flex; flex-wrap:wrap; gap:10px; margin:22px 0 6px; }
+  .barra-acoes a { display:inline-flex; align-items:center; gap:6px; padding:10px 16px; border-radius:9px;
+    text-decoration:none; font-size:14px; font-weight:600; }
+  .barra-acoes .b-site { background:var(--marinho); color:#fff; }
+  .barra-acoes .b-assist { background:var(--coral); color:#fff; }
+  /* Navegação por abas do painel (declutter) */
+  .abas { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 8px; border-bottom:1px solid var(--linha); padding-bottom:12px; }
+  .abas button { background:#fff; border:1px solid var(--linha); color:var(--suave); border-radius:20px;
+    padding:8px 16px; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; }
+  .abas button.ativa { background:var(--marinho); color:#fff; border-color:var(--marinho); }
+  #app > .secao { display:none; }
+  #app > .secao.mostrar { display:block; }
   #app { display:none; }
 </style>
 </head>
@@ -62,8 +75,17 @@
 
   <div id="app" class="wrap">
 
+    <!-- Ações comuns a todos os portais (aparece logado, em qualquer papel) -->
+    <div class="barra-acoes">
+      <a class="b-site" href="index.html">← Continuar no site</a>
+      <a class="b-assist" href="coral-assist.html">Coral Assist</a>
+    </div>
+
+    <!-- Navegação por abas (montada conforme o papel) -->
+    <div id="abas" class="abas"></div>
+
     <!-- Cadastro de moradores por unidade (supervisor/síndico) -->
-    <div id="bloco-cadastro">
+    <div id="bloco-cadastro" class="secao">
       <h2>Cadastro por unidade</h2>
       <p class="sub">Escolha o apartamento e veja/adicione proprietários e inquilinos.</p>
       <div class="cartao">
@@ -95,7 +117,7 @@
     </div>
 
     <!-- Funcionários (supervisor/síndico) -->
-    <div id="bloco-func">
+    <div id="bloco-func" class="secao">
       <h2>Funcionários</h2>
       <p class="sub">Equipe própria e terceirizada.</p>
       <div class="cartao">
@@ -115,7 +137,7 @@
     </div>
 
     <!-- Advertências, multas e documentos do morador (gestão) -->
-    <div id="bloco-adv" style="display:none">
+    <div id="bloco-adv" class="secao">
       <h2>Advertências, multas e documentos</h2>
       <p class="sub">Escolha a unidade e o morador para registrar ocorrências (com provas) ou anexar documentos.</p>
       <div class="cartao">
@@ -156,10 +178,28 @@
     </div>
 
     <!-- Ocorrências (portaria registra; gestão vê o histórico) -->
-    <div id="bloco-ocorrencias" style="display:none">
+    <div id="bloco-ocorrencias" class="secao">
       <h2>Ocorrências</h2>
-      <p class="sub">Registro de ocorrências por unidade. Fica no histórico da unidade e é visível à gestão.</p>
+      <p class="sub" id="oc-sub">Registro de ocorrências. A portaria vê apenas as que registrou; a gestão vê todas.</p>
       <div class="cartao">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <h2 style="font-size:17px;margin:0">Histórico</h2>
+          <span id="oc-contador" class="tag" style="background:#fdeee9;color:#c0392b;display:none"></span>
+        </div>
+        <div class="linha-form" style="margin-top:10px">
+          <div class="campo"><label>Buscar (título, unidade, morador…)</label><input id="oc-busca" type="text" placeholder="Digite para filtrar"></div>
+          <div class="campo"><label>Status</label>
+            <select id="oc-status-filtro">
+              <option value="">Todos os status</option>
+              <option value="aberta">Abertas</option>
+              <option value="tratando">Em tratamento</option>
+              <option value="fechada">Fechadas</option>
+            </select></div>
+        </div>
+        <table id="tab-oc"><tbody></tbody></table>
+        <div id="sem-oc" class="vazio">Nenhuma ocorrência registrada.</div>
+
+        <h2 style="font-size:17px;margin-top:24px">Registrar ocorrência</h2>
         <div class="linha-form">
           <div class="campo"><label>Bloco</label><select id="oc-bloco"></select></div>
           <div class="campo"><label>Andar</label><select id="oc-andar"></select></div>
@@ -168,21 +208,6 @@
           <div class="campo"><label>Unidade</label><select id="oc-unidade"></select></div>
           <div class="campo"><label>Morador (opcional)</label><select id="oc-morador"></select></div>
         </div>
-
-        <div style="display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap">
-          <h2 style="font-size:17px;margin:0">Histórico da unidade</h2>
-          <span id="oc-contador" class="tag" style="background:#fdeee9;color:#c0392b;display:none"></span>
-          <select id="oc-status-filtro" style="width:auto;margin-left:auto">
-            <option value="">Todos os status</option>
-            <option value="aberta">Abertas</option>
-            <option value="tratando">Em tratamento</option>
-            <option value="fechada">Fechadas</option>
-          </select>
-        </div>
-        <table id="tab-oc"><tbody></tbody></table>
-        <div id="sem-oc" class="vazio">Nenhuma ocorrência para esta unidade.</div>
-
-        <h2 style="font-size:17px;margin-top:24px">Registrar ocorrência</h2>
         <div class="linha-form">
           <div class="campo"><label>Categoria</label><select id="oc-categoria">
             <option value="ocorrencia">Ocorrência</option><option value="entrega">Entrega</option>
@@ -200,7 +225,7 @@
     </div>
 
     <!-- Logins e papéis (só síndico) -->
-    <div id="bloco-logins" style="display:none">
+    <div id="bloco-logins" class="secao">
       <h2>Logins &amp; papéis</h2>
       <p class="sub">Crie acessos e defina o papel de cada pessoa. Visível apenas para o síndico.</p>
       <div class="cartao">
@@ -230,13 +255,11 @@
     </div>
 
     <!-- Visão do morador comum -->
-    <div id="bloco-morador" style="display:none">
+    <div id="bloco-morador" class="secao">
       <h2>Minha área</h2>
       <p class="sub">Escolha o que deseja fazer.</p>
       <div class="cartao" style="margin-bottom:18px">
         <div style="display:flex;flex-wrap:wrap;gap:10px">
-          <a href="index.html" style="display:inline-block;padding:10px 18px;border-radius:9px;background:var(--marinho);color:#fff;text-decoration:none;font-size:14px;font-weight:600">← Continuar no site</a>
-          <a href="coral-assist.html" style="display:inline-block;padding:10px 18px;border-radius:9px;background:var(--coral);color:#fff;text-decoration:none;font-size:14px;font-weight:600">Coral Assist</a>
           <a href="https://web.condfy.com.br/login" target="_blank" rel="noopener" style="display:inline-block;padding:10px 18px;border-radius:9px;background:var(--turq);color:#fff;text-decoration:none;font-size:14px;font-weight:600">Condfy · entregas, visitas e facial ↗</a>
         </div>
         <p class="sub" style="margin:12px 0 0">No <strong>Condfy</strong> você acompanha entregas, libera visitas e cadastra pessoas para o acesso por reconhecimento facial.</p>
@@ -267,7 +290,7 @@
     </div>
 
     <!-- Documentos (todo autenticado lê; gestão gerencia) -->
-    <div id="bloco-docs" style="display:none">
+    <div id="bloco-docs" class="secao">
       <h2>Documentos</h2>
       <p class="sub">Documentos oficiais do condomínio — disponíveis apenas para quem está autenticado.</p>
       <div class="cartao">
@@ -311,6 +334,24 @@
 
     function esc(t) { return (t == null ? "" : String(t)).replace(/[&<>"]/g, function (c) {
       return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]; }); }
+
+    // Monta as abas do painel e mostra uma seção por vez (declutter).
+    function montarAbas(secoes) {
+      const nav = $("abas");
+      const disp = secoes.filter(function (s) { return s.visivel && $(s.id); });
+      function mostrar(id) {
+        disp.forEach(function (s) { $(s.id).classList.toggle("mostrar", s.id === id); });
+        nav.querySelectorAll("[data-aba]").forEach(function (b) {
+          b.classList.toggle("ativa", b.dataset.aba === id); });
+      }
+      nav.innerHTML = disp.map(function (s) {
+        return '<button data-aba="' + s.id + '">' + esc(s.rotulo) + "</button>"; }).join("");
+      nav.querySelectorAll("[data-aba]").forEach(function (b) {
+        b.addEventListener("click", function () { mostrar(b.dataset.aba); });
+      });
+      nav.style.display = disp.length > 1 ? "flex" : "none";
+      if (disp.length) mostrar(disp[0].id);
+    }
 
     let PERFIL = null;
     let UNIDADES = [];
@@ -380,18 +421,23 @@
         const ehPortaria = PERFIL.papel === "portaria";
         const ehMoradorComum = !admin && !ehPortaria;
         const veOcorrencias = ehPortaria || ehGestor;
-        $("bloco-cadastro").style.display = admin ? "block" : "none";
-        $("bloco-func").style.display = admin ? "block" : "none";
-        $("bloco-adv").style.display = admin ? "block" : "none";
-        $("bloco-ocorrencias").style.display = veOcorrencias ? "block" : "none";
-        $("bloco-logins").style.display = ehGestor ? "block" : "none";
-        $("bloco-morador").style.display = ehMoradorComum ? "block" : "none";
 
-        if (admin) { carregarUnidades(); carregarFuncionarios(); iniciarAdvertencias(); }
+        // Advertências/multas são exclusivas do síndico/subsíndico (não do supervisor).
+        const SECOES = [
+          { id: "bloco-ocorrencias", rotulo: "Ocorrências",         visivel: veOcorrencias },
+          { id: "bloco-morador",     rotulo: "Minha unidade",       visivel: ehMoradorComum },
+          { id: "bloco-cadastro",    rotulo: "Moradores",           visivel: admin },
+          { id: "bloco-adv",         rotulo: "Advertências e multas", visivel: ehGestor },
+          { id: "bloco-func",        rotulo: "Funcionários",        visivel: admin },
+          { id: "bloco-docs",        rotulo: "Documentos",          visivel: true },
+          { id: "bloco-logins",      rotulo: "Logins & papéis",     visivel: ehGestor }
+        ];
+        montarAbas(SECOES);
+
+        if (admin) { carregarUnidades(); carregarFuncionarios(); }
+        if (ehGestor) { iniciarAdvertencias(); carregarLogins(); }
         if (ehMoradorComum) carregarMinhaUnidade();
-        if (ehGestor) carregarLogins();
-        if (veOcorrencias) iniciarOcorrencias(ehGestor);
-        $("bloco-docs").style.display = "block";
+        if (veOcorrencias) iniciarOcorrencias(ehGestor, ehPortaria);
         carregarDocumentosPortal(admin);
       } catch (e) {
         $("carregando").innerHTML = "Erro ao carregar o painel:<br><b style='color:#c0392b'>" +
@@ -888,6 +934,7 @@
 
     // ---- Ocorrências (portaria registra; gestão vê o histórico) ----
     let OC_GESTOR = false;
+    let OC_PORTARIA = false;
     let OC_CACHE = {};
     function agoraLocal() {
       var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
@@ -895,9 +942,13 @@
     }
     function ocUnidadeSel() { return $("oc-unidade").value ? Number($("oc-unidade").value) : null; }
 
-    async function iniciarOcorrencias(ehGestor) {
+    async function iniciarOcorrencias(ehGestor, ehPortaria) {
       OC_GESTOR = !!ehGestor;
+      OC_PORTARIA = !!ehPortaria;
+      if (OC_PORTARIA) $("oc-sub").textContent = "Registre ocorrências e acompanhe as que você mesmo registrou.";
+      else if (OC_GESTOR) $("oc-sub").textContent = "Todas as ocorrências registradas no condomínio.";
       await garantirUnidades();
+      // Seletores do formulário de registro (a busca do histórico é geral, sem exigir unidade).
       $("oc-bloco").innerHTML = '<option value="">Todos os blocos</option>' + blocosUnicos().map(function (b) {
         return '<option value="' + esc(b.nome) + '">' + esc(b.nome) + "</option>"; }).join("");
       $("oc-andar").innerHTML = '<option value="">Todos os andares</option>' + andaresUnicos().map(function (a) {
@@ -905,15 +956,17 @@
       $("oc-data").value = agoraLocal();
       $("oc-bloco").addEventListener("change", aplicarFiltroOc);
       $("oc-andar").addEventListener("change", aplicarFiltroOc);
-      $("oc-unidade").addEventListener("change", function () { carregarMoradoresOc(); carregarOcorrencias(); });
+      $("oc-unidade").addEventListener("change", carregarMoradoresOc);
       $("oc-status-filtro").addEventListener("change", renderOcorrencias);
+      $("oc-busca").addEventListener("input", renderOcorrencias);
       aplicarFiltroOc();
+      carregarOcorrencias();
     }
 
+    // Repopula apenas os seletores do formulário de registro.
     function aplicarFiltroOc() {
       $("oc-unidade").innerHTML = optsUnidadesFiltrado($("oc-bloco").value, $("oc-andar").value, "");
       carregarMoradoresOc();
-      carregarOcorrencias();
     }
 
     async function carregarMoradoresOc() {
@@ -934,11 +987,14 @@
     }
 
     async function carregarOcorrencias() {
-      const uid = ocUnidadeSel();
-      if (!uid) { OC_LISTA = []; renderOcorrencias(); return; }
-      const { data } = await sb.from("ocorrencias")
-        .select("*, ocorrencia_anexos(id,caminho,tipo,nome)")
-        .eq("unidade_id", uid).order("data_ocorrencia", { ascending: false });
+      // Histórico geral (não exige selecionar unidade). A RLS já limita as linhas:
+      // portaria só enxerga as próprias; síndico/subsíndico veem todas. O filtro
+      // por autor abaixo é defesa em profundidade no frontend.
+      let q = sb.from("ocorrencias")
+        .select("*, ocorrencia_anexos(id,caminho,tipo,nome), unidades(identificador), moradores(nome)")
+        .order("data_ocorrencia", { ascending: false });
+      if (OC_PORTARIA && PERFIL && PERFIL.id) q = q.eq("registrado_por", PERFIL.id);
+      const { data } = await q;
       OC_LISTA = data || [];
       renderOcorrencias();
     }
@@ -952,11 +1008,23 @@
       cont.textContent = abertas + " em aberto";
       cont.style.display = OC_LISTA.length ? "inline-block" : "none";
       const filtro = $("oc-status-filtro").value;
-      const lista = filtro ? OC_LISTA.filter(function (o) { return o.status === filtro; }) : OC_LISTA;
+      const busca = ($("oc-busca").value || "").trim().toLowerCase();
+      const lista = OC_LISTA.filter(function (o) {
+        if (filtro && o.status !== filtro) return false;
+        if (busca) {
+          const uni = o.unidades ? o.unidades.identificador : "";
+          const mor = o.moradores ? o.moradores.nome : "";
+          const alvo = [o.titulo, o.descricao, o.categoria, uni, mor, o.registrado_por_nome]
+            .filter(Boolean).join(" ").toLowerCase();
+          if (alvo.indexOf(busca) === -1) return false;
+        }
+        return true;
+      });
       if (!lista.length) { tb.innerHTML = ""; $("sem-oc").style.display = "block"; return; }
       $("sem-oc").style.display = "none";
-      tb.innerHTML = "<tr><th>Status</th><th>Quando</th><th>Registro</th><th>Anexos</th><th></th></tr>" + lista.map(function (o) {
+      tb.innerHTML = "<tr><th>Status</th><th>Unidade</th><th>Quando</th><th>Registro</th><th>Anexos</th><th></th></tr>" + lista.map(function (o) {
         const quando = String(o.data_ocorrencia || "").replace("T", " ").slice(0, 16);
+        const uniTxt = o.unidades ? esc(o.unidades.identificador) : "—";
         const anexos = o.ocorrencia_anexos || [];
         const btnAnexos = anexos.length
           ? '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--turq)" data-oc-anexos="' + o.id + '">' + anexos.length + " anexo(s)</button>"
@@ -964,8 +1032,10 @@
         const autor = o.registrado_por_nome
           ? '<br><span class="vazio" style="font-size:11.5px">por ' + esc(o.registrado_por_nome) + (o.registrado_por_papel ? " (" + esc(o.registrado_por_papel) + ")" : "") + "</span>"
           : "";
+        const morLinha = o.moradores && o.moradores.nome
+          ? '<br><span class="vazio" style="font-size:11.5px">morador: ' + esc(o.moradores.nome) + "</span>" : "";
         const registro = "<strong>" + esc(o.titulo) + "</strong> · " + esc(o.categoria) +
-          (o.descricao ? '<br><span class="vazio" style="font-size:12px">' + esc(o.descricao) + "</span>" : "") + autor;
+          (o.descricao ? '<br><span class="vazio" style="font-size:12px">' + esc(o.descricao) + "</span>" : "") + morLinha + autor;
         let statusCell;
         if (OC_GESTOR) {
           statusCell = '<select data-oc-status="' + o.id + '">' + ["aberta", "tratando", "fechada"].map(function (s) {
@@ -974,7 +1044,7 @@
           statusCell = chipStatus(o.status);
         }
         const del = OC_GESTOR ? '<button class="lixo" data-oc-del="' + o.id + '" title="Remover">&times;</button>' : "";
-        return "<tr><td>" + statusCell + "</td><td>" + esc(quando) + "</td><td>" + registro + "</td><td>" + btnAnexos + "</td><td>" + del + "</td></tr>";
+        return "<tr><td>" + statusCell + "</td><td>" + uniTxt + "</td><td>" + esc(quando) + "</td><td>" + registro + "</td><td>" + btnAnexos + "</td><td>" + del + "</td></tr>";
       }).join("");
       tb.querySelectorAll("[data-oc-anexos]").forEach(function (b) {
         b.addEventListener("click", function () { abrirAnexosOc(OC_CACHE[b.dataset.ocAnexos]); });
