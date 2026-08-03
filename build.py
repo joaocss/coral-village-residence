@@ -8,7 +8,31 @@ Uso: python3 build.py
 import os
 import re
 
+from tenant import TENANT
+
 RAIZ = os.path.dirname(os.path.abspath(__file__))
+
+# Substitui os tokens do tenant (identidade/contatos) no HTML final. Assim,
+# clonar o portal = editar tenant.py, sem caçar strings no cabeçalho/rodapé.
+_TOKENS_TENANT = {
+    "__DOMINIO__": TENANT["dominio"],
+    "__MARCA1__": TENANT["marca1"],
+    "__MARCA2__": TENANT["marca2"],
+    "__NOME__": TENANT["nome"],
+    "__ENDERECO__": TENANT["endereco_html"],
+    "__TELNUM__": TENANT["telnum"],
+    "__EMAILADDR__": TENANT["email"],
+    "__ANO__": TENANT["ano"],
+    "__PERIODO__": TENANT["periodo_gestao"],
+    "__SINDICO__": TENANT["sindico"],
+    "__SUBSINDICO__": TENANT["subsindico"],
+}
+
+
+def aplicar_tenant(html):
+    for token, valor in _TOKENS_TENANT.items():
+        html = html.replace(token, valor)
+    return html
 
 # Access key (publica) do Web3Forms para o formulario de contato.
 # Vazio = formulario segue em modo demonstrativo.
@@ -135,7 +159,7 @@ CABECALHO = """<!DOCTYPE html>
 <meta property="og:type" content="website">
 <meta property="og:image" content="imagens/aerea.jpg">
 <meta name="theme-color" content="#E8604C">
-<link rel="canonical" href="https://coralvillage.com.br/{arquivo}">
+<link rel="canonical" href="https://__DOMINIO__/{arquivo}">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -152,7 +176,7 @@ CABECALHO = """<!DOCTYPE html>
   <div class="topo-inner">
     <a class="marca" href="index.html">
       <img class="marca-logo" src="logo-simbolo.svg" alt="" width="40" height="35">
-      <span class="marca-txt"><strong>Coral Village</strong><span>Residence</span></span>
+      <span class="marca-txt"><strong>__MARCA1__</strong><span>__MARCA2__</span></span>
     </a>
     <nav class="nav" id="nav" aria-label="Navegação principal">
 {nav}
@@ -175,12 +199,12 @@ RODAPE = """</main>
     <div class="rodape-grid">
       <div class="rodape-marca">
         <img class="marca-logo" src="logo-simbolo-branco.svg" alt="" width="44" height="38">
-        <strong>Coral Village Residence</strong>
-        <p>Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058<br>CNPJ 63.656.388/0001-01</p>
+        <strong>__NOME__</strong>
+        <p>__ENDERECO__</p>
         <div class="rodape-social">
-          <a href="https://wa.me/5579991058273" target="_blank" rel="noopener" aria-label="WhatsApp da portaria">__ZAP__</a>
-          <a href="mailto:condominiocoralvillage@gmail.com" aria-label="E-mail do condomínio">__EMAIL__</a>
-          <a href="tel:+5579991058273" aria-label="Telefone da portaria">__TEL__</a>
+          <a href="https://wa.me/__TELNUM__" target="_blank" rel="noopener" aria-label="WhatsApp da portaria">__ZAP__</a>
+          <a href="mailto:__EMAILADDR__" aria-label="E-mail do condomínio">__EMAIL__</a>
+          <a href="tel:+__TELNUM__" aria-label="Telefone da portaria">__TEL__</a>
         </div>
       </div>
       <div>
@@ -206,8 +230,8 @@ RODAPE = """</main>
       </div>
     </div>
     <div class="rodape-base">
-      <span>© 2026 Coral Village Residence · Portal oficial do condomínio</span>
-      <span>Gestão 2025–2027 · Síndico Tarcísio Malta · Subsíndico João Cosme Sena Sá</span>
+      <span>© __ANO__ __NOME__ · Portal oficial do condomínio</span>
+      <span>Gestão __PERIODO__ · Síndico __SINDICO__ · Subsíndico __SUBSINDICO__</span>
     </div>
   </div>
 </footer>
@@ -281,6 +305,7 @@ def gravar(arquivo, titulo, descricao, corpo, assistente=True):
     html += corpo + "\n"
     html += render_rodape(assistente)
     html = html.replace("__ACESSO_FORM__", CHAVE_FORMULARIO)
+    html = aplicar_tenant(html)
     caminho = os.path.join(RAIZ, arquivo)
     with open(caminho, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)

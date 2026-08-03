@@ -9,11 +9,13 @@ Sequência que entrega valor cedo e não constrói plataforma antes da hora.
 
 ### Fase 1 — Tornar o projeto clonável  ⏳ EM ANDAMENTO
 Objetivo: subir um "condomínio demo" do zero em menos de 1 dia.
-- [ ] **1.1 `config.js` único do tenant** — extrair Supabase URL/anon key, nome, telefones, domínio, cores para um arquivo só. *(iniciado)*
-- [ ] **1.2 Separar motor de conteúdo** — dados do condomínio (governança, transparência, guia, normas) viram config/JSON por tenant, não texto fixo no `pag_*.py`.
+- [x] **1.1 `config.js` único do tenant** — Supabase URL/anon key, nome, telefones, domínio, STORAGE_KEY. Lado navegador. ✅
+- [~] **1.2 Separar motor de conteúdo** — **feito:** `tenant.py` (lado build) com identidade, contatos e pessoas da gestão; cabeçalho/rodapé de todas as páginas e a página de Governança leem dele (rebuild = saída idêntica, git diff zero). **Pendente:** o corpo (prosa) das páginas de conteúdo (transparência, guia, o-condomínio, etc.) ainda tem texto específico do Coral em `pag_*.py`.
 - [ ] **1.3 Manifesto de migrações** — `db/MIGRATIONS.md` + script que roda todos os `.sql` na ordem certa, idempotente.
 - [ ] **1.4 Corpus por tenant** — pasta de corpus separada por cliente; ingestão aponta para a do cliente.
 - [ ] **Marco:** provisionar um condomínio-demo completo a partir do template.
+
+> **Para clonar hoje, edite:** `assets/config.js` (runtime), `tenant.py` (identidade/contatos/pessoas), `estilo.css` (cores/logo), o corpus da IA, e crie o projeto Supabase próprio. Falta parametrizar a prosa das páginas de conteúdo.
 
 ### Fase 0 — Hardening jurídico/operacional (em paralelo, sem código)
 - [ ] Supabase **Pro** (backups diários, sem pausa) no projeto de produção.

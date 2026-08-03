@@ -17,6 +17,7 @@
 !/pag_a.py
 !/pag_b.py
 !/pag_c.py
+!/tenant.py
 
 # Backend do chat + config do Worker (Cloudflare) — precisam ir pro deploy
 !/src/

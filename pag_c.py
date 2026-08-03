@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Páginas: governança, transparência, portais, contato, Coral Assist, área do morador."""
 from build import ic, foto, topo_pagina
+from tenant import GESTAO, CONSELHO_FISCAL, CONSELHO_CONSULTIVO
 
 
 def brl(v):
@@ -8,26 +9,8 @@ def brl(v):
 
 
 # ==================================================================
-# GOVERNANÇA
+# GOVERNANÇA (pessoas em tenant.py)
 # ==================================================================
-GESTAO = [
-    ("sindico", "Tarcísio Rosa Malta", "Síndico", "Representação legal do condomínio, execução do orçamento e cumprimento da convenção.", True),
-    ("joao", "João Cosme Sena Sá", "Subsíndico", "Apoio à sindicância, gestão de contratos, tecnologia e comunicação com os moradores.", False),
-]
-
-CONSELHO_FISCAL = [
-    ("marilda", "Marilda da Silva Marques", "MM"),
-    ("jessica", "Jéssica Santos", "JS"),
-    ("eriberto", "Eriberto Tavares Neto", "ET"),
-]
-
-CONSELHO_CONSULTIVO = [
-    ("mayra", "Mayra Caroline de Araújo", "MA"),
-    ("ana", "Ana Carolina Menezes Moura", "AM"),
-    ("david", "David Anderson de Barros Rodrigues", "DR"),
-]
-
-
 def _pessoa(arquivo, nome, iniciais, papel):
     if arquivo == "__sem__":
         retrato = f'<div class="retrato iniciais">{iniciais}</div>'
