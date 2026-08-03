@@ -43,7 +43,7 @@
     </div>
     <h1>Definir senha</h1>
     <p class="sub">Crie a senha do seu acesso ao portal do condomínio.</p>
-    <div id="estado">Validando o convite…</div>
+    <div id="estado">Validando o link…</div>
     <div id="campos" style="display:none">
       <label for="senha">Nova senha</label>
       <input id="senha" type="password" autocomplete="new-password" minlength="6" placeholder="Mínimo 6 caracteres">
@@ -72,7 +72,7 @@
     function expirar(msg) {
       if (pronto) return;
       $("estado").innerHTML = (msg || "Link invalido ou expirado.") +
-        " Peca um novo convite a administracao.";
+        ' Solicite um novo link em <a href="entrar.html">Entrar</a> (Esqueci minha senha) ou com a administracao.';
     }
 
     // Parametros: fluxo novo usa ?token_hash=...&type=invite (o supabase-js so

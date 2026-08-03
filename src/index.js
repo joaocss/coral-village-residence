@@ -542,6 +542,23 @@ async function tratarOcorrenciaNotificar(request, env) {
   return responderJson({ ok: true, destinos: destinos.length }, 200, origem);
 }
 
+// Verifica se existe um login (perfil) com o e-mail informado — usado pelo
+// fluxo "esqueci minha senha" para dizer se há e-mail cadastrado. O envio do
+// link é feito no cliente (resetPasswordForEmail). Endpoint público.
+async function tratarSenhaExiste(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return responderJson({ erro: "backend não configurado" }, 500, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const email = (b && b.email ? String(b.email) : "").trim();
+  if (!email || email.indexOf("@") === -1) return responderJson({ erro: "informe um e-mail válido" }, 400, origem);
+  const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?select=ativo&email=ilike." + encodeURIComponent(email),
+    { headers: cabecalhoServico(env) });
+  const linhas = r.ok ? await r.json() : [];
+  if (!Array.isArray(linhas) || !linhas.length) return responderJson({ existe: false }, 200, origem);
+  const algumAtivo = linhas.some(function (p) { return p.ativo !== false; });
+  return responderJson({ existe: true, ativo: algumAtivo }, 200, origem);
+}
+
 // Financeiro do condomínio — só para usuários autenticados (qualquer papel).
 async function tratarFinanceiro(request, env) {
   const origem = env.ORIGEM_PERMITIDA || "*";
@@ -556,6 +573,11 @@ export default {
     if (url.pathname === "/api/financeiro") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "GET") return tratarFinanceiro(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/senha/existe") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarSenhaExiste(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname.startsWith("/api/admin/")) {

@@ -30,7 +30,10 @@
     background:var(--coral); color:#fff; font-size:15px; font-weight:600; font-family:inherit; cursor:pointer; }
   button:disabled { opacity:.6; cursor:default; }
   .erro { margin-top:14px; font-size:13.5px; color:#c0392b; text-align:center; display:none; }
+  .erro.ok { color:#17706F; }
   .voltar { display:block; text-align:center; margin-top:18px; font-size:13px; color:var(--suave); text-decoration:none; }
+  .link { display:block; text-align:center; margin-top:14px; font-size:13px; color:var(--coral);
+    font-weight:600; text-decoration:none; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -39,14 +42,17 @@
       <img src="logo-simbolo.svg" alt="">
       <div><b>Coral Village</b><span>Residence</span></div>
     </div>
-    <h1>Acesso restrito</h1>
-    <p class="sub">Entre com o e-mail e a senha do seu cadastro.</p>
+    <h1 id="titulo">Acesso restrito</h1>
+    <p class="sub" id="subtitulo">Entre com o e-mail e a senha do seu cadastro.</p>
     <label for="email">E-mail</label>
     <input id="email" type="email" autocomplete="email" required>
-    <label for="senha">Senha</label>
-    <input id="senha" type="password" autocomplete="current-password" required>
+    <div id="campo-senha">
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" autocomplete="current-password" required>
+    </div>
     <button type="submit" id="btn">Entrar</button>
     <p class="erro" id="erro"></p>
+    <a class="link" id="esqueci">Esqueci minha senha</a>
     <a class="voltar" href="index.html">← Voltar ao site</a>
   </form>
 
@@ -65,17 +71,77 @@
     const form = document.getElementById("form");
     const erro = document.getElementById("erro");
     const btn = document.getElementById("btn");
+    const emailEl = document.getElementById("email");
+    const senhaEl = document.getElementById("senha");
+    let modo = "login"; // "login" | "recuperar"
+
+    function mostrar(txt, ok) {
+      erro.textContent = txt; erro.className = "erro" + (ok ? " ok" : ""); erro.style.display = "block";
+    }
+
+    document.getElementById("esqueci").addEventListener("click", function () {
+      erro.style.display = "none";
+      if (modo === "login") {
+        modo = "recuperar";
+        document.getElementById("titulo").textContent = "Recuperar senha";
+        document.getElementById("subtitulo").textContent = "Informe o e-mail do seu cadastro para receber o link de redefinição.";
+        document.getElementById("campo-senha").style.display = "none";
+        senhaEl.required = false;
+        btn.textContent = "Enviar link de recuperação";
+        this.textContent = "← Voltar ao login";
+        emailEl.focus();
+      } else {
+        modo = "login";
+        document.getElementById("titulo").textContent = "Acesso restrito";
+        document.getElementById("subtitulo").textContent = "Entre com o e-mail e a senha do seu cadastro.";
+        document.getElementById("campo-senha").style.display = "block";
+        senhaEl.required = true;
+        btn.textContent = "Entrar";
+        this.textContent = "Esqueci minha senha";
+      }
+    });
+
+    async function recuperar() {
+      const email = emailEl.value.trim();
+      if (!email || email.indexOf("@") === -1) { mostrar("Informe um e-mail válido.", false); return; }
+      btn.disabled = true; btn.textContent = "Verificando…";
+      let dados = {};
+      try {
+        const r = await fetch("/api/senha/existe", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email })
+        });
+        dados = await r.json();
+      } catch (e) { dados = { erro: "rede" }; }
+      if (!dados || dados.existe === undefined) {
+        mostrar("Não foi possível verificar agora. Tente novamente em instantes.", false);
+        btn.disabled = false; btn.textContent = "Enviar link de recuperação"; return;
+      }
+      if (!dados.existe) {
+        mostrar("Não encontramos nenhum e-mail cadastrado com esse endereço. Fale com a administração.", false);
+        btn.disabled = false; btn.textContent = "Enviar link de recuperação"; return;
+      }
+      if (dados.ativo === false) {
+        mostrar("Seu acesso está desativado. Fale com a administração.", false);
+        btn.disabled = false; btn.textContent = "Enviar link de recuperação"; return;
+      }
+      btn.textContent = "Enviando…";
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/definir-senha" });
+      btn.disabled = false; btn.textContent = "Enviar link de recuperação";
+      if (error) { mostrar("Não foi possível enviar o link agora. Tente novamente.", false); return; }
+      mostrar("Enviamos um link de redefinição para " + email + ". Verifique a caixa de entrada e o spam.", true);
+    }
+
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
+      if (modo === "recuperar") { recuperar(); return; }
       erro.style.display = "none";
       btn.disabled = true; btn.textContent = "Entrando…";
       const { error } = await sb.auth.signInWithPassword({
-        email: document.getElementById("email").value.trim(),
-        password: document.getElementById("senha").value
+        email: emailEl.value.trim(),
+        password: senhaEl.value
       });
       if (error) {
-        erro.textContent = "E-mail ou senha incorretos.";
-        erro.style.display = "block";
+        mostrar("E-mail ou senha incorretos.", false);
         btn.disabled = false; btn.textContent = "Entrar";
       } else {
         location.replace("painel.html");
