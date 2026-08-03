@@ -615,10 +615,32 @@ async function processarWhatsapp(env, mensagens) {
     try {
       const r = await responderRag(env, String(m.texto).slice(0, MAX_CARACTERES_PERGUNTA), ["publico"], INSTRUCAO_WPP);
       if (r && r.resposta) texto = tirarHtml(r.resposta) + (r.fonte ? "\n\n📄 " + r.fonte : "");
-    } catch (e) {}
+    } catch (e) { console.error("[wpp] erro no RAG:", e && e.message); }
     if (!texto) texto = "Não encontrei essa informação nos documentos que consulto. Fale com a administração pelo WhatsApp (79) 98149-4415.";
-    await enviarWhatsapp(env, m.from, texto);
+    const env_r = await enviarWhatsapp(env, m.from, texto);
+    console.log("[wpp] resposta para", m.from, "ok=", env_r.ok, env_r.ok ? "" : JSON.stringify(env_r.dados || env_r.erro));
   }
+}
+
+// Verifica/assina a WABA no app (subscribed_apps) usando o token do Worker —
+// evita ter que fazer isso no Graph API Explorer. Restrito a síndico/subsíndico.
+async function tratarWhatsappAssinar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "acesso restrito" }, 403, origem);
+  if (!env.WHATSAPP_TOKEN) return responderJson({ erro: "WHATSAPP_TOKEN não configurado no Worker" }, 400, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const waba = (b && b.waba_id ? String(b.waba_id) : "").replace(/\D/g, "");
+  const acao = b && b.acao === "assinar" ? "assinar" : "verificar";
+  if (!waba) return responderJson({ erro: "informe o WABA ID" }, 400, origem);
+  const ver = env.WHATSAPP_API_VERSION || "v21.0";
+  const urlg = "https://graph.facebook.com/" + ver + "/" + waba + "/subscribed_apps";
+  const r = await fetch(urlg, { method: acao === "assinar" ? "POST" : "GET", headers: { "Authorization": "Bearer " + env.WHATSAPP_TOKEN } });
+  let d = null; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) return responderJson({ erro: (d && d.error && d.error.message) || ("falha HTTP " + r.status) }, 400, origem);
+  return responderJson({ ok: true, acao: acao, resultado: d }, 200, origem);
 }
 
 async function tratarWhatsappPost(request, env, ctx) {
@@ -635,6 +657,7 @@ async function tratarWhatsappPost(request, env, ctx) {
       });
     });
   } catch (e) {}
+  console.log("[wpp] POST recebido; mensagens de texto:", mensagens.length);
   // responde 200 imediatamente ao Meta; processa a resposta em segundo plano
   if (mensagens.length) {
     if (ctx && ctx.waitUntil) ctx.waitUntil(processarWhatsapp(env, mensagens));
@@ -679,6 +702,11 @@ export default {
     if (url.pathname === "/api/whatsapp/testar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarWhatsappTestar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/whatsapp/assinar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarWhatsappAssinar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/financeiro") {

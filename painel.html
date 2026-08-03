@@ -465,6 +465,17 @@
         <p class="sub" style="margin:0">Ainda no Worker, defina os secrets <code>WHATSAPP_TOKEN</code> e <code>WHATSAPP_PHONE_ID</code> (e, opcional, <code>WHATSAPP_API_VERSION</code>). Depois de salvar/verificar no Meta e assinar o campo <em>messages</em>, mande uma mensagem para o número do WhatsApp e a IA responde.</p>
       </div>
 
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px">1b. Assinar o webhook (o passo que costuma faltar)</h2>
+        <p class="sub" style="margin:0 0 10px">Garante que o Meta entregue as mensagens recebidas ao Worker (<code>subscribed_apps</code> da WABA). Se as mensagens chegam mas a IA não responde, é quase sempre isto.</p>
+        <div class="linha-form">
+          <div class="campo"><label>WABA ID</label><input id="wa-waba" type="text" value="3038525783159495"></div>
+        </div>
+        <button class="acao" id="wa-verificar" style="background:var(--marinho)">Verificar assinatura</button>
+        <button class="acao" id="wa-assinar" style="margin-left:8px">Assinar webhook</button>
+        <p class="msg" id="wa-assinar-status"></p>
+      </div>
+
       <div class="cartao">
         <h2 style="font-size:17px;margin:0 0 8px">2. Testar o envio</h2>
         <p class="sub" style="margin:0 0 12px">Dispara uma mensagem para um número (que precisa estar entre os <em>números de teste</em> liberados no Meta). Valida se o token e o phone_id estão corretos.</p>
@@ -1915,8 +1926,24 @@
     }
 
     // ---- WhatsApp (protótipo, só subsíndico) ----
+    async function assinarWhatsapp(acao) {
+      const st = $("wa-assinar-status"); st.textContent = "Consultando…"; st.className = "msg";
+      const r = await api("/api/whatsapp/assinar", "POST", { waba_id: $("wa-waba").value, acao: acao });
+      if (!r.ok) { st.textContent = "Erro: " + ((r.dados && r.dados.erro) || "falha"); st.className = "msg err"; return; }
+      const res = (r.dados && r.dados.resultado) || {};
+      if (acao === "assinar") {
+        st.textContent = "Webhook assinado ✓. Agora mande uma mensagem para o número de teste e a IA deve responder.";
+        st.className = "msg ok";
+      } else {
+        const apps = res.data || [];
+        if (apps.length) { st.textContent = "Assinado ✓ — a WABA está entregando ao app (" + apps.length + " app). Se ainda não responde, veja os logs."; st.className = "msg ok"; }
+        else { st.textContent = "NÃO assinado (lista vazia). Clique em \"Assinar webhook\"."; st.className = "msg err"; }
+      }
+    }
     function iniciarWhatsapp() {
       var url = $("wa-url"); if (url) url.value = location.origin + "/api/whatsapp";
+      var bv = $("wa-verificar"); if (bv) bv.addEventListener("click", function () { assinarWhatsapp("verificar"); });
+      var ba = $("wa-assinar"); if (ba) ba.addEventListener("click", function () { assinarWhatsapp("assinar"); });
       var bt = $("wa-enviar");
       if (bt) bt.addEventListener("click", async function () {
         const st = $("wa-status"); st.textContent = ""; st.className = "msg";
