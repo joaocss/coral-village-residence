@@ -6,5 +6,11 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS"
+  },
+  // Logs (Workers Logs) — persistente entre deploys; sem isso o wrangler deploy
+  // reseta a observabilidade a cada build. Ver linhas [wpp] p/ depurar o WhatsApp.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
   }
 }
