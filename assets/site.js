@@ -295,8 +295,8 @@
     },
     {
       chaves: ["taxa", "condominio quanto", "valor do condominio", "boleto", "mensalidade", "vencimento", "quanto pago"],
-      resposta: "<p>A taxa condominial ordinária é de <strong>R$ 395,00</strong>, com vencimento todo dia <strong>10</strong>.</p><p>Pagando até o vencimento, é esse o valor. Após a data, incidem juros e multa por atraso, cobrados pela garantidora <strong>DSC</strong>.</p><p>A 2ª via do boleto é emitida no portal da DSC.</p>",
-      fonte: "Ata da AGE de 25/11/2025 e Convenção"
+      resposta: "<p>Os valores da taxa condominial são informados aos moradores na <strong>área logada</strong> do portal.</p><p>Entre com o seu acesso para ver os valores, ou fale com a administração pelo WhatsApp <strong>(79) 98149-4415</strong>. A 2ª via do boleto é emitida no portal da DSC.</p>",
+      fonte: "Administração · Coral Village Residence"
     },
     {
       chaves: ["garagem", "vaga", "estacionar", "estacionamento", "visitante"],
@@ -441,6 +441,16 @@
   // Decide a origem da resposta: backend RAG (se configurado) ou base local.
   // Sempre resolve a promessa; em falha de rede cai para a base local e,
   // não achando nada, o chamador exibe SEM_RESPOSTA. Nunca inventa.
+  // Token da sessão (se logado) — enviado ao chat para liberar o nível 'morador'
+  // (conteúdo com valores financeiros). Sem login, a IA responde só o público.
+  function tokenSessao() {
+    try {
+      if (!temSessaoValida()) return "";
+      var s = JSON.parse(localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token"));
+      return (s && s.access_token) || (s && s.currentSession && s.currentSession.access_token) || "";
+    } catch (e) { return ""; }
+  }
+
   function obterResposta(pergunta) {
     if (!API_CHAT) {
       return new Promise(function (resolve) {
@@ -448,9 +458,12 @@
           620 + Math.min(pergunta.length * 12, 700));
       });
     }
+    var cabecalhos = { "Content-Type": "application/json" };
+    var tk = tokenSessao();
+    if (tk) cabecalhos["Authorization"] = "Bearer " + tk;
     return fetch(API_CHAT, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: cabecalhos,
       body: JSON.stringify({ pergunta: pergunta })
     }).then(function (r) {
       if (!r.ok) throw new Error("http " + r.status);

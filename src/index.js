@@ -33,6 +33,14 @@ const INSTRUCAO_SISTEMA = [
   "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li> e <strong>."
 ].join(" ");
 
+// Instrução extra do chat PÚBLICO (sem login): não informar valores financeiros.
+const INSTRUCAO_PUBLICA = INSTRUCAO_SISTEMA +
+  " IMPORTANTE: valores financeiros (taxa condominial, taxa extra, orçamento," +
+  " despesas, saldos, salários, valores de seguro) são restritos a moradores" +
+  " cadastrados. Se perguntarem sobre qualquer valor, NÃO informe o número:" +
+  " oriente a pessoa a entrar no sistema com o login de morador para ver os" +
+  " valores, ou a falar com a administração.";
+
 // Prompt do assistente de CONTRATOS (uso restrito à gestão, nível 'contrato').
 const INSTRUCAO_CONTRATOS = [
   "Você é o assistente de contratos do condomínio Coral Village Residence,",
@@ -188,8 +196,16 @@ async function tratarChat(request, env) {
   if (pergunta === null) return responderJson({ erro: "requisição inválida" }, 400, origem);
   if (!pergunta) return responderJson({ erro: "pergunta vazia" }, 400, origem);
   if (pergunta.length > MAX_CARACTERES_PERGUNTA) pergunta = pergunta.slice(0, MAX_CARACTERES_PERGUNTA);
+  // Sessao valida (qualquer papel) libera o conteudo financeiro (nivel 'morador').
+  // Sem login: so 'publico' e a instrucao que proibe informar valores.
+  let niveis = ["publico"];
+  let instrucao = INSTRUCAO_PUBLICA;
+  if (request.headers.get("Authorization")) {
+    const u = await usuarioDoToken(request, env);
+    if (u && u.id) { niveis = ["publico", "morador"]; instrucao = INSTRUCAO_SISTEMA; }
+  }
   try {
-    const r = await responderRag(env, pergunta, ["publico"], INSTRUCAO_SISTEMA);
+    const r = await responderRag(env, pergunta, niveis, instrucao);
     return responderJson(r, 200, origem);
   } catch (e) {
     return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);

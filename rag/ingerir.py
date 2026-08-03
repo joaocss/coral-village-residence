@@ -185,8 +185,11 @@ def gerar_embeddings(cliente, modelo, trechos):
 
 
 def limpar_tabela(url, chave):
+    # Apaga só os trechos do CORPUS (contrato_id nulo). Os trechos de CONTRATOS
+    # (nivel 'contrato', com contrato_id) sao preservados — eles sao geridos pelo
+    # ingerir_contratos.py / indexacao automatica do painel.
     resposta = requests.delete(
-        f"{url}/rest/v1/documentos?id=gt.0",
+        f"{url}/rest/v1/documentos?contrato_id=is.null",
         headers={"apikey": chave, "Authorization": f"Bearer {chave}",
                  "Prefer": "return=minimal"},
         timeout=60,
