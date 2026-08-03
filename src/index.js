@@ -682,17 +682,22 @@ async function tratarWhatsappAssinar(request, env) {
 async function tratarWhatsappPost(request, env, ctx) {
   let body; try { body = await request.json(); } catch (e) { return new Response("ok", { status: 200 }); }
   const mensagens = [];
+  const statuses = [];
   try {
     (body.entry || []).forEach(function (ent) {
       (ent.changes || []).forEach(function (ch) {
         const val = ch.value || {};
-        // ignora 'statuses' (entregas/leituras); só responde 'messages' de texto
         (val.messages || []).forEach(function (msg) {
           if (msg.type === "text" && msg.text && msg.from) mensagens.push({ from: msg.from, texto: msg.text.body });
+        });
+        // statuses = resultado de entrega das NOSSAS respostas (delivered/read/failed)
+        (val.statuses || []).forEach(function (st) {
+          statuses.push({ status: st.status, recipient: st.recipient_id, errors: st.errors });
         });
       });
     });
   } catch (e) {}
+  if (statuses.length) console.log("[wpp] status:", JSON.stringify(statuses));
   console.log("[wpp] POST recebido; mensagens de texto:", mensagens.length);
   // responde 200 imediatamente ao Meta; processa a resposta em segundo plano
   if (mensagens.length) {
