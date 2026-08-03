@@ -559,6 +559,42 @@ async function tratarSenhaExiste(request, env) {
   return responderJson({ existe: true, ativo: algumAtivo }, 200, origem);
 }
 
+// Assina/verifica o campo 'messages' no nível do APP (App -> Webhooks). É o
+// passo que faz o Meta ENTREGAR as mensagens recebidas ao callback. Diferente do
+// subscribed_apps (que é no nível da WABA). Usa o App Access Token (app_id|secret).
+async function tratarWhatsappAssinarCampo(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "acesso restrito" }, 403, origem);
+  if (!env.WHATSAPP_APP_SECRET) return responderJson({ erro: "defina o secret WHATSAPP_APP_SECRET no Worker (App > Configurações > Básico > Chave secreta do app)" }, 400, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const appId = (b && b.app_id ? String(b.app_id) : "").replace(/\D/g, "");
+  const acao = b && b.acao === "assinar" ? "assinar" : "verificar";
+  if (!appId) return responderJson({ erro: "informe o App ID" }, 400, origem);
+  const ver = env.WHATSAPP_API_VERSION || "v21.0";
+  const appToken = appId + "|" + env.WHATSAPP_APP_SECRET;
+  const base = "https://graph.facebook.com/" + ver + "/" + appId + "/subscriptions";
+  let r;
+  if (acao === "assinar") {
+    const site = env.SITE_URL || "https://coralvillage.com.br";
+    const params = new URLSearchParams({
+      object: "whatsapp_business_account",
+      callback_url: site + "/api/whatsapp",
+      verify_token: env.WHATSAPP_VERIFY_TOKEN || "",
+      fields: "messages",
+      access_token: appToken
+    });
+    r = await fetch(base, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: params.toString() });
+  } else {
+    r = await fetch(base + "?access_token=" + encodeURIComponent(appToken), { method: "GET" });
+  }
+  let d = null; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) return responderJson({ erro: (d && d.error && d.error.message) || ("HTTP " + r.status) }, 400, origem);
+  return responderJson({ ok: true, acao: acao, resultado: d }, 200, origem);
+}
+
 // Financeiro do condomínio — só para usuários autenticados (qualquer papel).
 async function tratarFinanceiro(request, env) {
   const origem = env.ORIGEM_PERMITIDA || "*";
@@ -707,6 +743,11 @@ export default {
     if (url.pathname === "/api/whatsapp/assinar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarWhatsappAssinar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/whatsapp/assinar-campo") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarWhatsappAssinarCampo(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/financeiro") {

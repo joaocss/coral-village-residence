@@ -476,6 +476,17 @@
         <p class="msg" id="wa-assinar-status"></p>
       </div>
 
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px">1c. Assinar o campo <code>messages</code> (nível do app)</h2>
+        <p class="sub" style="margin:0 0 10px">É o que faz o Meta ENTREGAR as mensagens recebidas ao Worker. Diferente do 1b (que é na WABA). Exige o secret <code>WHATSAPP_APP_SECRET</code> no Worker (App → Configurações → Básico → Chave secreta do app).</p>
+        <div class="linha-form">
+          <div class="campo"><label>App ID</label><input id="wa-appid" type="text" value="1359505759627720"></div>
+        </div>
+        <button class="acao" id="wa-campo-verificar" style="background:var(--marinho)">Verificar campo</button>
+        <button class="acao" id="wa-campo-assinar" style="margin-left:8px">Assinar campo messages</button>
+        <p class="msg" id="wa-campo-status"></p>
+      </div>
+
       <div class="cartao">
         <h2 style="font-size:17px;margin:0 0 8px">2. Testar o envio</h2>
         <p class="sub" style="margin:0 0 12px">Dispara uma mensagem para um número (que precisa estar entre os <em>números de teste</em> liberados no Meta). Valida se o token e o phone_id estão corretos.</p>
@@ -1940,10 +1951,29 @@
         else { st.textContent = "NÃO assinado (lista vazia). Clique em \"Assinar webhook\"."; st.className = "msg err"; }
       }
     }
+    async function assinarCampoWhatsapp(acao) {
+      const st = $("wa-campo-status"); st.textContent = "Consultando…"; st.className = "msg";
+      const r = await api("/api/whatsapp/assinar-campo", "POST", { app_id: $("wa-appid").value, acao: acao });
+      if (!r.ok) { st.textContent = "Erro: " + ((r.dados && r.dados.erro) || "falha"); st.className = "msg err"; return; }
+      const res = (r.dados && r.dados.resultado) || {};
+      if (acao === "assinar") {
+        st.textContent = "Campo messages assinado ✓. Agora mande uma mensagem para o número de teste — a IA deve responder.";
+        st.className = "msg ok";
+      } else {
+        const subs = res.data || [];
+        const temMsg = subs.some(function (s) {
+          return s.object === "whatsapp_business_account" && (s.fields || []).some(function (f) { return (f.name || f) === "messages"; });
+        });
+        st.textContent = temMsg ? "Campo messages JÁ assinado ✓." : "Campo messages NÃO assinado — clique em \"Assinar campo messages\".";
+        st.className = temMsg ? "msg ok" : "msg err";
+      }
+    }
     function iniciarWhatsapp() {
       var url = $("wa-url"); if (url) url.value = location.origin + "/api/whatsapp";
       var bv = $("wa-verificar"); if (bv) bv.addEventListener("click", function () { assinarWhatsapp("verificar"); });
       var ba = $("wa-assinar"); if (ba) ba.addEventListener("click", function () { assinarWhatsapp("assinar"); });
+      var cv = $("wa-campo-verificar"); if (cv) cv.addEventListener("click", function () { assinarCampoWhatsapp("verificar"); });
+      var ca = $("wa-campo-assinar"); if (ca) ca.addEventListener("click", function () { assinarCampoWhatsapp("assinar"); });
       var bt = $("wa-enviar");
       if (bt) bt.addEventListener("click", async function () {
         const st = $("wa-status"); st.textContent = ""; st.className = "msg";
