@@ -567,9 +567,120 @@ async function tratarFinanceiro(request, env) {
   return responderJson(FINANCEIRO, 200, origem);
 }
 
+// ------------------------------------------------------------------
+// WHATSAPP (protótipo) — a IA responde perguntas pelo WhatsApp Cloud API.
+// Isolado do resto: usa secrets do Worker, nunca token no código.
+// Secrets: WHATSAPP_VERIFY_TOKEN, WHATSAPP_TOKEN, WHATSAPP_PHONE_ID
+// Opcional: WHATSAPP_API_VERSION (padrão v21.0)
+// ------------------------------------------------------------------
+const INSTRUCAO_WPP = [
+  "Você é o Coral Assist, assistente do condomínio Coral Village Residence, respondendo pelo WhatsApp.",
+  "Responda SOMENTE com base nos TRECHOS fornecidos abaixo. Se a resposta não estiver neles,",
+  "diga que não encontrou e oriente falar com a administração pelo WhatsApp (79) 98149-4415.",
+  "Nunca invente dados, valores, prazos ou regras.",
+  "Valores financeiros (taxa, orçamento, despesas) são restritos: NÃO informe valores;",
+  "oriente a pessoa a acessar o portal com o login de morador.",
+  "Escreva em português do Brasil, curto e direto, em TEXTO SIMPLES de WhatsApp (sem HTML):",
+  "use *asteriscos* para negrito e hífens para listas. Cite o artigo/documento quando a resposta",
+  "se apoiar numa regra específica."
+].join(" ");
+
+function tirarHtml(t) {
+  return String(t == null ? "" : t)
+    .replace(/<\/(p|li|ul|ol|div)>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "- ")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, "\n\n").trim();
+}
+
+async function enviarWhatsapp(env, para, texto) {
+  if (!env.WHATSAPP_TOKEN || !env.WHATSAPP_PHONE_ID) return { ok: false, erro: "WHATSAPP_TOKEN/PHONE_ID não configurados no Worker" };
+  const ver = env.WHATSAPP_API_VERSION || "v21.0";
+  const r = await fetch("https://graph.facebook.com/" + ver + "/" + env.WHATSAPP_PHONE_ID + "/messages", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + env.WHATSAPP_TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify({ messaging_product: "whatsapp", to: String(para), type: "text", text: { body: String(texto).slice(0, 4000) } })
+  });
+  let d = null; try { d = await r.json(); } catch (e) {}
+  return { ok: r.ok, dados: d };
+}
+
+// Processa as mensagens recebidas: pergunta -> RAG (nível público) -> resposta.
+async function processarWhatsapp(env, mensagens) {
+  for (const m of mensagens) {
+    let texto = null;
+    try {
+      const r = await responderRag(env, String(m.texto).slice(0, MAX_CARACTERES_PERGUNTA), ["publico"], INSTRUCAO_WPP);
+      if (r && r.resposta) texto = tirarHtml(r.resposta) + (r.fonte ? "\n\n📄 " + r.fonte : "");
+    } catch (e) {}
+    if (!texto) texto = "Não encontrei essa informação nos documentos que consulto. Fale com a administração pelo WhatsApp (79) 98149-4415.";
+    await enviarWhatsapp(env, m.from, texto);
+  }
+}
+
+async function tratarWhatsappPost(request, env, ctx) {
+  let body; try { body = await request.json(); } catch (e) { return new Response("ok", { status: 200 }); }
+  const mensagens = [];
+  try {
+    (body.entry || []).forEach(function (ent) {
+      (ent.changes || []).forEach(function (ch) {
+        const val = ch.value || {};
+        // ignora 'statuses' (entregas/leituras); só responde 'messages' de texto
+        (val.messages || []).forEach(function (msg) {
+          if (msg.type === "text" && msg.text && msg.from) mensagens.push({ from: msg.from, texto: msg.text.body });
+        });
+      });
+    });
+  } catch (e) {}
+  // responde 200 imediatamente ao Meta; processa a resposta em segundo plano
+  if (mensagens.length) {
+    if (ctx && ctx.waitUntil) ctx.waitUntil(processarWhatsapp(env, mensagens));
+    else await processarWhatsapp(env, mensagens);
+  }
+  return new Response("ok", { status: 200 });
+}
+
+// Envio de teste (só síndico/subsíndico) — verifica o par token+phone_id.
+async function tratarWhatsappTestar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "acesso restrito" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const numero = (b && b.numero ? String(b.numero) : "").replace(/\D/g, "");
+  if (numero.length < 10) return responderJson({ erro: "informe o número com DDI+DDD (ex.: 5579...)" }, 400, origem);
+  const msg = (b && b.mensagem ? String(b.mensagem) : "Teste do Coral Assist via WhatsApp ✅").slice(0, 1000);
+  const r = await enviarWhatsapp(env, numero, msg);
+  if (!r.ok) return responderJson({ erro: (r.erro || (r.dados && JSON.stringify(r.dados)) || "falha no envio") }, 400, origem);
+  return responderJson({ ok: true }, 200, origem);
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/whatsapp") {
+      if (request.method === "GET") {
+        // Verificação do webhook (Meta envia hub.mode/hub.verify_token/hub.challenge)
+        const mode = url.searchParams.get("hub.mode");
+        const token = url.searchParams.get("hub.verify_token");
+        const challenge = url.searchParams.get("hub.challenge");
+        if (mode === "subscribe" && env.WHATSAPP_VERIFY_TOKEN && token === env.WHATSAPP_VERIFY_TOKEN) {
+          return new Response(challenge || "", { status: 200 });
+        }
+        return new Response("forbidden", { status: 403 });
+      }
+      if (request.method === "POST") return tratarWhatsappPost(request, env, ctx);
+      return new Response("method not allowed", { status: 405 });
+    }
+    if (url.pathname === "/api/whatsapp/testar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarWhatsappTestar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
     if (url.pathname === "/api/financeiro") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "GET") return tratarFinanceiro(request, env);

@@ -452,6 +452,31 @@
       </div>
     </div>
 
+    <!-- WhatsApp (protótipo — só subsíndico) -->
+    <div id="bloco-whatsapp" class="secao">
+      <h2>WhatsApp (protótipo)</h2>
+      <p class="sub">Teste da IA respondendo pelo WhatsApp. Isolado do restante do sistema — para validar antes de integrar.</p>
+
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px">1. Configurar o webhook no Meta</h2>
+        <label>URL de callback (cole no painel do Meta)</label>
+        <input id="wa-url" type="text" readonly style="margin-bottom:12px;background:#f7fbfa">
+        <p class="sub" style="margin:0 0 6px"><strong>Verify token:</strong> escolha um texto qualquer e coloque o <em>mesmo</em> valor no campo do Meta e no secret <code>WHATSAPP_VERIFY_TOKEN</code> do Worker (Cloudflare).</p>
+        <p class="sub" style="margin:0">Ainda no Worker, defina os secrets <code>WHATSAPP_TOKEN</code> e <code>WHATSAPP_PHONE_ID</code> (e, opcional, <code>WHATSAPP_API_VERSION</code>). Depois de salvar/verificar no Meta e assinar o campo <em>messages</em>, mande uma mensagem para o número do WhatsApp e a IA responde.</p>
+      </div>
+
+      <div class="cartao">
+        <h2 style="font-size:17px;margin:0 0 8px">2. Testar o envio</h2>
+        <p class="sub" style="margin:0 0 12px">Dispara uma mensagem para um número (que precisa estar entre os <em>números de teste</em> liberados no Meta). Valida se o token e o phone_id estão corretos.</p>
+        <div class="linha-form">
+          <div class="campo"><label>Número (DDI + DDD + número)</label><input id="wa-num" type="text" placeholder="Ex.: 5579999999999"></div>
+          <div class="campo"><label>Mensagem</label><input id="wa-msg" type="text" value="Teste do Coral Assist via WhatsApp ✅"></div>
+        </div>
+        <button class="acao" id="wa-enviar">Enviar mensagem de teste</button>
+        <p class="msg" id="wa-status"></p>
+      </div>
+    </div>
+
   </div>
 
   <script src="assets/config.js"></script>
@@ -576,6 +601,7 @@
           { id: "bloco-licencas",    rotulo: "Licenças",            visivel: podeContratos },
           { id: "bloco-func",        rotulo: "Funcionários",        visivel: admin },
           { id: "bloco-docs",        rotulo: "Documentos",          visivel: true },
+          { id: "bloco-whatsapp",    rotulo: "WhatsApp",            visivel: papel === "subsindico" },
           { id: "bloco-logins",      rotulo: "Logins & papéis",     visivel: ehGestor }
         ];
         montarAbas(SECOES);
@@ -585,6 +611,7 @@
         if (ehMoradorComum) carregarMinhaUnidade();
         if (veOcorrencias) iniciarOcorrencias(ehGestor, ehPortaria);
         if (podeContratos) { carregarContratos(); carregarLicencas(); }
+        if (papel === "subsindico") iniciarWhatsapp();
         carregarDocumentosPortal(admin);
       } catch (e) {
         $("carregando").innerHTML = "Erro ao carregar o painel:<br><b style='color:#c0392b'>" +
@@ -1885,6 +1912,22 @@
     if (elCiaEnviar) {
       elCiaEnviar.addEventListener("click", perguntarContratos);
       $("cia-pergunta").addEventListener("keydown", function (e) { if (e.key === "Enter") perguntarContratos(); });
+    }
+
+    // ---- WhatsApp (protótipo, só subsíndico) ----
+    function iniciarWhatsapp() {
+      var url = $("wa-url"); if (url) url.value = location.origin + "/api/whatsapp";
+      var bt = $("wa-enviar");
+      if (bt) bt.addEventListener("click", async function () {
+        const st = $("wa-status"); st.textContent = ""; st.className = "msg";
+        const numero = ($("wa-num").value || "").replace(/\D/g, "");
+        if (numero.length < 10) { st.textContent = "Informe o número com DDI + DDD (ex.: 5579...)."; st.className = "msg err"; return; }
+        this.disabled = true; st.textContent = "Enviando…";
+        const r = await api("/api/whatsapp/testar", "POST", { numero: numero, mensagem: $("wa-msg").value });
+        this.disabled = false;
+        if (r.ok) { st.textContent = "Mensagem enviada. Confira o WhatsApp desse número."; st.className = "msg ok"; }
+        else { st.textContent = "Falha: " + ((r.dados && r.dados.erro) || "verifique os secrets do Worker e se o número está liberado para teste no Meta."); st.className = "msg err"; }
+      });
     }
 
     iniciar();
