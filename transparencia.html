@@ -79,11 +79,12 @@
     <h2>O que você paga e o que isso cobre</h2>
     <p class="sub">Valores aprovados na Assembleia Geral Extraordinária de 25/11/2025.</p>
     <div class="kpi-grade">
-      <div class="kpi"><span class="rotulo">Taxa condominial ordinária</span><span class="valor coral">R$ 395,00</span><span class="apoio">Vencimento todo dia 10</span></div>
-      <div class="kpi"><span class="rotulo">Taxa extra</span><span class="valor">R$ 72,89</span><span class="apoio">Parcela mensal em 15x</span></div>
-      <div class="kpi"><span class="rotulo">Fundo de reserva</span><span class="valor">2%</span><span class="apoio">Reserva para emergências</span></div>
-      <div class="kpi"><span class="rotulo">Investimentos</span><span class="valor">2%</span><span class="apoio">Melhorias no condomínio</span></div>
+      <div class="kpi"><span class="rotulo">Taxa condominial ordinária</span><span class="valor coral" data-fin="taxa_ordinaria">•••</span><span class="apoio">Vencimento todo dia 10</span></div>
+      <div class="kpi"><span class="rotulo">Taxa extra</span><span class="valor" data-fin="taxa_extra">•••</span><span class="apoio">Parcela mensal em 15x</span></div>
+      <div class="kpi"><span class="rotulo">Fundo de reserva</span><span class="valor" data-fin="taxa_fundo">•••</span><span class="apoio">Reserva para emergências</span></div>
+      <div class="kpi"><span class="rotulo">Investimentos</span><span class="valor" data-fin="taxa_investimentos">•••</span><span class="apoio">Melhorias no condomínio</span></div>
     </div>
+    <p class="nota" id="notaTaxaGate" style="margin-top:16px">Os valores da taxa são exibidos apenas para moradores cadastrados. <a href="entrar.html">Entre para ver</a>.</p>
 
     <div class="grade g2 mt-40">
       <div class="card card-borda">
@@ -128,10 +129,10 @@
 
     <div id="painelFinanceiro" class="oculto">
       <div class="kpi-grade">
-        <div class="kpi"><span class="rotulo">Saldo em 31/03/2026</span><span class="valor">R$ 108.911,99</span><span class="apoio">Caixa do mês anterior</span></div>
-        <div class="kpi"><span class="rotulo">Receita de abril</span><span class="valor verde">R$ 91.337,82</span><span class="apoio">Antecipada pela garantidora</span></div>
-        <div class="kpi"><span class="rotulo">Despesas de abril</span><span class="valor coral">R$ 70.487,38</span><span class="apoio">Soma dos 12 lançamentos</span></div>
-        <div class="kpi"><span class="rotulo">Investimento em CFTV</span><span class="valor">R$ 13.440,00</span><span class="apoio">1ª de 15 parcelas</span></div>
+        <div class="kpi"><span class="rotulo">Saldo em 31/03/2026</span><span class="valor" data-fin="dem_saldo">•••</span><span class="apoio">Caixa do mês anterior</span></div>
+        <div class="kpi"><span class="rotulo">Receita de abril</span><span class="valor verde" data-fin="dem_receita">•••</span><span class="apoio">Antecipada pela garantidora</span></div>
+        <div class="kpi"><span class="rotulo">Despesas de abril</span><span class="valor coral" data-fin="dem_despesas">•••</span><span class="apoio">Soma dos 12 lançamentos</span></div>
+        <div class="kpi"><span class="rotulo">Investimento em CFTV</span><span class="valor" data-fin="dem_cftv">•••</span><span class="apoio">1ª de 15 parcelas</span></div>
       </div>
 
       <div class="gcaixa mt-32">
@@ -141,99 +142,12 @@
           <button type="button" id="verGrafico" aria-pressed="true">Gráfico</button>
           <button type="button" id="verTabela" aria-pressed="false">Tabela</button>
         </div>
-        <div class="barras" id="graficoDespesas">
-        <div class="barra-linha">
-          <span class="brotulo">Mão de obra terceirizada</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="100.00%" style="width:100.00%"></span></span>
-          <span class="bvalor"><b>R$ 37.025,42</b></span>
-          <span class="barra-dica"><b>Mão de obra terceirizada</b>Uniserv<br>R$ 37.025,42 · 52.5% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">CFTV — parcela 1 de 15</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="36.30%" style="width:36.30%"></span></span>
-          <span class="bvalor"><b>R$ 13.440,00</b></span>
-          <span class="barra-dica"><b>CFTV — parcela 1 de 15</b>Grupo AjuTec · investimento em segurança<br>R$ 13.440,00 · 19.1% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">Outras despesas</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="13.17%" style="width:13.17%"></span></span>
-          <span class="bvalor"><b>R$ 4.876,91</b></span>
-          <span class="barra-dica"><b>Outras despesas</b>Limpeza, material de consumo e diversos<br>R$ 4.876,91 · 6.9% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">Energia elétrica</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="11.08%" style="width:11.08%"></span></span>
-          <span class="bvalor"><b>R$ 4.103,81</b></span>
-          <span class="barra-dica"><b>Energia elétrica</b>Energisa · áreas comuns<br>R$ 4.103,81 · 5.8% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">Gás</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="6.59%" style="width:6.59%"></span></span>
-          <span class="bvalor"><b>R$ 2.441,56</b></span>
-          <span class="barra-dica"><b>Gás</b>Supergasbras · áreas comuns<br>R$ 2.441,56 · 3.5% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">Manutenção predial</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="5.13%" style="width:5.13%"></span></span>
-          <span class="bvalor"><b>R$ 1.900,00</b></span>
-          <span class="barra-dica"><b>Manutenção predial</b>Segel Multi Soluções · bombas, piscina e elétrica<br>R$ 1.900,00 · 2.7% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">Assessoria jurídica</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="4.38%" style="width:4.38%"></span></span>
-          <span class="bvalor"><b>R$ 1.621,00</b></span>
-          <span class="barra-dica"><b>Assessoria jurídica</b>Assis Mendonça Advogados Associados<br>R$ 1.621,00 · 2.3% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">Administradora</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="4.33%" style="width:4.33%"></span></span>
-          <span class="bvalor"><b>R$ 1.604,17</b></span>
-          <span class="barra-dica"><b>Administradora</b>Excelência Condominial<br>R$ 1.604,17 · 2.3% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">Jardinagem</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="3.24%" style="width:3.24%"></span></span>
-          <span class="bvalor"><b>R$ 1.200,00</b></span>
-          <span class="barra-dica"><b>Jardinagem</b>J.M Paisagismo<br>R$ 1.200,00 · 1.7% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">Elevadores</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="3.09%" style="width:3.09%"></span></span>
-          <span class="bvalor"><b>R$ 1.144,20</b></span>
-          <span class="barra-dica"><b>Elevadores</b>Otis Elevadores<br>R$ 1.144,20 · 1.6% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">Seguro predial</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="3.05%" style="width:3.05%"></span></span>
-          <span class="bvalor"><b>R$ 1.130,21</b></span>
-          <span class="barra-dica"><b>Seguro predial</b>Allianz · parcela 1 de 6<br>R$ 1.130,21 · 1.6% do total</span>
-        </div>
-        <div class="barra-linha">
-          <span class="brotulo">Água</span>
-          <span class="btrilho"><span class="bpreenche" data-largura="0.40%" style="width:0.40%"></span></span>
-          <span class="bvalor"><b>R$ 0,10</b></span>
-          <span class="barra-dica"><b>Água</b>IGUÁ Saneamento<br>R$ 0,10 · 0.0% do total</span>
-        </div>
-        </div>
-        <div class="geixo"><span>R$ 0</span><span>R$ 18.512,71</span><span>R$ 37.025,42</span></div>
+        <div class="barras" id="graficoDespesas"></div>
+        <div class="geixo"><span>R$ 0</span><span data-fin="eixo_meio">—</span><span data-fin="eixo_maior">—</span></div>
         <div class="tabela-wrap oculto mt-16" id="tabelaDespesas">
           <table class="dados">
             <thead><tr><th>Categoria</th><th class="num">Valor</th><th class="num">Participação</th></tr></thead>
-            <tbody>
-          <tr><td><strong>Mão de obra terceirizada</strong><br><span style="font-size:13px;color:var(--texto-fraco)">Uniserv</span></td><td class="num">R$ 37.025,42</td><td class="num">52.5%</td></tr>
-          <tr><td><strong>CFTV — parcela 1 de 15</strong><br><span style="font-size:13px;color:var(--texto-fraco)">Grupo AjuTec · investimento em segurança</span></td><td class="num">R$ 13.440,00</td><td class="num">19.1%</td></tr>
-          <tr><td><strong>Outras despesas</strong><br><span style="font-size:13px;color:var(--texto-fraco)">Limpeza, material de consumo e diversos</span></td><td class="num">R$ 4.876,91</td><td class="num">6.9%</td></tr>
-          <tr><td><strong>Energia elétrica</strong><br><span style="font-size:13px;color:var(--texto-fraco)">Energisa · áreas comuns</span></td><td class="num">R$ 4.103,81</td><td class="num">5.8%</td></tr>
-          <tr><td><strong>Gás</strong><br><span style="font-size:13px;color:var(--texto-fraco)">Supergasbras · áreas comuns</span></td><td class="num">R$ 2.441,56</td><td class="num">3.5%</td></tr>
-          <tr><td><strong>Manutenção predial</strong><br><span style="font-size:13px;color:var(--texto-fraco)">Segel Multi Soluções · bombas, piscina e elétrica</span></td><td class="num">R$ 1.900,00</td><td class="num">2.7%</td></tr>
-          <tr><td><strong>Assessoria jurídica</strong><br><span style="font-size:13px;color:var(--texto-fraco)">Assis Mendonça Advogados Associados</span></td><td class="num">R$ 1.621,00</td><td class="num">2.3%</td></tr>
-          <tr><td><strong>Administradora</strong><br><span style="font-size:13px;color:var(--texto-fraco)">Excelência Condominial</span></td><td class="num">R$ 1.604,17</td><td class="num">2.3%</td></tr>
-          <tr><td><strong>Jardinagem</strong><br><span style="font-size:13px;color:var(--texto-fraco)">J.M Paisagismo</span></td><td class="num">R$ 1.200,00</td><td class="num">1.7%</td></tr>
-          <tr><td><strong>Elevadores</strong><br><span style="font-size:13px;color:var(--texto-fraco)">Otis Elevadores</span></td><td class="num">R$ 1.144,20</td><td class="num">1.6%</td></tr>
-          <tr><td><strong>Seguro predial</strong><br><span style="font-size:13px;color:var(--texto-fraco)">Allianz · parcela 1 de 6</span></td><td class="num">R$ 1.130,21</td><td class="num">1.6%</td></tr>
-          <tr><td><strong>Água</strong><br><span style="font-size:13px;color:var(--texto-fraco)">IGUÁ Saneamento</span></td><td class="num">R$ 0,10</td><td class="num">0.0%</td></tr>
-          <tr><td><strong>Total</strong></td><td class="num"><strong>R$ 70.487,38</strong></td><td class="num">100,0%</td></tr>
-            </tbody>
+            <tbody id="corpoTabelaDespesas"></tbody>
           </table>
         </div>
         <p class="gnota">A mão de obra terceirizada representa mais da metade da despesa mensal. O CFTV é investimento não recorrente, parcelado em 15 vezes. Dados de referência sujeitos à conferência do Conselho Fiscal.</p>

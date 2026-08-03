@@ -153,7 +153,7 @@ __CONSULTIVO__
       <div class="card card-borda">
         <h3>Assembleia Geral Extraordinária · 25/11/2025</h3>
         <ul class="regra-lista mt-8">
-          <li>Taxa condominial aprovada em R$ 395,00, com vencimento dia 10.</li>
+          <li>Aprovação da taxa condominial e do vencimento no dia 10.</li>
           <li>Contratação da terceirizada Uniserv para mão de obra (58 votos).</li>
           <li>Contratação da garantidora DSC, com deságio de 4,10%.</li>
           <li>Aprovação do Regimento Interno.</li>
@@ -177,20 +177,8 @@ GOVERNANCA = (GOVERNANCA
 # ==================================================================
 # TRANSPARÊNCIA
 # ==================================================================
-DESPESAS = [
-    ("Mão de obra terceirizada", "Uniserv", 37025.42),
-    ("CFTV — parcela 1 de 15", "Grupo AjuTec · investimento em segurança", 13440.00),
-    ("Outras despesas", "Limpeza, material de consumo e diversos", 4876.91),
-    ("Energia elétrica", "Energisa · áreas comuns", 4103.81),
-    ("Gás", "Supergasbras · áreas comuns", 2441.56),
-    ("Manutenção predial", "Segel Multi Soluções · bombas, piscina e elétrica", 1900.00),
-    ("Assessoria jurídica", "Assis Mendonça Advogados Associados", 1621.00),
-    ("Administradora", "Excelência Condominial", 1604.17),
-    ("Jardinagem", "J.M Paisagismo", 1200.00),
-    ("Elevadores", "Otis Elevadores", 1144.20),
-    ("Seguro predial", "Allianz · parcela 1 de 6", 1130.21),
-    ("Água", "IGUÁ Saneamento", 0.10),
-]
+# As despesas de abril (valores por fornecedor) agora vivem no Worker
+# (src/index.js FINANCEIRO) e são servidas só a usuários logados via /api/financeiro.
 
 CONTRATOS = [
     ("Uniserv", "Mão de obra: portaria, limpeza e ronda (9 colaboradores)", "— (a confirmar)", "Renovação automática", "Ativo"),
@@ -206,36 +194,6 @@ CONTRATOS = [
 ]
 
 
-def _barras():
-    maior = max(d[2] for d in DESPESAS)
-    total = sum(d[2] for d in DESPESAS)
-    linhas = []
-    for nome, detalhe, valor in DESPESAS:
-        largura = max(valor / maior * 100, 0.4)
-        parte = valor / total * 100
-        linhas.append(
-            f'        <div class="barra-linha">\n'
-            f'          <span class="brotulo">{nome}</span>\n'
-            f'          <span class="btrilho"><span class="bpreenche" data-largura="{largura:.2f}%" style="width:{largura:.2f}%"></span></span>\n'
-            f'          <span class="bvalor"><b>R$ {brl(valor)}</b></span>\n'
-            f'          <span class="barra-dica"><b>{nome}</b>{detalhe}<br>R$ {brl(valor)} · {parte:.1f}% do total</span>\n'
-            f'        </div>'
-        )
-    return "\n".join(linhas), total, maior
-
-
-def _tabela_despesas():
-    total = sum(d[2] for d in DESPESAS)
-    linhas = []
-    for nome, detalhe, valor in DESPESAS:
-        linhas.append(
-            f'          <tr><td><strong>{nome}</strong><br><span style="font-size:13px;color:var(--texto-fraco)">{detalhe}</span></td>'
-            f'<td class="num">R$ {brl(valor)}</td><td class="num">{valor / total * 100:.1f}%</td></tr>'
-        )
-    linhas.append(f'          <tr><td><strong>Total</strong></td><td class="num"><strong>R$ {brl(total)}</strong></td><td class="num">100,0%</td></tr>')
-    return "\n".join(linhas)
-
-
 def _tabela_contratos():
     cores = {"Ativo": "tag-agua", "Revisar": "", "Em execução": "tag-neutro", "Renovar em nov/2026": ""}
     linhas = []
@@ -248,8 +206,6 @@ def _tabela_contratos():
     return "\n".join(linhas)
 
 
-_BARRAS, _TOTAL, _MAIOR = _barras()
-
 TRANSPARENCIA = topo_pagina(
     "Transparência",
     "Como a taxa condominial é composta, para onde vai o dinheiro e quais contratos estão vigentes.",
@@ -260,11 +216,12 @@ TRANSPARENCIA = topo_pagina(
     <h2>O que você paga e o que isso cobre</h2>
     <p class="sub">Valores aprovados na Assembleia Geral Extraordinária de 25/11/2025.</p>
     <div class="kpi-grade">
-      <div class="kpi"><span class="rotulo">Taxa condominial ordinária</span><span class="valor coral">R$ 395,00</span><span class="apoio">Vencimento todo dia 10</span></div>
-      <div class="kpi"><span class="rotulo">Taxa extra</span><span class="valor">R$ 72,89</span><span class="apoio">Parcela mensal em 15x</span></div>
-      <div class="kpi"><span class="rotulo">Fundo de reserva</span><span class="valor">2%</span><span class="apoio">Reserva para emergências</span></div>
-      <div class="kpi"><span class="rotulo">Investimentos</span><span class="valor">2%</span><span class="apoio">Melhorias no condomínio</span></div>
+      <div class="kpi"><span class="rotulo">Taxa condominial ordinária</span><span class="valor coral" data-fin="taxa_ordinaria">•••</span><span class="apoio">Vencimento todo dia 10</span></div>
+      <div class="kpi"><span class="rotulo">Taxa extra</span><span class="valor" data-fin="taxa_extra">•••</span><span class="apoio">Parcela mensal em 15x</span></div>
+      <div class="kpi"><span class="rotulo">Fundo de reserva</span><span class="valor" data-fin="taxa_fundo">•••</span><span class="apoio">Reserva para emergências</span></div>
+      <div class="kpi"><span class="rotulo">Investimentos</span><span class="valor" data-fin="taxa_investimentos">•••</span><span class="apoio">Melhorias no condomínio</span></div>
     </div>
+    <p class="nota" id="notaTaxaGate" style="margin-top:16px">Os valores da taxa são exibidos apenas para moradores cadastrados. <a href="entrar.html">Entre para ver</a>.</p>
 
     <div class="grade g2 mt-40">
       <div class="card card-borda">
@@ -309,10 +266,10 @@ TRANSPARENCIA = topo_pagina(
 
     <div id="painelFinanceiro" class="oculto">
       <div class="kpi-grade">
-        <div class="kpi"><span class="rotulo">Saldo em 31/03/2026</span><span class="valor">R$ 108.911,99</span><span class="apoio">Caixa do mês anterior</span></div>
-        <div class="kpi"><span class="rotulo">Receita de abril</span><span class="valor verde">R$ 91.337,82</span><span class="apoio">Antecipada pela garantidora</span></div>
-        <div class="kpi"><span class="rotulo">Despesas de abril</span><span class="valor coral">R$ __TOTAL__</span><span class="apoio">Soma dos 12 lançamentos</span></div>
-        <div class="kpi"><span class="rotulo">Investimento em CFTV</span><span class="valor">R$ 13.440,00</span><span class="apoio">1ª de 15 parcelas</span></div>
+        <div class="kpi"><span class="rotulo">Saldo em 31/03/2026</span><span class="valor" data-fin="dem_saldo">•••</span><span class="apoio">Caixa do mês anterior</span></div>
+        <div class="kpi"><span class="rotulo">Receita de abril</span><span class="valor verde" data-fin="dem_receita">•••</span><span class="apoio">Antecipada pela garantidora</span></div>
+        <div class="kpi"><span class="rotulo">Despesas de abril</span><span class="valor coral" data-fin="dem_despesas">•••</span><span class="apoio">Soma dos 12 lançamentos</span></div>
+        <div class="kpi"><span class="rotulo">Investimento em CFTV</span><span class="valor" data-fin="dem_cftv">•••</span><span class="apoio">1ª de 15 parcelas</span></div>
       </div>
 
       <div class="gcaixa mt-32">
@@ -322,16 +279,12 @@ TRANSPARENCIA = topo_pagina(
           <button type="button" id="verGrafico" aria-pressed="true">Gráfico</button>
           <button type="button" id="verTabela" aria-pressed="false">Tabela</button>
         </div>
-        <div class="barras" id="graficoDespesas">
-__BARRAS__
-        </div>
-        <div class="geixo"><span>R$ 0</span><span>R$ __MEIO__</span><span>R$ __MAIOR__</span></div>
+        <div class="barras" id="graficoDespesas"></div>
+        <div class="geixo"><span>R$ 0</span><span data-fin="eixo_meio">—</span><span data-fin="eixo_maior">—</span></div>
         <div class="tabela-wrap oculto mt-16" id="tabelaDespesas">
           <table class="dados">
             <thead><tr><th>Categoria</th><th class="num">Valor</th><th class="num">Participação</th></tr></thead>
-            <tbody>
-__TABELA__
-            </tbody>
+            <tbody id="corpoTabelaDespesas"></tbody>
           </table>
         </div>
         <p class="gnota">A mão de obra terceirizada representa mais da metade da despesa mensal. O CFTV é investimento não recorrente, parcelado em 15 vezes. Dados de referência sujeitos à conferência do Conselho Fiscal.</p>
@@ -372,13 +325,10 @@ __CONTRATOS__
 </section>
 """
 
+# O demonstrativo de despesas (KPIs, gráfico e tabela) é preenchido no navegador
+# a partir de /api/financeiro (endpoint autenticado) — não fica no HTML público.
 TRANSPARENCIA = (TRANSPARENCIA
-                 .replace("__BARRAS__", _BARRAS)
-                 .replace("__TABELA__", _tabela_despesas())
                  .replace("__CONTRATOS__", _tabela_contratos())
-                 .replace("__TOTAL__", brl(_TOTAL))
-                 .replace("__MEIO__", brl(_MAIOR / 2))
-                 .replace("__MAIOR__", brl(_MAIOR))
                  .replace("__I_CAD__", ic("cadeado")).replace("__I_ESC__", ic("escudo"))
                  .replace("__I_DOC2__", ic("documento")).replace("__I_BAL2__", ic("balanca")))
 

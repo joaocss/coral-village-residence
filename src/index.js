@@ -46,6 +46,29 @@ const INSTRUCAO_CONTRATOS = [
   "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li> e <strong>."
 ].join(" ");
 
+// Dados financeiros do condomínio — servidos SÓ a usuários autenticados
+// (/api/financeiro). Não ficam no HTML público: a página de transparência
+// mostra "•••" e preenche via este endpoint quando o morador está logado.
+const FINANCEIRO = {
+  mes: "abril de 2026",
+  taxa: { ordinaria: 395.00, extra: 72.89, fundo: "2%", investimentos: "2%" },
+  demonstrativo: { saldo: 108911.99, receita: 91337.82, cftv: 13440.00 },
+  despesas: [
+    ["Mão de obra terceirizada", "Uniserv", 37025.42],
+    ["CFTV — parcela 1 de 15", "Grupo AjuTec · investimento em segurança", 13440.00],
+    ["Outras despesas", "Limpeza, material de consumo e diversos", 4876.91],
+    ["Energia elétrica", "Energisa · áreas comuns", 4103.81],
+    ["Gás", "Supergasbras · áreas comuns", 2441.56],
+    ["Manutenção predial", "Segel Multi Soluções · bombas, piscina e elétrica", 1900.00],
+    ["Assessoria jurídica", "Assis Mendonça Advogados Associados", 1621.00],
+    ["Administradora", "Excelência Condominial", 1604.17],
+    ["Jardinagem", "J.M Paisagismo", 1200.00],
+    ["Elevadores", "Otis Elevadores", 1144.20],
+    ["Seguro predial", "Allianz · parcela 1 de 6", 1130.21],
+    ["Água", "IGUÁ Saneamento", 0.10]
+  ]
+};
+
 function responderJson(dados, status, origem) {
   return new Response(JSON.stringify(dados), {
     status: status,
@@ -503,9 +526,22 @@ async function tratarOcorrenciaNotificar(request, env) {
   return responderJson({ ok: true, destinos: destinos.length }, 200, origem);
 }
 
+// Financeiro do condomínio — só para usuários autenticados (qualquer papel).
+async function tratarFinanceiro(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  return responderJson(FINANCEIRO, 200, origem);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/financeiro") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "GET") return tratarFinanceiro(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
     if (url.pathname.startsWith("/api/admin/")) {
       if (request.method === "OPTIONS") return tratarOptions(env);
       return tratarAdmin(request, env, url);

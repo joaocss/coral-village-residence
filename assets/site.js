@@ -123,6 +123,70 @@
     });
   }
 
+  /* ---------- Financeiro (valores só para quem está logado) ---------- */
+  // A página de transparência mostra "•••" nos valores; quando há sessão
+  // válida, busca /api/financeiro (endpoint autenticado) e preenche. Sem login,
+  // os números não existem no HTML — só o placeholder.
+  (function () {
+    if (!document.querySelector("[data-fin]")) return; // não é a transparência
+    if (!temSessaoValida()) return;                    // sem login: mantém mascarado
+    var token = "";
+    try {
+      var s = JSON.parse(localStorage.getItem("sb-ghavsszbgdpzdvzwyafu-auth-token"));
+      token = (s && s.access_token) || (s && s.currentSession && s.currentSession.access_token) || "";
+    } catch (e) { return; }
+    if (!token) return;
+
+    function brl(v) { return "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function escTxt(t) {
+      return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+      });
+    }
+    function setFin(chave, valor) {
+      document.querySelectorAll('[data-fin="' + chave + '"]').forEach(function (el) { el.textContent = valor; });
+    }
+    function renderDespesas(despesas) {
+      var maior = despesas.reduce(function (m, d) { return Math.max(m, d[2]); }, 0);
+      var total = despesas.reduce(function (a, d) { return a + d[2]; }, 0);
+      var grafico = document.getElementById("graficoDespesas");
+      if (grafico) grafico.innerHTML = despesas.map(function (d) {
+        var largura = Math.max(d[2] / maior * 100, 0.4).toFixed(2);
+        var parte = (d[2] / total * 100).toFixed(1);
+        return '<div class="barra-linha"><span class="brotulo">' + escTxt(d[0]) + '</span>' +
+          '<span class="btrilho"><span class="bpreenche" data-largura="' + largura + '%" style="width:0"></span></span>' +
+          '<span class="bvalor"><b>' + brl(d[2]) + '</b></span>' +
+          '<span class="barra-dica"><b>' + escTxt(d[0]) + '</b>' + escTxt(d[1]) + '<br>' + brl(d[2]) + ' · ' + parte + '% do total</span></div>';
+      }).join("");
+      var corpo = document.getElementById("corpoTabelaDespesas");
+      if (corpo) corpo.innerHTML = despesas.map(function (d) {
+        return '<tr><td><strong>' + escTxt(d[0]) + '</strong><br><span style="font-size:13px;color:var(--texto-fraco)">' + escTxt(d[1]) +
+          '</span></td><td class="num">' + brl(d[2]) + '</td><td class="num">' + (d[2] / total * 100).toFixed(1) + '%</td></tr>';
+      }).join("") + '<tr><td><strong>Total</strong></td><td class="num"><strong>' + brl(total) + '</strong></td><td class="num">100,0%</td></tr>';
+      setFin("dem_despesas", brl(total));
+      setFin("eixo_meio", brl(maior / 2));
+      setFin("eixo_maior", brl(maior));
+      animarBarras(grafico);
+    }
+
+    fetch("/api/financeiro", { headers: { "Authorization": "Bearer " + token } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (dados) {
+        if (!dados || !dados.taxa) return;
+        setFin("taxa_ordinaria", brl(dados.taxa.ordinaria));
+        setFin("taxa_extra", brl(dados.taxa.extra));
+        setFin("taxa_fundo", dados.taxa.fundo);
+        setFin("taxa_investimentos", dados.taxa.investimentos);
+        setFin("dem_saldo", brl(dados.demonstrativo.saldo));
+        setFin("dem_receita", brl(dados.demonstrativo.receita));
+        setFin("dem_cftv", brl(dados.demonstrativo.cftv));
+        renderDespesas(dados.despesas || []);
+        var nota = document.getElementById("notaTaxaGate");
+        if (nota) nota.style.display = "none";
+      })
+      .catch(function () {});
+  })();
+
   /* ---------- Formulário de contato (Web3Forms) ---------- */
   var formContato = document.getElementById("formContato");
   if (formContato) {
