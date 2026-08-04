@@ -2,6 +2,9 @@
 
 > Documento vivo. Base: Coral Village Residence (em produção). Decisões tomadas com o João em 03/08/2026.
 > Versão visual (Artifact): https://claude.ai/code/artifact/7e2a3fe5-c495-4aef-a45b-65e25b0c32f2
+>
+> **Extensão multi-segmento** (condomínio + escola + salão): ver `02-multi-segmento.md`
+> (Artifact: https://claude.ai/code/artifact/29ac5469-394c-4c5f-b78f-84ac883dc2cf).
 
 ## Decisões travadas
 

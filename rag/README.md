@@ -84,6 +84,43 @@ var API_CHAT = "/api/chat";
 Com isso o widget passa a usar o RAG real; em falha de rede, cai para a base local
 de demonstração. Rode `python build.py` na raiz não é necessário (site.js é asset).
 
+## Base de Conhecimento (IA) — ingestão incremental (aba do painel)
+
+Módulo separado no painel (`Base de Conhecimento (IA)`, só síndico/subsíndico/gestão):
+a gestão **sobe arquivos** e **conversa** com a IA sobre eles, com o histórico da
+conversa preservado. Segue a premissa do repo `rag-ingestao-incremental`:
+
+- **P1 Idempotência** — reenviar o mesmo arquivo (mesmo `hash_arquivo`) não gasta API.
+- **P2 Incrementalidade** — ao substituir um documento, só os trechos que mudaram
+  (por `hash_conteudo`) são re-embeddados; o resto reaproveita o vetor da versão anterior.
+- **P3 Publicação atômica** — a nova versão só entra no retrieval quando pronta
+  (`ia_publicar_versao`); a base nunca fica meio-antiga/meio-nova.
+- **P7 Exclusão lógica** — excluir remove do retrieval na hora, mas a versão fica
+  arquivada para auditoria.
+
+Tabelas e funções: [`db/base-conhecimento-ia.sql`](../db/base-conhecimento-ia.sql)
+(`ia_documentos` / `ia_versoes` / `ia_trechos`, funções `ia_buscar_trechos`,
+`ia_publicar_versao`, `ia_limpar_versoes_antigas`). Rode esse SQL **uma vez** no
+SQL Editor do Supabase, depois de `schema.sql`.
+
+Endpoints do Worker (todos exigem papel de gestão): `POST /api/ia/ingerir`,
+`GET /api/ia/documentos`, `POST /api/ia/excluir`, `POST /api/ia/chat`.
+No uso normal a ingestão acontece pela própria aba (o navegador extrai o texto —
+PDF via pdf.js, XLSX via SheetJS, TXT/MD/CSV direto — e o Worker vetoriza).
+
+### Carregar uma pasta inteira de uma vez (bulk)
+Para semear a base sem clicar arquivo por arquivo, use
+[`ingerir_base_ia.py`](ingerir_base_ia.py) — mesma lógica incremental, em Python:
+
+```bash
+cd rag
+python ingerir_base_ia.py --pasta "C:\caminho\da\pasta" --categoria manuais
+python ingerir_base_ia.py --arquivo doc.pdf --titulo "Regimento 2024"
+```
+
+Lê PDF, DOCX, TXT, MD, CSV e XLSX. Reprocessar a pasta não gasta API para o que
+não mudou. Usa as mesmas chaves de `rag/.env`.
+
 ## Trocar a chave (do João → do condomínio)
 Só troque o secret `OPENAI_API_KEY` no painel do Cloudflare e redeploye.
 Nada no site ou no código muda.

@@ -64,6 +64,19 @@
   #app > .secao { display:none; }
   #app > .secao.mostrar { display:block; }
   #app { display:none; }
+  /* Base de Conhecimento (IA) — chat multi-turno */
+  .ia-thread { display:flex; flex-direction:column; gap:10px; max-height:440px; overflow-y:auto;
+    margin:12px 0; padding:4px 2px; }
+  .ia-msg { max-width:88%; padding:10px 14px; border-radius:13px; font-size:14.5px; line-height:1.55; }
+  .ia-msg.user { align-self:flex-end; background:var(--marinho); color:#fff; }
+  .ia-msg.bot { align-self:flex-start; background:#f7fbfa; border:1px solid var(--linha); }
+  .ia-msg.bot p { margin:0 0 8px; } .ia-msg.bot p:last-child { margin:0; }
+  .ia-msg.bot ul { margin:6px 0; padding-left:20px; }
+  .ia-msg .fontes { font-size:11.5px; color:var(--suave); margin-top:8px; }
+  .ia-vazio-chat { color:var(--suave); font-size:14px; text-align:center; padding:26px 12px; }
+  .ia-flog { font-size:13px; margin:4px 0; padding:8px 10px; border-radius:8px; background:#f7fbfa;
+    border:1px solid var(--linha); }
+  .ia-flog.ok { border-color:#bfe3dd; } .ia-flog.dup { color:#a35b00; } .ia-flog.err { color:#c0392b; }
 </style>
 </head>
 <body>
@@ -424,6 +437,46 @@
       </div>
     </div>
 
+    <!-- Base de Conhecimento (IA) — workspace da gestão: subir arquivos + conversar -->
+    <div id="bloco-ia" class="secao">
+      <h2>Base de Conhecimento (IA)</h2>
+      <p class="sub">Suba arquivos e converse com a IA sobre eles. A conversa mantém o contexto, e a ingestão é incremental: reenviar o mesmo arquivo não reprocessa nada, e substituir um documento só re-vetoriza o que mudou.</p>
+
+      <!-- Conversa (mantém histórico) -->
+      <div class="cartao" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="font-size:17px;margin:0">Conversar com os documentos</h2>
+          <button class="acao" id="ia-nova" style="padding:6px 14px;font-size:13px;background:var(--suave)">Nova conversa</button>
+        </div>
+        <div id="ia-thread" class="ia-thread"><div class="ia-vazio-chat">Faça uma pergunta sobre os documentos da base. A IA responde só com base no que foi enviado.</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="ia-pergunta" type="text" placeholder="Ex.: Qual o prazo de garantia dos elevadores? E o reajuste?" style="flex:1;min-width:220px">
+          <button class="acao" id="ia-enviar">Enviar</button>
+        </div>
+      </div>
+
+      <!-- Adicionar documentos -->
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Adicionar documentos</h2>
+        <p class="sub" style="margin:0 0 12px">PDF (com texto), TXT, Markdown, CSV ou XLSX. Vários de uma vez. Para <strong>substituir</strong> um documento, envie o novo arquivo com o mesmo título de um já existente — vira uma nova versão automaticamente.</p>
+        <div class="linha-form">
+          <div class="campo"><label>Categoria (opcional)</label><input id="ia-categoria" type="text" placeholder="Ex.: manuais, atas, contratos"></div>
+          <div class="campo"><label>Título (opcional — vale quando você envia 1 arquivo)</label><input id="ia-titulo" type="text" placeholder="Padrão: nome do arquivo"></div>
+        </div>
+        <div class="campo"><label>Arquivos</label><input id="ia-arquivos" type="file" multiple accept=".pdf,.txt,.md,.markdown,.csv,.xlsx"></div>
+        <button class="acao" id="ia-subir">Enviar para a base</button>
+        <div id="ia-subir-log" style="margin-top:12px"></div>
+      </div>
+
+      <!-- Lista de documentos -->
+      <div class="cartao">
+        <h2 style="font-size:17px;margin:0 0 4px">Documentos na base</h2>
+        <p class="sub" style="margin:0 0 6px">O que a IA usa hoje para responder. Excluir remove do retrieval imediatamente (a versão fica arquivada para auditoria).</p>
+        <table id="ia-tab"><tbody></tbody></table>
+        <div id="ia-vazio" class="vazio">Nenhum documento na base ainda.</div>
+      </div>
+    </div>
+
     <!-- Licenças (só síndico + gestão) -->
     <div id="bloco-licencas" class="secao">
       <h2>Licenças</h2>
@@ -620,6 +673,7 @@
           { id: "bloco-cadastro",    rotulo: "Moradores",           visivel: admin },
           { id: "bloco-adv",         rotulo: "Advertências e multas", visivel: ehGestor },
           { id: "bloco-contratos",   rotulo: "Contratos",           visivel: podeContratos },
+          { id: "bloco-ia",          rotulo: "Base de Conhecimento (IA)", visivel: podeContratos },
           { id: "bloco-licencas",    rotulo: "Licenças",            visivel: podeContratos },
           { id: "bloco-func",        rotulo: "Funcionários",        visivel: admin },
           { id: "bloco-docs",        rotulo: "Documentos",          visivel: true },
@@ -632,7 +686,7 @@
         if (ehGestor) { iniciarAdvertencias(); carregarLogins(); }
         if (ehMoradorComum) carregarMinhaUnidade();
         if (veOcorrencias) iniciarOcorrencias(ehGestor, ehPortaria);
-        if (podeContratos) { carregarContratos(); carregarLicencas(); }
+        if (podeContratos) { carregarContratos(); carregarLicencas(); iniciarBaseIa(); }
         if (papel === "subsindico") iniciarWhatsapp();
         carregarDocumentosPortal(admin);
       } catch (e) {
@@ -1934,6 +1988,118 @@
     if (elCiaEnviar) {
       elCiaEnviar.addEventListener("click", perguntarContratos);
       $("cia-pergunta").addEventListener("keydown", function (e) { if (e.key === "Enter") perguntarContratos(); });
+    }
+
+    // ---- Base de Conhecimento (IA): subir arquivos + conversar (gestão) ----
+    async function hashArquivoIa(file) {
+      const buf = await file.arrayBuffer();
+      const h = await crypto.subtle.digest("SHA-256", buf);
+      return Array.prototype.map.call(new Uint8Array(h), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+    async function extrairTextoPlanilha(file) {
+      if (typeof XLSX === "undefined") throw new Error("leitor de planilha indisponível");
+      const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+      const partes = [];
+      wb.SheetNames.forEach(function (nome) { partes.push("[Planilha: " + nome + "]", XLSX.utils.sheet_to_csv(wb.Sheets[nome])); });
+      return partes.join("\n");
+    }
+    async function extrairTextoArquivoIa(file) {
+      const nome = (file.name || "").toLowerCase();
+      if (/\.pdf$/.test(nome) || file.type === "application/pdf") return await extrairTextoPdf(file);
+      if (/\.xlsx$/.test(nome)) return await extrairTextoPlanilha(file);
+      return await file.text();  // txt, md, csv e afins
+    }
+    async function subirArquivosIa() {
+      const inp = $("ia-arquivos");
+      const files = inp && inp.files ? Array.prototype.slice.call(inp.files) : [];
+      const log = $("ia-subir-log");
+      if (!files.length) { log.innerHTML = '<div class="ia-flog err">Escolha ao menos um arquivo.</div>'; return; }
+      const categoria = ($("ia-categoria").value || "").trim();
+      const tituloUnico = ($("ia-titulo").value || "").trim();
+      $("ia-subir").disabled = true; log.innerHTML = "";
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const titulo = (files.length === 1 && tituloUnico) ? tituloUnico : f.name.replace(/\.[^.]+$/, "");
+        const linha = document.createElement("div");
+        linha.className = "ia-flog"; linha.textContent = 'Lendo "' + f.name + '"…'; log.appendChild(linha);
+        try {
+          const texto = await extrairTextoArquivoIa(f);
+          if (!texto || !texto.trim()) { linha.className = "ia-flog err"; linha.textContent = '"' + f.name + '": sem texto extraível (escaneado?). Pulei.'; continue; }
+          linha.textContent = 'Enviando "' + titulo + '"…';
+          const hash = await hashArquivoIa(f);
+          const r = await api("/api/ia/ingerir", "POST", { titulo: titulo, nome_arquivo: f.name, hash_arquivo: hash, categoria: categoria, texto: texto });
+          const d = r.dados || {};
+          if (!r.ok) { linha.className = "ia-flog err"; linha.textContent = '"' + titulo + '": ' + (d.detalhe || d.erro || "falha"); continue; }
+          if (d.status === "duplicado") { linha.className = "ia-flog dup"; linha.textContent = '"' + titulo + '": idêntico ao que já está ativo — nada reprocessado.'; }
+          else if (d.status === "ativo") { linha.className = "ia-flog ok"; linha.textContent = '"' + titulo + '" ativo ✓ — ' + d.trechos + " trecho(s)" + (d.reaproveitados ? " (" + d.reaproveitados + " reaproveitado(s))" : "") + "."; }
+          else if (d.status === "falhou") { linha.className = "ia-flog err"; linha.textContent = '"' + titulo + '": ' + (d.mensagem || "não foi possível ler."); }
+          else { linha.className = "ia-flog"; linha.textContent = '"' + titulo + '": ' + JSON.stringify(d); }
+        } catch (e) { linha.className = "ia-flog err"; linha.textContent = '"' + f.name + '": ' + (e.message || e); }
+      }
+      $("ia-subir").disabled = false; inp.value = ""; carregarDocumentosIa();
+    }
+    async function carregarDocumentosIa() {
+      const r = await api("/api/ia/documentos", "GET");
+      const tb = $("ia-tab").querySelector("tbody");
+      const docs = (r.ok && Array.isArray(r.dados)) ? r.dados : [];
+      if (!docs.length) { tb.innerHTML = ""; $("ia-vazio").style.display = "block"; return; }
+      $("ia-vazio").style.display = "none";
+      tb.innerHTML = "<tr><th>Documento</th><th>Categoria</th><th>Trechos</th><th>Atualizado</th><th></th></tr>" + docs.map(function (d) {
+        const rea = d.reaproveitados ? ' <span class="vazio" style="font-size:11px">(' + d.reaproveitados + " reaprov.)</span>" : "";
+        const ver = d.versao ? ' <span class="tag ok2">v' + d.versao + "</span>" : "";
+        return "<tr><td><strong>" + esc(d.titulo) + "</strong>" + ver + "</td><td>" + esc(d.categoria || "—") +
+          "</td><td>" + (d.trechos || 0) + rea + "</td><td>" + fmtData(d.atualizado_em) +
+          '</td><td><button class="lixo" data-ia-excluir="' + d.id + '" title="Excluir da base">🗑</button></td></tr>';
+      }).join("");
+    }
+    // Chat com histórico (contexto da conversa), persistido por usuário no navegador.
+    let IA_HIST = [];
+    function iaChaveHist() { return "ia_hist_" + ((PERFIL && PERFIL.id) || "anon"); }
+    function iaCarregarHist() { try { IA_HIST = JSON.parse(localStorage.getItem(iaChaveHist()) || "[]") || []; } catch (e) { IA_HIST = []; } }
+    function iaSalvarHist() { try { localStorage.setItem(iaChaveHist(), JSON.stringify(IA_HIST.slice(-20))); } catch (e) {} }
+    function iaRenderThread() {
+      const el = $("ia-thread");
+      if (!IA_HIST.length) { el.innerHTML = '<div class="ia-vazio-chat">Faça uma pergunta sobre os documentos da base. A IA responde só com base no que foi enviado.</div>'; return; }
+      el.innerHTML = IA_HIST.map(function (m) {
+        if (m.papel === "user") return '<div class="ia-msg user">' + esc(m.texto) + "</div>";
+        const fontes = m.fontes && m.fontes.length ? '<div class="fontes">Fontes: ' + esc(m.fontes.join(" · ")) + "</div>" : "";
+        return '<div class="ia-msg bot">' + limparHtmlIa(m.texto) + fontes + "</div>";
+      }).join("");
+      el.scrollTop = el.scrollHeight;
+    }
+    async function perguntarBaseIa() {
+      const inp = $("ia-pergunta"); const p = (inp.value || "").trim();
+      if (!p) return;
+      inp.value = "";
+      IA_HIST.push({ papel: "user", texto: p }); iaRenderThread();
+      const historico = IA_HIST.slice(0, -1).map(function (m) { return { papel: m.papel, texto: m.texto }; });
+      $("ia-enviar").disabled = true;
+      const el = $("ia-thread");
+      const tmp = document.createElement("div"); tmp.className = "ia-msg bot";
+      tmp.innerHTML = '<span class="vazio">Consultando os documentos…</span>'; el.appendChild(tmp); el.scrollTop = el.scrollHeight;
+      const r = await api("/api/ia/chat", "POST", { pergunta: p, historico: historico });
+      $("ia-enviar").disabled = false;
+      let resposta, fontes = [];
+      if (!r.ok) resposta = "<p>" + esc((r.dados && (r.dados.detalhe || r.dados.erro)) || "Falha ao consultar.") + "</p>";
+      else if (!r.dados || r.dados.resposta == null) resposta = "<p>Não encontrei isso nos documentos da base. Confira se o arquivo foi enviado e ficou ativo.</p>";
+      else { resposta = r.dados.resposta; fontes = r.dados.fontes || []; }
+      IA_HIST.push({ papel: "assistant", texto: resposta, fontes: fontes }); iaSalvarHist(); iaRenderThread();
+    }
+    let IA_INIT = false;
+    function iniciarBaseIa() {
+      if (IA_INIT) return; IA_INIT = true;
+      iaCarregarHist(); iaRenderThread(); carregarDocumentosIa();
+      $("ia-enviar").addEventListener("click", perguntarBaseIa);
+      $("ia-pergunta").addEventListener("keydown", function (e) { if (e.key === "Enter") perguntarBaseIa(); });
+      $("ia-subir").addEventListener("click", subirArquivosIa);
+      $("ia-nova").addEventListener("click", function () { IA_HIST = []; iaSalvarHist(); iaRenderThread(); });
+      $("ia-tab").addEventListener("click", async function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest("[data-ia-excluir]") : null;
+        if (!btn) return;
+        if (!confirm("Excluir este documento da base da IA? Ele deixa de ser usado nas respostas (fica arquivado para auditoria).")) return;
+        const r = await api("/api/ia/excluir", "POST", { documento_id: Number(btn.dataset.iaExcluir) });
+        if (r.ok) carregarDocumentosIa(); else alert("Falha ao excluir: " + ((r.dados && r.dados.erro) || ""));
+      });
     }
 
     // ---- WhatsApp (protótipo, só subsíndico) ----
