@@ -393,13 +393,16 @@
       <p class="sub">Contratos do condomínio. Acesso restrito ao síndico e à gestão.</p>
 
       <div class="cartao" style="margin-bottom:16px">
-        <h2 style="font-size:17px;margin:0 0 4px">Acompanhamento inteligente</h2>
-        <p class="sub" style="margin:0 0 12px">Pergunte sobre os contratos cadastrados — a IA responde com base no texto deles (só o que foi anexado e ingerido).</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <input id="cia-pergunta" type="text" placeholder="Ex.: Quando vence o contrato da Uniserv? Qual o índice de reajuste?" style="flex:1;min-width:220px">
-          <button class="acao" id="cia-enviar">Perguntar</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="font-size:17px;margin:0">Acompanhamento inteligente</h2>
+          <button class="acao" id="cia-nova" style="padding:6px 14px;font-size:13px;background:var(--suave)">Nova conversa</button>
         </div>
-        <div id="cia-resposta" style="margin-top:14px"></div>
+        <p class="sub" style="margin:4px 0 0">Pergunte sobre os contratos cadastrados — a IA responde com base no texto deles (só o que foi anexado e ingerido). A conversa mantém o contexto.</p>
+        <div id="cia-thread" class="ia-thread"><div class="ia-vazio-chat">Pergunte sobre os contratos cadastrados. A IA responde só com base no texto deles.</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="cia-pergunta" type="text" placeholder="Ex.: Quando vence o contrato da Uniserv? E o índice de reajuste?" style="flex:1;min-width:220px">
+          <button class="acao" id="cia-enviar">Enviar</button>
+        </div>
       </div>
 
       <div class="cartao">
@@ -1968,26 +1971,47 @@
         return ["p", "ul", "li", "strong", "br", "em"].indexOf(tag.toLowerCase()) === -1 ? "" : "<" + barra + tag.toLowerCase() + ">";
       });
     }
+    // Multi-turno (mesmo padrão da Base de Conhecimento), escopado só aos contratos.
+    let CIA_HIST = [];
+    function ciaChaveHist() { return "cia_hist_" + ((PERFIL && PERFIL.id) || "anon"); }
+    function ciaCarregarHist() { try { CIA_HIST = JSON.parse(localStorage.getItem(ciaChaveHist()) || "[]") || []; } catch (e) { CIA_HIST = []; } }
+    function ciaSalvarHist() { try { localStorage.setItem(ciaChaveHist(), JSON.stringify(CIA_HIST.slice(-20))); } catch (e) {} }
+    function ciaRenderThread() {
+      const el = $("cia-thread");
+      if (!el) return;
+      if (!CIA_HIST.length) { el.innerHTML = '<div class="ia-vazio-chat">Pergunte sobre os contratos cadastrados. A IA responde só com base no texto deles.</div>'; return; }
+      el.innerHTML = CIA_HIST.map(function (m) {
+        if (m.papel === "user") return '<div class="ia-msg user">' + esc(m.texto) + "</div>";
+        const fontes = m.fontes && m.fontes.length ? '<div class="fontes">Fonte: ' + esc(m.fontes.join(" · ")) + "</div>" : "";
+        return '<div class="ia-msg bot">' + limparHtmlIa(m.texto) + fontes + "</div>";
+      }).join("");
+      el.scrollTop = el.scrollHeight;
+    }
     var elCiaEnviar = $("cia-enviar");
     async function perguntarContratos() {
-      const p = ($("cia-pergunta").value || "").trim();
-      const alvo = $("cia-resposta");
-      if (!p) { alvo.innerHTML = ""; return; }
+      const inp = $("cia-pergunta"); const p = (inp.value || "").trim();
+      if (!p) return;
+      inp.value = "";
+      CIA_HIST.push({ papel: "user", texto: p }); ciaRenderThread();
+      const historico = CIA_HIST.slice(0, -1).map(function (m) { return { papel: m.papel, texto: m.texto }; });
       elCiaEnviar.disabled = true;
-      alvo.innerHTML = '<span class="vazio">Consultando os contratos…</span>';
-      const r = await api("/api/contratos/chat", "POST", { pergunta: p });
+      const el = $("cia-thread");
+      const tmp = document.createElement("div"); tmp.className = "ia-msg bot";
+      tmp.innerHTML = '<span class="vazio">Consultando os contratos…</span>'; el.appendChild(tmp); el.scrollTop = el.scrollHeight;
+      const r = await api("/api/contratos/chat", "POST", { pergunta: p, historico: historico });
       elCiaEnviar.disabled = false;
-      if (!r.ok) { alvo.innerHTML = '<span class="msg err">' + esc((r.dados && r.dados.erro) || "Falha ao consultar.") + "</span>"; return; }
-      if (!r.dados || r.dados.resposta == null) {
-        alvo.innerHTML = '<span class="vazio">Não encontrei isso nos contratos cadastrados. Confira se o PDF foi anexado e ingerido (rag/ingerir_contratos.py).</span>';
-        return;
-      }
-      const fonte = r.dados.fonte ? '<p class="vazio" style="font-size:12px;margin-top:6px">Fonte: ' + esc(r.dados.fonte) + "</p>" : "";
-      alvo.innerHTML = '<div style="background:#f7fbfa;border:1px solid var(--linha);border-radius:10px;padding:12px 14px">' + limparHtmlIa(r.dados.resposta) + "</div>" + fonte;
+      let resposta, fontes = [];
+      if (!r.ok) resposta = "<p>" + esc((r.dados && r.dados.erro) || "Falha ao consultar.") + "</p>";
+      else if (!r.dados || r.dados.resposta == null) resposta = "<p>Não encontrei isso nos contratos cadastrados. Confira se o PDF foi anexado e indexado.</p>";
+      else { resposta = r.dados.resposta; if (r.dados.fonte) fontes = [r.dados.fonte]; }
+      CIA_HIST.push({ papel: "assistant", texto: resposta, fontes: fontes }); ciaSalvarHist(); ciaRenderThread();
     }
     if (elCiaEnviar) {
+      ciaCarregarHist(); ciaRenderThread();
       elCiaEnviar.addEventListener("click", perguntarContratos);
       $("cia-pergunta").addEventListener("keydown", function (e) { if (e.key === "Enter") perguntarContratos(); });
+      var elCiaNova = $("cia-nova");
+      if (elCiaNova) elCiaNova.addEventListener("click", function () { CIA_HIST = []; ciaSalvarHist(); ciaRenderThread(); });
     }
 
     // ---- Base de Conhecimento (IA): subir arquivos + conversar (gestão) ----

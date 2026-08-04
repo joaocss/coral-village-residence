@@ -121,8 +121,15 @@ function tratarOptions(env) {
 // Núcleo do RAG: embedding -> busca pgvector (restrita aos `niveis`) -> resposta.
 // Reutilizado pelo chat público (niveis=['publico']) e pelo chat de contratos
 // (niveis=['contrato'], só gestão). Retorna { resposta, fonte } ou { resposta:null }.
-async function responderRag(env, pergunta, niveis, instrucao) {
-  // 1) Embedding da pergunta
+async function responderRag(env, pergunta, niveis, instrucao, historico) {
+  historico = Array.isArray(historico) ? historico : [];
+  // Para follow-ups ("e o prazo dele?"), enriquece a consulta com a última
+  // pergunta do usuário — melhora a recuperação sem depender só do pronome.
+  let consulta = pergunta;
+  for (let i = historico.length - 1; i >= 0; i--) {
+    if (historico[i].papel === "user") { consulta = historico[i].texto + " " + pergunta; break; }
+  }
+  // 1) Embedding da pergunta (enriquecida com o contexto da conversa)
   const emb = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
     headers: {
@@ -131,7 +138,7 @@ async function responderRag(env, pergunta, niveis, instrucao) {
     },
     body: JSON.stringify({
       model: env.MODELO_EMBEDDING || MODELO_EMBEDDING_PADRAO,
-      input: pergunta
+      input: consulta
     })
   });
   if (!emb.ok) throw new Error("embedding " + emb.status);
@@ -180,10 +187,12 @@ async function responderRag(env, pergunta, niveis, instrucao) {
       model: env.MODELO_CHAT || MODELO_CHAT_PADRAO,
       temperature: 0.2,
       max_tokens: 600,
-      messages: [
-        { role: "system", content: instrucao },
-        { role: "user", content: "TRECHOS:\n" + contexto + "\n\nPERGUNTA: " + pergunta }
-      ]
+      messages: [{ role: "system", content: instrucao }]
+        .concat(historico.map(function (m) {
+          return { role: m.papel === "assistant" ? "assistant" : "user",
+            content: String(m.texto || "").slice(0, MAX_CARACTERES_PERGUNTA) };
+        }))
+        .concat([{ role: "user", content: "TRECHOS:\n" + contexto + "\n\nPERGUNTA: " + pergunta }])
     })
   });
   if (!chat.ok) throw new Error("chat " + chat.status);
@@ -325,12 +334,17 @@ async function tratarContratosChat(request, env) {
   if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
     return responderJson({ erro: "backend não configurado" }, 500, origem);
   }
-  let pergunta = await lerPergunta(request);
-  if (pergunta === null) return responderJson({ erro: "requisição inválida" }, 400, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  let pergunta = (b && b.pergunta ? String(b.pergunta) : "").trim();
   if (!pergunta) return responderJson({ erro: "pergunta vazia" }, 400, origem);
   if (pergunta.length > MAX_CARACTERES_PERGUNTA) pergunta = pergunta.slice(0, MAX_CARACTERES_PERGUNTA);
+  const historico = Array.isArray(b && b.historico) ? b.historico.slice(-MAX_HISTORICO_IA)
+    .map(function (m) {
+      return { papel: (m && m.papel === "assistant") ? "assistant" : "user",
+        texto: String((m && m.texto) || "").slice(0, MAX_CARACTERES_PERGUNTA) };
+    }).filter(function (m) { return m.texto; }) : [];
   try {
-    const r = await responderRag(env, pergunta, ["contrato"], INSTRUCAO_CONTRATOS);
+    const r = await responderRag(env, pergunta, ["contrato"], INSTRUCAO_CONTRATOS, historico);
     return responderJson(r, 200, origem);
   } catch (e) {
     return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
