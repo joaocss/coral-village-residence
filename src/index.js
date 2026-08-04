@@ -213,7 +213,7 @@ function lerPergunta(request) {
   }).catch(function () { return null; });
 }
 
-async function tratarChat(request, env) {
+async function tratarChat(request, env, ctx) {
   const origem = env.ORIGEM_PERMITIDA || "*";
   if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
     return responderJson({ erro: "backend não configurado" }, 500, origem);
@@ -226,14 +226,21 @@ async function tratarChat(request, env) {
   // Sem login: so 'publico' e a instrucao que proibe informar valores.
   let niveis = ["publico"];
   let instrucao = INSTRUCAO_PUBLICA;
+  let usuarioId = null, papel = null;
   if (request.headers.get("Authorization")) {
     const u = await usuarioDoToken(request, env);
-    if (u && u.id) { niveis = ["publico", "morador"]; instrucao = INSTRUCAO_SISTEMA; }
+    if (u && u.id) {
+      niveis = ["publico", "morador"]; instrucao = INSTRUCAO_SISTEMA;
+      usuarioId = u.id; papel = await papelDoUsuario(env, u.id);
+    }
   }
+  const meta = { canal: "publico", papel: papel, usuario_id: usuarioId, pergunta: pergunta };
   try {
     const r = await responderRag(env, pergunta, niveis, instrucao);
+    registrarPergunta(env, ctx, meta, r, null);
     return responderJson(r, 200, origem);
   } catch (e) {
+    registrarPergunta(env, ctx, meta, null, e.message || e);
     return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
   }
 }
@@ -323,7 +330,7 @@ async function tratarContratosIngerir(request, env) {
 
 // Chat dos CONTRATOS — restrito a síndico/subsíndico/gestão. Busca só o nível
 // 'contrato', que NUNCA é servido pelo chat público.
-async function tratarContratosChat(request, env) {
+async function tratarContratosChat(request, env, ctx) {
   const origem = env.ORIGEM_PERMITIDA || "*";
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
@@ -343,10 +350,13 @@ async function tratarContratosChat(request, env) {
       return { papel: (m && m.papel === "assistant") ? "assistant" : "user",
         texto: String((m && m.texto) || "").slice(0, MAX_CARACTERES_PERGUNTA) };
     }).filter(function (m) { return m.texto; }) : [];
+  const meta = { canal: "contratos", papel: papel, usuario_id: u.id, pergunta: pergunta };
   try {
     const r = await responderRag(env, pergunta, ["contrato"], INSTRUCAO_CONTRATOS, historico);
+    registrarPergunta(env, ctx, meta, r, null);
     return responderJson(r, 200, origem);
   } catch (e) {
+    registrarPergunta(env, ctx, meta, null, e.message || e);
     return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
   }
 }
@@ -551,9 +561,11 @@ async function tratarIaExcluir(request, env) {
 
 // POST /api/ia/chat — pergunta + histórico. Mantém o contexto da conversa.
 // Body: { pergunta, historico?: [{ papel:'user'|'assistant', texto }], documento_ids?: [] }.
-async function tratarIaChat(request, env) {
+async function tratarIaChat(request, env, ctx) {
   const origem = env.ORIGEM_PERMITIDA || "*";
-  if (!(await papelGestao(request, env))) return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
+  const u = await usuarioDoToken(request, env);
+  const papelU = u && u.id ? await papelDoUsuario(env, u.id) : null;
+  if (["sindico", "subsindico", "gestao"].indexOf(papelU) === -1) return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
   if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
     return responderJson({ erro: "backend não configurado" }, 500, origem);
   }
@@ -574,6 +586,7 @@ async function tratarIaChat(request, env) {
   const filtro = Array.isArray(b && b.documento_ids)
     ? b.documento_ids.map(Number).filter(function (n) { return n > 0; }) : [];
 
+  const meta = { canal: "base-ia", papel: papelU, usuario_id: u.id, pergunta: pergunta };
   try {
     // Para follow-ups ("e o prazo dele?"), enriquece a consulta com a última
     // pergunta do usuário — melhora a recuperação sem depender só do pronome.
@@ -597,7 +610,10 @@ async function tratarIaChat(request, env) {
     });
     if (!busca.ok) throw new Error("supabase " + busca.status);
     const trechos = await busca.json();
-    if (!Array.isArray(trechos) || !trechos.length) return responderJson({ resposta: null }, 200, origem);
+    if (!Array.isArray(trechos) || !trechos.length) {
+      registrarPergunta(env, ctx, meta, { resposta: null }, null);
+      return responderJson({ resposta: null }, 200, origem);
+    }
 
     const contexto = trechos.map(function (t, i) {
       return "[" + (i + 1) + "] (" + (t.fonte || "documento") + ")\n" + t.conteudo;
@@ -618,9 +634,15 @@ async function tratarIaChat(request, env) {
     if (!chat.ok) throw new Error("chat " + chat.status);
     const cj = await chat.json();
     const resposta = (cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content ? cj.choices[0].message.content : "").trim();
-    if (!resposta) return responderJson({ resposta: null }, 200, origem);
-    return responderJson({ resposta: resposta, fontes: fontes.slice(0, 4) }, 200, origem);
+    if (!resposta) {
+      registrarPergunta(env, ctx, meta, { resposta: null }, null);
+      return responderJson({ resposta: null }, 200, origem);
+    }
+    const saida = { resposta: resposta, fontes: fontes.slice(0, 4) };
+    registrarPergunta(env, ctx, meta, saida, null);
+    return responderJson(saida, 200, origem);
   } catch (e) {
+    registrarPergunta(env, ctx, meta, null, e.message || e);
     return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
   }
 }
@@ -634,6 +656,95 @@ function cabecalhoServico(env) {
     Authorization: "Bearer " + env.SUPABASE_SERVICE_KEY,
     "Content-Type": "application/json"
   };
+}
+
+// ------------------------------------------------------------------
+// MONITORAMENTO — registra perguntas à IA e acessos ao sistema.
+// Gravação "fire-and-forget": nunca atrasa nem quebra a resposta ao usuário
+// (qualquer falha é engolida). Tabelas monitor_perguntas / monitor_acessos
+// (db/monitoramento.sql), com RLS => só a service key grava.
+// ------------------------------------------------------------------
+async function inserirMonitor(env, tabela, dados) {
+  try {
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return;
+    await fetch(env.SUPABASE_URL + "/rest/v1/" + tabela, {
+      method: "POST",
+      headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=minimal" }),
+      body: JSON.stringify(dados)
+    });
+  } catch (e) { /* monitoramento nunca interfere no fluxo principal */ }
+}
+
+// Registra uma pergunta. `resultado` é o objeto devolvido por responderRag
+// ({resposta,fonte} ou {resposta:null}); `erro` é a mensagem quando falhou.
+// Guarda só o TEXTO da resposta (sem HTML). Devolve a promessa da gravação.
+function registrarPergunta(env, ctx, dados, resultado, erro) {
+  const temResposta = !!(resultado && resultado.resposta);
+  const fonte = resultado
+    ? (resultado.fonte || (Array.isArray(resultado.fontes) ? resultado.fontes.join(" · ") : null))
+    : null;
+  const linha = {
+    canal: dados.canal,
+    papel: dados.papel || null,
+    usuario_id: dados.usuario_id || null,
+    pergunta: String(dados.pergunta || "").slice(0, MAX_CARACTERES_PERGUNTA),
+    resposta: temResposta ? tirarHtml(resultado.resposta).slice(0, 4000) : null,
+    respondida: temResposta,
+    fonte: fonte || null,
+    erro: erro ? String(erro).slice(0, 500) : null
+  };
+  const p = inserirMonitor(env, "monitor_perguntas", linha);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+  return p;
+}
+
+// Registra um acesso ao sistema (chamado pelo painel, 1x por sessão do navegador).
+async function tratarMonitorAcesso(request, env, ctx) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  let nome = null;
+  try { const b = await request.json(); nome = b && b.nome ? String(b.nome).slice(0, 120) : null; } catch (e) {}
+  const p = inserirMonitor(env, "monitor_acessos", { usuario_id: u.id, papel: papel, nome: nome });
+  if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
+  return responderJson({ ok: true }, 200, origem);
+}
+
+// Agrega os dados do dashboard (só gestão). Chama a função monitor_resumo no
+// Postgres com a service key; filtros opcionais de intervalo, papel e canal.
+async function tratarMonitorDados(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  if (!(await papelGestao(request, env))) return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return responderJson({ erro: "backend não configurado" }, 500, origem);
+  const url = new URL(request.url);
+  const isoDia = function (d) { return d.toISOString().slice(0, 10); };
+  const hoje = new Date();
+  let de = url.searchParams.get("de");
+  let ate = url.searchParams.get("ate");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(de || "")) { const d = new Date(hoje); d.setUTCDate(d.getUTCDate() - 29); de = isoDia(d); }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ate || "")) ate = isoDia(hoje);
+  // p_ate é exclusivo: soma 1 dia ao fim informado (que é inclusivo na tela).
+  const ateExcl = new Date(ate + "T00:00:00Z");
+  ateExcl.setUTCDate(ateExcl.getUTCDate() + 1);
+  const papelFiltro = url.searchParams.get("papel");
+  const canalFiltro = url.searchParams.get("canal");
+  try {
+    const r = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/monitor_resumo", {
+      method: "POST", headers: cabecalhoServico(env),
+      body: JSON.stringify({
+        p_de: de + "T00:00:00Z",
+        p_ate: ateExcl.toISOString(),
+        p_papel: (papelFiltro && papelFiltro !== "todos") ? papelFiltro : null,
+        p_canal: (canalFiltro && canalFiltro !== "todos") ? canalFiltro : null
+      })
+    });
+    if (!r.ok) return responderJson({ erro: "falha ao agregar", detalhe: (await r.text()).slice(0, 300) }, 500, origem);
+    const dados = await r.json();
+    return responderJson(Object.assign({ de: de, ate: ate }, dados), 200, origem);
+  } catch (e) {
+    return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
+  }
 }
 
 async function usuarioDoToken(request, env) {
@@ -952,11 +1063,13 @@ async function enviarWhatsapp(env, para, texto) {
 // Processa as mensagens recebidas: pergunta -> RAG (nível público) -> resposta.
 async function processarWhatsapp(env, mensagens) {
   for (const m of mensagens) {
-    let texto = null;
+    let texto = null, resultado = null, erroTxt = null;
+    const perguntaWpp = String(m.texto).slice(0, MAX_CARACTERES_PERGUNTA);
     try {
-      const r = await responderRag(env, String(m.texto).slice(0, MAX_CARACTERES_PERGUNTA), ["publico"], INSTRUCAO_WPP);
-      if (r && r.resposta) texto = tirarHtml(r.resposta) + (r.fonte ? "\n\n📄 " + r.fonte : "");
-    } catch (e) { console.error("[wpp] erro no RAG:", e && e.message); }
+      resultado = await responderRag(env, perguntaWpp, ["publico"], INSTRUCAO_WPP);
+      if (resultado && resultado.resposta) texto = tirarHtml(resultado.resposta) + (resultado.fonte ? "\n\n📄 " + resultado.fonte : "");
+    } catch (e) { erroTxt = e && e.message; console.error("[wpp] erro no RAG:", erroTxt); }
+    await registrarPergunta(env, null, { canal: "whatsapp", papel: null, usuario_id: null, pergunta: perguntaWpp }, resultado, erroTxt);
     if (!texto) texto = "Não encontrei essa informação nos documentos que consulto. Fale com a administração pelo WhatsApp (79) 98149-4415.";
     const env_r = await enviarWhatsapp(env, m.from, texto);
     console.log("[wpp] resposta para", m.from, "ok=", env_r.ok, "resp=", JSON.stringify(env_r.dados || env_r.erro || ""));
@@ -1086,7 +1199,17 @@ export default {
     }
     if (url.pathname === "/api/contratos/chat") {
       if (request.method === "OPTIONS") return tratarOptions(env);
-      if (request.method === "POST") return tratarContratosChat(request, env);
+      if (request.method === "POST") return tratarContratosChat(request, env, ctx);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/monitor/acesso") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarMonitorAcesso(request, env, ctx);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/monitor/dados") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "GET") return tratarMonitorDados(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/ia/ingerir") {
@@ -1106,12 +1229,12 @@ export default {
     }
     if (url.pathname === "/api/ia/chat") {
       if (request.method === "OPTIONS") return tratarOptions(env);
-      if (request.method === "POST") return tratarIaChat(request, env);
+      if (request.method === "POST") return tratarIaChat(request, env, ctx);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/chat") {
       if (request.method === "OPTIONS") return tratarOptions(env);
-      if (request.method === "POST") return tratarChat(request, env);
+      if (request.method === "POST") return tratarChat(request, env, ctx);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     // Arquivos antigos de documentos/ agora ficam na área do morador (bucket privado):

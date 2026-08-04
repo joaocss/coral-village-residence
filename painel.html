@@ -77,6 +77,39 @@
   .ia-flog { font-size:13px; margin:4px 0; padding:8px 10px; border-radius:8px; background:#f7fbfa;
     border:1px solid var(--linha); }
   .ia-flog.ok { border-color:#bfe3dd; } .ia-flog.dup { color:#a35b00; } .ia-flog.err { color:#c0392b; }
+  /* Monitoramento — dashboard */
+  .mon-filtros { display:grid; grid-template-columns:repeat(4,1fr) auto; gap:12px; align-items:end; }
+  @media (max-width:720px){ .mon-filtros{ grid-template-columns:1fr 1fr; } }
+  .mon-filtros .campo { margin:0; }
+  .mon-kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin:16px 0; }
+  @media (max-width:720px){ .mon-kpis{ grid-template-columns:repeat(2,1fr); } }
+  .kpi { background:var(--cartao); border:1px solid var(--linha); border-radius:14px; padding:16px 16px 14px;
+    box-shadow:0 2px 12px rgba(16,51,61,.05); }
+  .kpi .n { font-family:"Fraunces",serif; font-size:30px; font-weight:600; line-height:1.05; color:var(--marinho); }
+  .kpi .r { font-size:12px; color:var(--suave); margin-top:4px; text-transform:uppercase; letter-spacing:.03em; }
+  .kpi.coral .n { color:var(--coral); } .kpi.turq .n { color:var(--turq); }
+  .kpi .barra { height:5px; border-radius:3px; background:#eef1f0; margin-top:10px; overflow:hidden; }
+  .kpi .barra i { display:block; height:100%; background:var(--turq); }
+  .mon-graf { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0; }
+  @media (max-width:720px){ .mon-graf{ grid-template-columns:1fr; } }
+  .mon-card { background:var(--cartao); border:1px solid var(--linha); border-radius:14px; padding:16px 18px;
+    box-shadow:0 2px 12px rgba(16,51,61,.05); }
+  .mon-card h3 { font-family:"Fraunces",serif; color:var(--marinho); font-size:15px; margin:0 0 12px; }
+  .mon-card.full { grid-column:1 / -1; }
+  .mon-leg { display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--suave); margin-top:8px; }
+  .mon-leg span { display:inline-flex; align-items:center; gap:5px; }
+  .mon-leg i { width:11px; height:11px; border-radius:3px; display:inline-block; }
+  .mon-bar-row { display:grid; grid-template-columns:120px 1fr 44px; align-items:center; gap:10px; margin:7px 0; font-size:13px; }
+  .mon-bar-row .trilho { background:#eef1f0; border-radius:4px; height:16px; overflow:hidden; }
+  .mon-bar-row .trilho i { display:block; height:100%; border-radius:4px; }
+  .mon-bar-row .v { text-align:right; color:var(--suave); font-variant-numeric:tabular-nums; }
+  .chip { font-size:11px; padding:2px 9px; border-radius:20px; font-weight:600; white-space:nowrap; }
+  .chip.sim { background:#e7f3f1; color:var(--turq); } .chip.nao { background:#fdeee9; color:#c0392b; }
+  .mon-q { font-size:13.5px; }
+  .mon-q td { vertical-align:top; }
+  .mon-q .perg { font-weight:500; color:var(--tinta); }
+  .mon-q .resp { color:var(--suave); font-size:12.5px; margin-top:3px; max-width:520px; }
+  .mon-tabwrap { overflow-x:auto; }
 </style>
 </head>
 <body>
@@ -325,6 +358,96 @@
         <button class="acao" id="l-add">Criar login</button>
         <p class="msg" id="l-msg"></p>
       </div>
+    </div>
+
+    <!-- Monitoramento (síndico/subsíndico/gestão) -->
+    <div id="bloco-monitor" class="secao">
+      <h2>Monitoramento</h2>
+      <p class="sub">Acessos ao sistema e uso do Coral Assist — perguntas feitas, respostas e o que a IA não soube responder.</p>
+
+      <div class="cartao">
+        <div class="mon-filtros">
+          <div class="campo"><label>De</label><input id="mon-de" type="date"></div>
+          <div class="campo"><label>Até</label><input id="mon-ate" type="date"></div>
+          <div class="campo"><label>Perfil</label>
+            <select id="mon-papel">
+              <option value="todos">Todos os perfis</option>
+              <option value="anonimo">Visitante (sem login)</option>
+              <option value="morador">Morador</option>
+              <option value="portaria">Portaria</option>
+              <option value="gestao">Gestão / Conselho</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="subsindico">Subsíndico</option>
+              <option value="sindico">Síndico</option>
+            </select></div>
+          <div class="campo"><label>Canal</label>
+            <select id="mon-canal">
+              <option value="todos">Todos os canais</option>
+              <option value="publico">Site (Coral Assist)</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="contratos">Contratos (IA)</option>
+              <option value="base-ia">Base de Conhecimento (IA)</option>
+            </select></div>
+          <div class="campo"><button class="acao" id="mon-aplicar">Aplicar</button></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+          <button class="abas" id="mon-7" style="background:#fff;border:1px solid var(--linha);color:var(--suave);border-radius:20px;padding:6px 14px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer">Últimos 7 dias</button>
+          <button id="mon-30" style="background:#fff;border:1px solid var(--linha);color:var(--suave);border-radius:20px;padding:6px 14px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer">Últimos 30 dias</button>
+          <button id="mon-90" style="background:#fff;border:1px solid var(--linha);color:var(--suave);border-radius:20px;padding:6px 14px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer">Últimos 90 dias</button>
+        </div>
+      </div>
+
+      <div id="mon-conteudo" style="display:none">
+        <div class="mon-kpis">
+          <div class="kpi turq"><div class="n" id="k-acessos">—</div><div class="r">Acessos</div></div>
+          <div class="kpi"><div class="n" id="k-usuarios">—</div><div class="r">Usuários únicos</div></div>
+          <div class="kpi coral"><div class="n" id="k-perguntas">—</div><div class="r">Perguntas</div></div>
+          <div class="kpi turq"><div class="n" id="k-taxa">—</div><div class="r">Taxa de resposta</div>
+            <div class="barra"><i id="k-taxa-barra" style="width:0%"></i></div></div>
+          <div class="kpi"><div class="n" id="k-naoresp">—</div><div class="r">Sem resposta</div></div>
+        </div>
+
+        <div class="mon-graf">
+          <div class="mon-card full">
+            <h3>Perguntas por dia</h3>
+            <div id="graf-perguntas"></div>
+            <div class="mon-leg">
+              <span><i style="background:#17706F"></i> Respondidas</span>
+              <span><i style="background:#E8604C"></i> Sem resposta</span>
+            </div>
+          </div>
+          <div class="mon-card full">
+            <h3>Acessos por dia</h3>
+            <div id="graf-acessos"></div>
+            <div class="mon-leg">
+              <span><i style="background:#10333D"></i> Acessos</span>
+              <span><i style="background:#c9b8a8"></i> Usuários únicos</span>
+            </div>
+          </div>
+          <div class="mon-card">
+            <h3>Perguntas por canal</h3>
+            <div id="graf-canal"></div>
+          </div>
+          <div class="mon-card">
+            <h3>Perguntas por perfil</h3>
+            <div id="graf-papel"></div>
+          </div>
+        </div>
+
+        <div class="mon-card full">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <h3 style="margin:0">Perguntas recentes</h3>
+            <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:var(--tinta)">
+              <input type="checkbox" id="mon-so-nao" style="width:auto"> Só as sem resposta</label>
+            <button id="mon-csv" style="margin-left:auto;background:var(--marinho);color:#fff;border:none;border-radius:8px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer">Baixar CSV</button>
+          </div>
+          <div class="mon-tabwrap">
+            <table class="mon-q"><tbody id="mon-tab"></tbody></table>
+          </div>
+          <div id="mon-vazio" class="vazio" style="display:none">Nenhuma pergunta no período/filtro selecionado.</div>
+        </div>
+      </div>
+      <p class="msg" id="mon-msg"></p>
     </div>
 
     <!-- Visão do morador comum -->
@@ -681,9 +804,11 @@
           { id: "bloco-func",        rotulo: "Funcionários",        visivel: admin },
           { id: "bloco-docs",        rotulo: "Documentos",          visivel: true },
           { id: "bloco-whatsapp",    rotulo: "WhatsApp",            visivel: papel === "subsindico" },
+          { id: "bloco-monitor",     rotulo: "Monitoramento",       visivel: ehGestor || ehGestao },
           { id: "bloco-logins",      rotulo: "Logins & papéis",     visivel: ehGestor }
         ];
         montarAbas(SECOES);
+        registrarAcesso();
 
         if (admin) { carregarUnidades(); carregarFuncionarios(); iniciarMoradoresPlus(); }
         if (ehGestor) { iniciarAdvertencias(); carregarLogins(); }
@@ -691,6 +816,7 @@
         if (veOcorrencias) iniciarOcorrencias(ehGestor, ehPortaria);
         if (podeContratos) { carregarContratos(); carregarLicencas(); iniciarBaseIa(); }
         if (papel === "subsindico") iniciarWhatsapp();
+        if (ehGestor || ehGestao) iniciarMonitoramento();
         carregarDocumentosPortal(admin);
       } catch (e) {
         $("carregando").innerHTML = "Erro ao carregar o painel:<br><b style='color:#c0392b'>" +
@@ -2175,6 +2301,185 @@
         if (r.ok) { st.textContent = "Mensagem enviada. Confira o WhatsApp desse número."; st.className = "msg ok"; }
         else { st.textContent = "Falha: " + ((r.dados && r.dados.erro) || "verifique os secrets do Worker e se o número está liberado para teste no Meta."); st.className = "msg err"; }
       });
+    }
+
+    // ---- Monitoramento (dashboard da gestão) ----
+    // Registra o acesso 1x por sessão do navegador (evita inflar em cada refresh).
+    async function registrarAcesso() {
+      try {
+        if (sessionStorage.getItem("cv_acesso_logado")) return;
+        sessionStorage.setItem("cv_acesso_logado", "1");
+        await api("/api/monitor/acesso", "POST", { nome: (PERFIL && PERFIL.nome) || null });
+      } catch (e) { /* silencioso: monitoramento nunca atrapalha o painel */ }
+    }
+
+    var MON_DADOS = null;
+    var ROTULO_CANAL = { publico: "Site (Coral Assist)", whatsapp: "WhatsApp", contratos: "Contratos (IA)", "base-ia": "Base de Conhecimento" };
+    var ROTULO_PAPEL = { anonimo: "Visitante", morador: "Morador", portaria: "Portaria", gestao: "Gestão", supervisor: "Supervisor", subsindico: "Subsíndico", sindico: "Síndico" };
+    function rotCanal(c) { return ROTULO_CANAL[c] || c || "—"; }
+    function rotPapel(p) { return ROTULO_PAPEL[p] || p || "—"; }
+    function isoLocal(d) {
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function fmtData(iso) {
+      var d = new Date(iso);
+      return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") +
+        " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+    function fmtDiaCurto(iso) { var p = iso.split("-"); return p[2] + "/" + p[1]; }
+
+    function iniciarMonitoramento() {
+      var hoje = new Date();
+      var ini = new Date(); ini.setDate(ini.getDate() - 29);
+      $("mon-ate").value = isoLocal(hoje);
+      $("mon-de").value = isoLocal(ini);
+      $("mon-aplicar").addEventListener("click", carregarMonitor);
+      $("mon-papel").addEventListener("change", carregarMonitor);
+      $("mon-canal").addEventListener("change", carregarMonitor);
+      $("mon-so-nao").addEventListener("change", renderRecentes);
+      $("mon-csv").addEventListener("click", baixarCsvMonitor);
+      var atalho = function (dias) { return function () {
+        var a = new Date(), b = new Date(); b.setDate(b.getDate() - (dias - 1));
+        $("mon-ate").value = isoLocal(a); $("mon-de").value = isoLocal(b); carregarMonitor();
+      }; };
+      $("mon-7").addEventListener("click", atalho(7));
+      $("mon-30").addEventListener("click", atalho(30));
+      $("mon-90").addEventListener("click", atalho(90));
+      carregarMonitor();
+    }
+
+    async function carregarMonitor() {
+      var msg = $("mon-msg"); msg.textContent = "Carregando…"; msg.className = "msg";
+      var q = "?de=" + $("mon-de").value + "&ate=" + $("mon-ate").value +
+        "&papel=" + $("mon-papel").value + "&canal=" + $("mon-canal").value;
+      var r = await api("/api/monitor/dados" + q, "GET");
+      if (!r.ok) { msg.textContent = "Falha ao carregar: " + ((r.dados && r.dados.erro) || "tente novamente."); msg.className = "msg err"; return; }
+      MON_DADOS = r.dados; msg.textContent = "";
+      $("mon-conteudo").style.display = "block";
+      renderKpis(); renderGrafPerguntas(); renderGrafAcessos(); renderGrafCanal(); renderGrafPapel(); renderRecentes();
+    }
+
+    function renderKpis() {
+      var d = MON_DADOS;
+      var total = d.total_perguntas || 0, resp = d.respondidas || 0;
+      var taxa = total ? Math.round((resp / total) * 100) : 0;
+      $("k-acessos").textContent = d.total_acessos || 0;
+      $("k-usuarios").textContent = d.usuarios_unicos || 0;
+      $("k-perguntas").textContent = total;
+      $("k-taxa").textContent = total ? (taxa + "%") : "—";
+      $("k-taxa-barra").style.width = taxa + "%";
+      $("k-naoresp").textContent = d.nao_respondidas || 0;
+    }
+
+    // Gráfico de barras por dia (SVG puro). series = [{cor, chave}], dados = linhas com .dia.
+    function graficoDias(alvoId, linhas, series, chaveRotulo) {
+      var el = $(alvoId);
+      if (!linhas || !linhas.length) { el.innerHTML = '<p class="vazio">Sem dados no período.</p>'; return; }
+      var W = 100, H = 150, padB = 22, padT = 8, padL = 4, padR = 4;
+      var max = 1;
+      linhas.forEach(function (l) { series.forEach(function (s) { if (Number(l[s.chave]) > max) max = Number(l[s.chave]); }); });
+      var n = linhas.length;
+      var gw = (W - padL - padR) / n;         // largura por grupo (dia)
+      var bw = Math.min(gw / series.length * 0.8, gw / series.length); // largura da barra
+      var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" style="width:100%;height:170px;display:block">';
+      // grade horizontal (3 linhas)
+      for (var g = 1; g <= 3; g++) {
+        var yy = padT + (H - padT - padB) * (g / 3);
+        svg += '<line x1="' + padL + '" y1="' + yy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + yy.toFixed(1) + '" stroke="#eef1f0" stroke-width="0.4"/>';
+      }
+      var passoRot = Math.ceil(n / 10);
+      linhas.forEach(function (l, i) {
+        var x0 = padL + i * gw;
+        series.forEach(function (s, si) {
+          var v = Number(l[s.chave]) || 0;
+          var h = (H - padT - padB) * (v / max);
+          var x = x0 + (gw - bw * series.length) / 2 + si * bw;
+          var y = H - padB - h;
+          svg += '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + (bw * 0.9).toFixed(2) +
+            '" height="' + Math.max(h, v > 0 ? 0.6 : 0).toFixed(2) + '" fill="' + s.cor + '" rx="0.4"><title>' +
+            fmtDiaCurto(l.dia) + " — " + s.rot + ": " + v + '</title></rect>';
+        });
+        if (i % passoRot === 0) {
+          svg += '<text x="' + (x0 + gw / 2).toFixed(1) + '" y="' + (H - 8) + '" font-size="4.6" fill="#8a99a0" text-anchor="middle">' + fmtDiaCurto(l.dia) + '</text>';
+        }
+      });
+      svg += "</svg>";
+      el.innerHTML = svg;
+    }
+
+    function renderGrafPerguntas() {
+      graficoDias("graf-perguntas", MON_DADOS.por_dia, [
+        { chave: "respondidas", cor: "#17706F", rot: "Respondidas" },
+        { chave: "nao_respondidas", cor: "#E8604C", rot: "Sem resposta" }
+      ]);
+    }
+    function renderGrafAcessos() {
+      graficoDias("graf-acessos", MON_DADOS.acessos_por_dia, [
+        { chave: "acessos", cor: "#10333D", rot: "Acessos" },
+        { chave: "usuarios", cor: "#c9b8a8", rot: "Usuários únicos" }
+      ]);
+    }
+
+    // Barras horizontais (por canal / por perfil).
+    function barrasHoriz(alvoId, linhas, chaveRot, chaveVal, cor, formatador) {
+      var el = $(alvoId);
+      if (!linhas || !linhas.length) { el.innerHTML = '<p class="vazio">Sem dados no período.</p>'; return; }
+      var max = 1; linhas.forEach(function (l) { if (Number(l[chaveVal]) > max) max = Number(l[chaveVal]); });
+      el.innerHTML = linhas.map(function (l) {
+        var v = Number(l[chaveVal]) || 0;
+        var pct = Math.round((v / max) * 100);
+        var rot = formatador ? formatador(l[chaveRot]) : l[chaveRot];
+        var extra = (l.respondidas != null) ? (" · " + l.respondidas + " respondidas") : "";
+        return '<div class="mon-bar-row"><span title="' + esc(rot) + '">' + esc(rot) +
+          '</span><span class="trilho"><i style="width:' + pct + '%;background:' + cor + '"><title></title></i></span>' +
+          '<span class="v" title="' + v + extra + '">' + v + "</span></div>";
+      }).join("");
+    }
+    function renderGrafCanal() { barrasHoriz("graf-canal", MON_DADOS.por_canal, "canal", "total", "#17706F", rotCanal); }
+    function renderGrafPapel() { barrasHoriz("graf-papel", MON_DADOS.por_papel, "papel", "total", "#E8604C", rotPapel); }
+
+    function recentesFiltradas() {
+      var lista = (MON_DADOS && MON_DADOS.recentes) || [];
+      if ($("mon-so-nao").checked) lista = lista.filter(function (x) { return !x.respondida; });
+      return lista;
+    }
+    function renderRecentes() {
+      if (!MON_DADOS) return;
+      var lista = recentesFiltradas();
+      var tb = $("mon-tab");
+      if (!lista.length) { tb.innerHTML = ""; $("mon-vazio").style.display = "block"; return; }
+      $("mon-vazio").style.display = "none";
+      tb.innerHTML = "<tr><th>Data</th><th>Canal</th><th>Perfil</th><th>Pergunta e resposta</th><th>Status</th></tr>" +
+        lista.map(function (x) {
+          var resp = x.respondida
+            ? '<div class="resp">' + esc((x.resposta || "").slice(0, 300)) + ((x.resposta || "").length > 300 ? "…" : "") +
+              (x.fonte ? ' <em style="color:#8a99a0">(' + esc(x.fonte) + ")</em>" : "") + "</div>"
+            : '<div class="resp" style="color:#c0392b">A IA não encontrou essa informação.</div>';
+          return "<tr><td style='white-space:nowrap'>" + esc(fmtData(x.criado_em)) + "</td>" +
+            "<td style='white-space:nowrap'>" + esc(rotCanal(x.canal)) + "</td>" +
+            "<td>" + esc(rotPapel(x.papel)) + "</td>" +
+            '<td><div class="perg">' + esc(x.pergunta) + "</div>" + resp + "</td>" +
+            '<td><span class="chip ' + (x.respondida ? "sim" : "nao") + '">' + (x.respondida ? "Respondida" : "Sem resposta") + "</span></td></tr>";
+        }).join("");
+    }
+
+    function baixarCsvMonitor() {
+      var lista = recentesFiltradas();
+      if (!lista.length) return;
+      var cab = ["Data", "Canal", "Perfil", "Pergunta", "Resposta", "Respondida", "Fonte"];
+      var linhas = lista.map(function (x) {
+        return [x.criado_em, rotCanal(x.canal), rotPapel(x.papel), x.pergunta,
+          (x.resposta || ""), (x.respondida ? "sim" : "nao"), (x.fonte || "")];
+      });
+      var csv = [cab].concat(linhas).map(function (row) {
+        return row.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(";");
+      }).join("\r\n");
+      var blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "coral-monitoramento_" + $("mon-de").value + "_a_" + $("mon-ate").value + ".csv";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
     }
 
     iniciar();
