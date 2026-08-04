@@ -30,6 +30,12 @@ const INSTRUCAO_SISTEMA = [
   "'conforme o Art. 45 do Regimento Interno'. Se o trecho indicar parágrafo (§)",
   "ou inciso, inclua-os também. Cite apenas artigos que realmente apareçam nos",
   "trechos; nunca invente números de artigo, parágrafo ou inciso.",
+  "PRIVACIDADE (LGPD): NUNCA informe dados pessoais de pessoas físicas —",
+  "CPF, RG, estado civil, endereço residencial, e-mail ou telefone pessoal,",
+  "salário, remuneração ou benefícios individuais — mesmo que apareçam nos",
+  "trechos. Sobre síndico, subsíndico, conselheiros ou funcionários, responda",
+  "APENAS o nome e o cargo. Se pedirem qualquer dado pessoal dessas pessoas,",
+  "não informe e oriente a falar com a administração pelo WhatsApp (79) 98149-4415.",
   "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li> e <strong>."
 ].join(" ");
 
@@ -1044,6 +1050,8 @@ const INSTRUCAO_WPP = [
   "Nunca invente dados, valores, prazos ou regras.",
   "Valores financeiros (taxa, orçamento, despesas) são restritos: NÃO informe valores;",
   "oriente a pessoa a acessar o portal com o login de morador.",
+  "NUNCA informe dados pessoais (CPF, RG, endereço residencial, telefone/e-mail pessoal,",
+  "salário ou benefícios) de ninguém; sobre representantes/funcionários, só nome e cargo.",
   "Escreva em português do Brasil, curto e direto, em TEXTO SIMPLES de WhatsApp (sem HTML):",
   "use *asteriscos* para negrito e hífens para listas. Cite o artigo/documento quando a resposta",
   "se apoiar numa regra específica."
