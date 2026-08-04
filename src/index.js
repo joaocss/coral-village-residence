@@ -675,11 +675,23 @@ async function inserirMonitor(env, tabela, dados) {
   } catch (e) { /* monitoramento nunca interfere no fluxo principal */ }
 }
 
+// Detecta a resposta de "não sei": mesmo quando o RAG devolve trechos, o modelo
+// pode dizer que não encontrou (é o comportamento instruído fora do escopo).
+// Para o dashboard, isso conta como NÃO respondida. Heurística conservadora,
+// baseada nas frases que as instruções mandam o modelo usar.
+function pareceSemResposta(texto) {
+  const t = String(texto || "").toLowerCase();
+  return /n[ãa]o\s+(encontrei|foi\s+poss[ií]vel\s+encontrar|localizei|consta|h[áa]\s+(essa\s+)?informa|tenho\s+(essa|acesso|informa)|sei\b)/.test(t)
+    || /n[ãa]o\s+encontr[ae]/.test(t);
+}
+
 // Registra uma pergunta. `resultado` é o objeto devolvido por responderRag
 // ({resposta,fonte} ou {resposta:null}); `erro` é a mensagem quando falhou.
 // Guarda só o TEXTO da resposta (sem HTML). Devolve a promessa da gravação.
 function registrarPergunta(env, ctx, dados, resultado, erro) {
-  const temResposta = !!(resultado && resultado.resposta);
+  const textoResp = resultado && resultado.resposta ? tirarHtml(resultado.resposta) : null;
+  // Respondida de verdade = veio texto E não é uma resposta de "não encontrei".
+  const respondida = !!(textoResp && !pareceSemResposta(textoResp));
   const fonte = resultado
     ? (resultado.fonte || (Array.isArray(resultado.fontes) ? resultado.fontes.join(" · ") : null))
     : null;
@@ -688,8 +700,8 @@ function registrarPergunta(env, ctx, dados, resultado, erro) {
     papel: dados.papel || null,
     usuario_id: dados.usuario_id || null,
     pergunta: String(dados.pergunta || "").slice(0, MAX_CARACTERES_PERGUNTA),
-    resposta: temResposta ? tirarHtml(resultado.resposta).slice(0, 4000) : null,
-    respondida: temResposta,
+    resposta: textoResp ? textoResp.slice(0, 4000) : null,
+    respondida: respondida,
     fonte: fonte || null,
     erro: erro ? String(erro).slice(0, 500) : null
   };
