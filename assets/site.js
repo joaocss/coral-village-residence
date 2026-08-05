@@ -653,3 +653,27 @@
     }
   })();
 })();
+
+/* PWA — botão "Instalar app" (aparece só quando o navegador permite instalar). */
+(function () {
+  var dp = null, btn = null;
+  function criarBotao() {
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "📲 Instalar app";
+    btn.setAttribute("style",
+      "position:fixed;right:16px;bottom:16px;z-index:9999;background:#E8604C;color:#fff;border:none;" +
+      "border-radius:24px;padding:12px 18px;font:600 14px Poppins,system-ui,sans-serif;" +
+      "box-shadow:0 6px 20px rgba(16,51,61,.25);cursor:pointer");
+    btn.addEventListener("click", function () {
+      if (!dp) return;
+      dp.prompt();
+      dp.userChoice.finally(function () { dp = null; if (btn) { btn.remove(); btn = null; } });
+    });
+    (document.body || document.documentElement).appendChild(btn);
+    return btn;
+  }
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); dp = e; criarBotao(); });
+  window.addEventListener("appinstalled", function () { if (btn) { btn.remove(); btn = null; } });
+})();
