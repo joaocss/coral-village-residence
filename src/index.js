@@ -1326,18 +1326,55 @@ async function tratarFinanceiroPerguntar(request, env) {
   let pergunta = (b && b.pergunta ? String(b.pergunta) : "").trim();
   if (!pergunta) return responderJson({ erro: "pergunta vazia" }, 400, origem);
   if (pergunta.length > MAX_CARACTERES_PERGUNTA) pergunta = pergunta.slice(0, MAX_CARACTERES_PERGUNTA);
+
+  // Contexto legível do demonstrativo (o modelo lê melhor que JSON cru).
+  const totalDesp = FINANCEIRO.despesas.reduce(function (s, d) { return s + Number(d[2] || 0); }, 0);
+  const listaDesp = FINANCEIRO.despesas
+    .slice().sort(function (a, b2) { return b2[2] - a[2]; })
+    .map(function (d) { return "- " + d[0] + " (" + d[1] + "): R$ " + Number(d[2]).toFixed(2); }).join("\n");
+  let contexto =
+    "MÊS DE REFERÊNCIA: " + FINANCEIRO.mes + "\n" +
+    "Taxa condominial ordinária: R$ " + FINANCEIRO.taxa.ordinaria.toFixed(2) + "\n" +
+    "Taxa extra: R$ " + FINANCEIRO.taxa.extra.toFixed(2) + "\n" +
+    "Fundo de reserva: " + FINANCEIRO.taxa.fundo + "; Investimentos: " + FINANCEIRO.taxa.investimentos + "\n" +
+    "Saldo em caixa: R$ " + FINANCEIRO.demonstrativo.saldo.toFixed(2) + "\n" +
+    "Receita do mês: R$ " + FINANCEIRO.demonstrativo.receita.toFixed(2) + "\n" +
+    "Total de despesas do mês: R$ " + totalDesp.toFixed(2) + "\n" +
+    "Despesas por fornecedor (maior para menor):\n" + listaDesp;
+
+  // Enriquece com a inadimplência atual (cobranças no banco), se houver.
+  try {
+    if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
+      const cob = await sbGet(env, "cobrancas?select=valor,status,vencimento");
+      if (Array.isArray(cob) && cob.length) {
+        const hoje = new Date().toISOString().slice(0, 10);
+        const abertas = cob.filter(function (c) { return c.status === "aberta"; });
+        const somaAb = abertas.reduce(function (s, c) { return s + Number(c.valor || 0); }, 0);
+        const venc = abertas.filter(function (c) { return c.vencimento && c.vencimento < hoje; });
+        const somaVe = venc.reduce(function (s, c) { return s + Number(c.valor || 0); }, 0);
+        contexto += "\n\nCOBRANÇAS / INADIMPLÊNCIA (situação atual):\n" +
+          "- Cobranças em aberto: " + abertas.length + " (R$ " + somaAb.toFixed(2) + ")\n" +
+          "- Vencidas (inadimplência): " + venc.length + " (R$ " + somaVe.toFixed(2) + ")\n" +
+          "- Total de cobranças cadastradas: " + cob.length;
+      }
+    }
+  } catch (e) { /* sem cobranças ainda — segue só com o demonstrativo */ }
+
   const instrucao =
-    "Você é o assistente financeiro do condomínio Coral Village Residence. Responda SOMENTE com base nos " +
-    "DADOS financeiros fornecidos (JSON) referentes a " + FINANCEIRO.mes + ". Se a resposta não estiver nos dados, " +
-    "diga que não consta. Valores em reais (R$). Seja direto e claro; pode somar/comparar os valores informados, " +
-    "mas nunca invente números. Escreva em português do Brasil, em texto simples (sem markdown).";
+    "Você é o assistente financeiro do condomínio Coral Village Residence. Use os DADOS abaixo — o demonstrativo de " +
+    FINANCEIRO.mes + " e, quando houver, a situação atual de cobranças/inadimplência. Você PODE somar, ordenar, comparar " +
+    "e calcular percentuais sobre esses números, e listar itens quando pedirem. Se a pergunta for genérica (ex.: 'o que " +
+    "você sabe?', 'como está o financeiro?'), faça um resumo do que está disponível. Só diga que não consta quando a " +
+    "informação realmente não estiver nos dados — e, nesse caso, diga o que ESTÁ disponível (demonstrativo de " +
+    FINANCEIRO.mes + " e cobranças). Valores em R$. Nunca invente números fora dos dados. Português do Brasil, texto " +
+    "simples (sem markdown), direto.";
   try {
     const chat = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0.1, max_tokens: 500,
+      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0.2, max_tokens: 700,
         messages: [{ role: "system", content: instrucao },
-          { role: "user", content: "DADOS:\n" + JSON.stringify(FINANCEIRO) + "\n\nPERGUNTA: " + pergunta }] })
+          { role: "user", content: "DADOS:\n" + contexto + "\n\nPERGUNTA: " + pergunta }] })
     });
     if (!chat.ok) throw new Error("chat " + chat.status);
     const cj = await chat.json();
