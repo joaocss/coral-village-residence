@@ -1667,7 +1667,8 @@ async function processarWhatsapp(env, mensagens) {
     await registrarPergunta(env, null, { canal: "whatsapp", papel: null, usuario_id: null, pergunta: perguntaWpp }, resultado, erroTxt);
     if (!texto) texto = "Não encontrei essa informação nos documentos que consulto. Fale com a administração pelo WhatsApp " + TENANT.whatsapp + ".";
     const env_r = await enviarWhatsapp(env, m.from, texto);
-    console.log("[wpp] resposta para", mascararTel(m.from), "ok=", env_r.ok);
+    console.log("[wpp] resposta para", mascararTel(m.from), "ok=", env_r.ok,
+      env_r.ok ? "" : "erro_envio=" + JSON.stringify(env_r.dados || env_r.erro || ""));
   }
 }
 
