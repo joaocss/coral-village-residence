@@ -905,6 +905,67 @@
       </div>
     </div>
 
+    <!-- Encomendas e visitantes (portaria/gestão + morador) -->
+    <div id="bloco-portaria" class="secao">
+      <h2>Encomendas e visitantes</h2>
+      <p class="sub" id="pt-sub">Controle de encomendas e pré-autorização de visitantes.</p>
+
+      <!-- Portaria/gestão: registrar encomenda -->
+      <div class="cartao" id="pt-reg-wrap" style="display:none;margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px">Registrar encomenda</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Unidade</label><select id="pt-unidade"></select></div>
+          <div class="campo"><label>Morador (opcional)</label><select id="pt-morador"></select></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label>Descrição</label><input id="pt-desc" type="text" placeholder="Ex.: caixa média"></div>
+          <div class="campo"><label>Transportadora</label><input id="pt-transp" type="text" placeholder="Correios, Mercado Livre…"></div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
+          <input type="checkbox" id="pt-notif" checked style="width:auto"> Avisar o morador por e-mail</label>
+        <button class="acao" id="pt-add">Registrar encomenda</button>
+        <p class="msg" id="pt-msg"></p>
+      </div>
+
+      <!-- Encomendas (morador: as suas; portaria/gestão: todas) -->
+      <div class="cartao" style="margin-bottom:16px">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <h2 style="font-size:17px;margin:0" id="pt-lista-titulo">Encomendas</h2>
+          <select id="pt-filtro" style="width:auto"><option value="">Todas</option>
+            <option value="aguardando">Aguardando</option><option value="retirada">Retiradas</option></select>
+        </div>
+        <div class="mon-tabwrap"><table id="tab-pt"><tbody></tbody></table></div>
+        <div id="sem-pt" class="vazio">Nenhuma encomenda.</div>
+      </div>
+
+      <!-- Morador: pré-autorizar visitante -->
+      <div class="cartao" id="pt-visita-wrap" style="display:none;margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px">Pré-autorizar visitante</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Nome</label><input id="vt-nome" type="text" placeholder="Nome do visitante"></div>
+          <div class="campo"><label>Documento (opcional)</label><input id="vt-doc" type="text"></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label>Tipo</label><select id="vt-tipo">
+            <option value="visitante">Visitante</option><option value="prestador">Prestador</option><option value="entrega">Entrega</option></select></div>
+          <div class="campo"><label>Válido até</label><input id="vt-ate" type="date"></div>
+        </div>
+        <div class="campo"><label>Observação (opcional)</label><input id="vt-obs" type="text"></div>
+        <button class="acao" id="vt-add">Gerar autorização</button>
+        <p class="msg" id="vt-msg"></p>
+      </div>
+
+      <!-- Visitantes (morador: as suas; portaria: consulta) -->
+      <div class="cartao">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <h2 style="font-size:17px;margin:0" id="pt-vlista-titulo">Autorizações de visita</h2>
+          <input id="vt-busca" type="text" placeholder="Buscar nome ou código" style="width:auto;display:none">
+        </div>
+        <div class="mon-tabwrap"><table id="tab-vt"><tbody></tbody></table></div>
+        <div id="sem-vt" class="vazio">Nenhuma autorização.</div>
+      </div>
+    </div>
+
   </div>
 
   <script src="assets/config.js"></script>
@@ -1043,6 +1104,7 @@
           { id: "bloco-reservar",      rotulo: "Reservar área",            mod: "areas_reservas", visivel: ehMoradorComum },
           { id: "bloco-comunicados",   rotulo: "Comunicados",              mod: "administradora", visivel: ehMoradorComum },
           { id: "bloco-chamados",      rotulo: "Chamados",                 mod: "chamados",       visivel: ehMoradorComum || admin || ehGestao },
+          { id: "bloco-portaria",      rotulo: "Encomendas & visitantes",  mod: "encomendas",     visivel: ehMoradorComum || ehPortaria || admin },
           { id: "bloco-cadastro",      rotulo: "Moradores",                mod: null,             visivel: admin },
           { id: "bloco-adv",           rotulo: "Advertências e multas",    mod: "advertencias",   visivel: ehGestor },
           { id: "bloco-juridico",      rotulo: "Jurídico",                 mod: "juridico",       visivel: veJuridico },
@@ -1073,6 +1135,7 @@
         if (mostrar("bloco-juridico")) iniciarJuridico(ehGestor);
         if (mostrar("bloco-administradora")) iniciarAdministradora();
         if (mostrar("bloco-chamados")) iniciarChamados(ehMoradorComum, admin);
+        if (mostrar("bloco-portaria")) iniciarPortaria(ehMoradorComum, ehPortaria || admin);
         if (podeContratos) { carregarContratos(); carregarLicencas(); iniciarBaseIa(); }
         if (papel === "subsindico") iniciarWhatsapp();
         if (ehGestor || ehGestao) iniciarMonitoramento();
@@ -3518,6 +3581,158 @@
       if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
       msg.textContent = "Item salvo."; msg.className = "msg ok";
       limparManut(); carregarManutencao();
+    }
+
+    // ==================================================================
+    // PORTARIA — encomendas + visitantes
+    // ==================================================================
+    var PT_MORADOR = false, PT_GESTAO = false, PT_MORADORES = {}, VT_LISTA = [];
+    function codigoCurto() { return Math.random().toString(36).slice(2, 8).toUpperCase(); }
+    function chipEncomenda(s) {
+      return s === "retirada"
+        ? '<span class="chip" style="color:#5c6f76;background:#eef1f0">Retirada</span>'
+        : '<span class="chip" style="color:#a35b00;background:#fff4e5">Aguardando</span>';
+    }
+    function chipVisita(s) {
+      const cor = { autorizado: "#17706F;background:#e7f3f1", utilizado: "#5c6f76;background:#eef1f0", cancelado: "#c0392b;background:#fdeee9" }[s] || "#5c6f76;background:#eef1f0";
+      const rot = { autorizado: "Autorizado", utilizado: "Utilizado", cancelado: "Cancelado" }[s] || s;
+      return '<span class="chip" style="color:' + cor + '">' + rot + "</span>";
+    }
+    async function iniciarPortaria(ehMorador, ehGestao) {
+      PT_MORADOR = !!ehMorador; PT_GESTAO = !!ehGestao;
+      $("pt-reg-wrap").style.display = ehGestao ? "block" : "none";
+      $("pt-visita-wrap").style.display = ehMorador ? "block" : "none";
+      $("vt-busca").style.display = ehGestao ? "inline-block" : "none";
+      $("pt-lista-titulo").textContent = ehMorador && !ehGestao ? "Minhas encomendas" : "Encomendas";
+      $("pt-vlista-titulo").textContent = ehMorador && !ehGestao ? "Minhas autorizações" : "Autorizações de visita";
+      $("pt-sub").textContent = ehGestao
+        ? "Registre encomendas (o morador é avisado) e confira as autorizações de visita."
+        : "Acompanhe suas encomendas e pré-autorize visitantes na portaria.";
+      $("pt-filtro").addEventListener("change", carregarEncomendas);
+      if (ehGestao) {
+        await garantirUnidades();
+        $("pt-unidade").innerHTML = optsUnidades("", true);
+        $("pt-unidade").addEventListener("change", carregarMoradoresPortaria);
+        $("pt-add").addEventListener("click", registrarEncomenda);
+        $("vt-busca").addEventListener("input", renderVisitantes);
+        carregarMoradoresPortaria();
+      }
+      if (ehMorador) $("vt-add").addEventListener("click", gerarAutorizacao);
+      await carregarEncomendas();
+      await carregarVisitantes();
+    }
+    async function carregarMoradoresPortaria() {
+      PT_MORADORES = {};
+      const uid = $("pt-unidade").value;
+      if (!uid) { $("pt-morador").innerHTML = '<option value="">—</option>'; return; }
+      const { data } = await sb.from("moradores").select("id,nome,email").eq("unidade_id", uid);
+      (data || []).forEach(function (m) { PT_MORADORES[m.id] = m; });
+      $("pt-morador").innerHTML = '<option value="">— opcional —</option>' +
+        (data || []).map(function (m) { return '<option value="' + m.id + '">' + esc(m.nome) + "</option>"; }).join("");
+    }
+    async function registrarEncomenda() {
+      const msg = $("pt-msg"); msg.className = "msg"; msg.textContent = "";
+      if (!$("pt-unidade").value) { msg.textContent = "Escolha a unidade."; msg.className = "msg err"; return; }
+      $("pt-add").disabled = true; msg.textContent = "Registrando…";
+      const midv = $("pt-morador").value;
+      const reg = { unidade_id: Number($("pt-unidade").value), morador_id: midv ? Number(midv) : null,
+        descricao: $("pt-desc").value.trim() || null, transportadora: $("pt-transp").value.trim() || null,
+        status: "aguardando", registrado_por: PERFIL.id };
+      const { error } = await sb.from("encomendas").insert(reg);
+      if (error) { $("pt-add").disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      let aviso = "Encomenda registrada.";
+      if ($("pt-notif").checked) {
+        const m = PT_MORADORES[midv];
+        const uni = UNIDADES.find(function (u) { return String(u.id) === $("pt-unidade").value; });
+        if (m && m.email) {
+          const r = await api("/api/encomenda/notificar", "POST", { email: m.email, nome: m.nome,
+            unidade: uni ? uni.identificador : "", descricao: reg.descricao, transportadora: reg.transportadora });
+          aviso += r.ok ? " Morador avisado por e-mail." : " (e-mail falhou)";
+        } else { aviso += " (morador sem e-mail — não avisado)"; }
+      }
+      $("pt-add").disabled = false; msg.textContent = aviso; msg.className = "msg ok";
+      $("pt-desc").value = ""; $("pt-transp").value = "";
+      carregarEncomendas();
+    }
+    async function carregarEncomendas() {
+      let q = sb.from("encomendas").select("*, unidades(identificador), moradores(nome)").order("recebida_em", { ascending: false });
+      if ($("pt-filtro").value) q = q.eq("status", $("pt-filtro").value);
+      const { data } = await q;
+      const tb = $("tab-pt").querySelector("tbody");
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-pt").style.display = "block"; return; }
+      $("sem-pt").style.display = "none";
+      const colUni = PT_GESTAO ? "<th>Unidade</th>" : "";
+      tb.innerHTML = "<tr><th>Recebida</th>" + colUni + "<th>Descrição</th><th>Transp.</th><th>Status</th><th></th></tr>" + data.map(function (e) {
+        const uni = PT_GESTAO ? "<td>" + esc(e.unidades ? e.unidades.identificador : "—") + (e.moradores ? "<br><span style='font-size:11px;color:var(--suave)'>" + esc(e.moradores.nome) + "</span>" : "") + "</td>" : "";
+        let acao = "";
+        if (PT_GESTAO && e.status === "aguardando") acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-ptret="' + e.id + '">Marcar retirada</button>';
+        else if (e.status === "retirada" && e.retirado_por) acao = '<span style="font-size:11.5px;color:var(--suave)">por ' + esc(e.retirado_por) + "</span>";
+        return "<tr><td>" + dataBR(e.recebida_em) + "</td>" + uni + "<td>" + esc(e.descricao || "—") + "</td><td>" + esc(e.transportadora || "—") +
+          "</td><td>" + chipEncomenda(e.status) + "</td><td>" + acao + "</td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-ptret]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          const quem = prompt("Nome de quem retirou:");
+          if (quem === null) return;
+          await sb.from("encomendas").update({ status: "retirada", retirada_em: new Date().toISOString(), retirado_por: quem.trim() || "não informado" }).eq("id", b.dataset.ptret);
+          carregarEncomendas();
+        });
+      });
+    }
+    async function gerarAutorizacao() {
+      const msg = $("vt-msg"); msg.className = "msg"; msg.textContent = "";
+      if (!$("vt-nome").value.trim()) { msg.textContent = "Informe o nome."; msg.className = "msg err"; return; }
+      if (!PERFIL.unidade_id) { msg.textContent = "Sua unidade não está vinculada. Fale com a administração."; msg.className = "msg err"; return; }
+      $("vt-add").disabled = true;
+      const codigo = codigoCurto();
+      const reg = { unidade_id: PERFIL.unidade_id, nome: $("vt-nome").value.trim(), documento: $("vt-doc").value.trim() || null,
+        tipo: $("vt-tipo").value, validade_fim: $("vt-ate").value || null, observacao: $("vt-obs").value.trim() || null,
+        codigo: codigo, status: "autorizado", criado_por: PERFIL.id };
+      const { error } = await sb.from("visitantes").insert(reg);
+      $("vt-add").disabled = false;
+      if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      msg.innerHTML = "Autorização criada. Código para a portaria: <strong>" + codigo + "</strong>"; msg.className = "msg ok";
+      $("vt-nome").value = ""; $("vt-doc").value = ""; $("vt-obs").value = ""; $("vt-ate").value = "";
+      carregarVisitantes();
+    }
+    async function carregarVisitantes() {
+      const { data } = await sb.from("visitantes").select("*, unidades(identificador)").order("criado_em", { ascending: false });
+      VT_LISTA = data || [];
+      renderVisitantes();
+    }
+    function renderVisitantes() {
+      const tb = $("tab-vt").querySelector("tbody");
+      let lista = VT_LISTA;
+      const termo = (PT_GESTAO && $("vt-busca").value ? $("vt-busca").value.trim().toLowerCase() : "");
+      if (termo) lista = lista.filter(function (v) { return (v.nome || "").toLowerCase().indexOf(termo) > -1 || (v.codigo || "").toLowerCase().indexOf(termo) > -1; });
+      if (!lista.length) { tb.innerHTML = ""; $("sem-vt").style.display = "block"; return; }
+      $("sem-vt").style.display = "none";
+      const tipoRot = { visitante: "Visitante", prestador: "Prestador", entrega: "Entrega" };
+      const colUni = PT_GESTAO ? "<th>Unidade</th>" : "";
+      tb.innerHTML = "<tr><th>Nome</th>" + colUni + "<th>Tipo</th><th>Válido até</th><th>Código</th><th>Status</th><th></th></tr>" + lista.map(function (v) {
+        const uni = PT_GESTAO ? "<td>" + esc(v.unidades ? v.unidades.identificador : "—") + "</td>" : "";
+        let acao = "";
+        if (v.status === "autorizado") {
+          if (PT_GESTAO) acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-vtuso="' + v.id + '">Registrar entrada</button> ';
+          acao += '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--suave)" data-vtcanc="' + v.id + '">Cancelar</button>';
+        }
+        return "<tr><td>" + esc(v.nome) + (v.documento ? "<br><span style='font-size:11px;color:var(--suave)'>" + esc(v.documento) + "</span>" : "") + "</td>" + uni +
+          "<td>" + (tipoRot[v.tipo] || v.tipo) + "</td><td>" + (v.validade_fim ? dataBR(v.validade_fim) : "—") +
+          '</td><td><strong>' + esc(v.codigo || "—") + "</strong></td><td>" + chipVisita(v.status) + '</td><td style="white-space:nowrap">' + acao + "</td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-vtuso]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          await sb.from("visitantes").update({ status: "utilizado" }).eq("id", b.dataset.vtuso);
+          carregarVisitantes();
+        });
+      });
+      tb.querySelectorAll("[data-vtcanc]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Cancelar esta autorização?")) return;
+          await sb.from("visitantes").update({ status: "cancelado" }).eq("id", b.dataset.vtcanc);
+          carregarVisitantes();
+        });
+      });
     }
 
     iniciar();

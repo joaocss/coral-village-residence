@@ -1112,6 +1112,27 @@ async function tratarJuridicoNotificar(request, env) {
   return responderJson({ ok: true, destinos: destinos.length }, 200, origem);
 }
 
+// Aviso ao morador quando chega uma encomenda (portaria/gestão dispara).
+async function tratarEncomendaNotificar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["portaria", "supervisor", "sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  if (!b.email) return responderJson({ ok: true, aviso: "morador sem e-mail cadastrado" }, 200, origem);
+  const html =
+    "<p>Olá " + escHtml(b.nome || "morador") + ",</p>" +
+    "<p>Chegou uma <strong>encomenda</strong> para a sua unidade" + (b.unidade ? " (" + escHtml(b.unidade) + ")" : "") + " na portaria do Coral Village Residence.</p>" +
+    (b.descricao ? "<p><strong>Descrição:</strong> " + escHtml(b.descricao) + "</p>" : "") +
+    (b.transportadora ? "<p><strong>Transportadora:</strong> " + escHtml(b.transportadora) + "</p>" : "") +
+    "<p>Retire na portaria no horário de funcionamento.</p>" +
+    "<p>— Portaria · Coral Village Residence</p>";
+  const env_r = await enviarEmail(env, b.email, "Encomenda na portaria — Coral Village Residence", html);
+  if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
+  return responderJson({ ok: true }, 200, origem);
+}
+
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
 async function tratarComunicadoEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || "*";
@@ -1442,6 +1463,11 @@ export default {
     if (url.pathname === "/api/comunicado/enviar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarComunicadoEnviar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/encomenda/notificar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarEncomendaNotificar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/contratos/ingerir") {
