@@ -2,7 +2,7 @@
 
 > Documento de referência para qualquer pessoa desenvolvedora dar continuidade ao
 > projeto. Cobre o que é cada peça, onde fica, como funciona e como operar.
-> Última atualização: 02/08/2026.
+> Última atualização: 05/08/2026.
 
 ---
 
@@ -14,11 +14,21 @@ frentes integradas:
 1. **Site institucional público** — 14 páginas estáticas geradas por build em Python.
 2. **Coral Assist** — assistente de IA (RAG) que responde sobre o condomínio citando
    o artigo/documento de origem.
-3. **Área logada** — autenticação por papéis, painel de gestão (moradores, funcionários,
-   advertências/multas, ocorrências da portaria, documentos privados, logins).
+3. **Área logada** — autenticação por papéis, com um painel único (`painel.html`) que
+   monta as abas conforme o papel do usuário e os **módulos ativos**. Cobre: moradores/
+   funcionários, advertências/multas + jurídico, ocorrências, áreas comuns + reservas,
+   chamados + manutenção, encomendas + visitantes, mural + enquetes + achados e perdidos,
+   comunicados/documentos da administradora, contratos + licenças + base de conhecimento (IA),
+   financeiro + cobrança, monitoramento e gestão de logins.
 
-Tudo roda com **custo próximo de zero** em camadas gratuitas (Cloudflare Workers,
-Supabase, Resend) + uso mínimo da OpenAI.
+O portal é **modular**: cada módulo pode ser ligado/desligado por condomínio numa página
+à parte (`admin-sistema.html`), acessível só ao papel **superadmin** (o "vendedor do
+sistema"). Ver §7.
+
+**IA além do RAG** (tudo na mesma conta OpenAI): redator de documentos, triagem de
+chamados, leitura de etiqueta de encomenda por visão, assistente financeiro em linguagem
+natural e régua de cobrança. Tudo roda com **custo próximo de zero** em camadas gratuitas
+(Cloudflare Workers, Supabase, Resend) + uso da OpenAI por demanda.
 
 ### Duas pastas irmãs
 
@@ -66,7 +76,8 @@ coral-village-residence/
 ├── estilo.css             # CSS único do site
 ├── *.html                 # GERADOS pelo build (não editar à mão)
 ├── entrar.html            # Login (standalone, NÃO passa pelo build)
-├── painel.html            # Painel logado (standalone)
+├── painel.html            # Painel logado — monta as abas por papel + módulo (standalone)
+├── admin-sistema.html     # Login do superadmin: liga/desliga de módulos (standalone)
 ├── definir-senha.html     # Define senha via convite (standalone)
 ├── assets/site.js         # JS do site público (menu, busca, chat, portões, sessão)
 ├── imagens/               # Fotos (jpg + webp)
@@ -83,6 +94,8 @@ coral-village-residence/
 │   ├── ocorrencias.sql        # papel portaria + ocorrencias + anexos + bucket
 │   ├── ocorrencias-v2.sql     # status + autor denormalizado
 │   ├── documentos-portal.sql  # documentos_portal + bucket privado
+│   ├── modulos-e-papeis.sql   # papéis novos + tabela `modulos` (liga/desliga)
+│   ├── ...                     # demais migrações por módulo — lista e ORDEM completas em §6
 │   ├── aplicar.py             # Aplica .sql via DATABASE_URL (db/.env)
 │   └── subir-documentos.py    # Migra documentos/ -> bucket privado
 ├── rag/                   # Coral Assist (ingestão)
@@ -129,27 +142,46 @@ pelo build** — são HTML+JS diretos que falam com o Supabase pelo browser.
 
 ## 5. O Worker (`src/index.js`)
 
-Ponto de entrada `export default { fetch }`. Roteia por `url.pathname`:
+Ponto de entrada `export default { fetch }`. Roteia por `url.pathname`. A maior parte
+dos dados é lida/gravada **direto do painel pelo Supabase** (protegida por RLS); o Worker
+existe para (a) o RAG e a IA, (b) o que exige a **service key** ou a **Admin API**, e (c)
+envio de e-mail. Rotas:
 
-| Rota | Método | O que faz | Autorização |
-|---|---|---|---|
-| `/api/chat` | POST | RAG do Coral Assist (embedding → busca pgvector → resposta citando artigo) | Público |
-| `/api/admin/listar` | GET | Lista perfis/logins | síndico/subsíndico |
-| `/api/admin/criar` | POST | Cria login (convite por e-mail ou senha) + perfil | síndico/subsíndico |
-| `/api/admin/atualizar` | POST | Muda papel / unidade / ativo de um login | síndico/subsíndico |
-| `/api/admin/excluir` | POST | Apaga auth user + perfil | síndico/subsíndico |
-| `/api/admin/notificar` | POST | E-mail de advertência/multa (Resend) | síndico/subsíndico |
-| `/api/ocorrencia/notificar` | POST | E-mail ao síndico ao registrar ocorrência (Resend) | portaria/síndico/subsíndico |
-| `/documentos/*` | GET | **Redireciona 302** para `documentos.html` (evita 404 de links antigos) | — |
-| resto | — | Serve o site estático (`env.ASSETS.fetch`) | — |
+| Grupo | Rota | Método | O que faz | Autorização |
+|---|---|---|---|---|
+| Coral Assist | `/api/chat` | POST | RAG público (embedding → pgvector → resposta citando artigo) | Público (logado libera nível `morador`) |
+| Logins | `/api/admin/{listar,criar,atualizar,excluir}` | GET/POST | CRUD de logins/perfis (Admin API). **Oculta e bloqueia `superadmin`** | síndico/subsíndico |
+| Advertência | `/api/admin/notificar` | POST | E-mail de advertência/multa (Resend) | síndico/subsíndico |
+| Ocorrência | `/api/ocorrencia/notificar` | POST | E-mail ao síndico | portaria/síndico/subsíndico |
+| Jurídico | `/api/juridico/notificar` | POST | E-mail do fluxo (encaminhado/retornado/disparado) a síndico+subsíndico+jurídico | síndico/subsíndico/jurídico |
+| Administradora | `/api/comunicado/enviar` | POST | Comunicado por e-mail (todos/síndico/selecionados) | administradora/síndico |
+| Redator IA | `/api/ia/redigir` | POST | Gera minuta (comunicado/ata/convocação/advertência/carta) | gestão/administradora/jurídico |
+| Chamados | `/api/chamados/triar` | POST | Triagem IA (categoria+prioridade+resumo+sugestão, JSON) | autenticado |
+| Encomendas | `/api/encomenda/notificar` | POST | Avisa o morador da encomenda (Resend) | portaria/gestão |
+| Encomendas | `/api/encomenda/ler-etiqueta` | POST | **Visão IA**: lê a foto da etiqueta → rastreio/transportadora/unidade | portaria/gestão |
+| Financeiro | `/api/financeiro` | GET | Demonstrativo (const `FINANCEIRO` no Worker) | autenticado |
+| Financeiro | `/api/financeiro/perguntar` | POST | Assistente NL sobre o demonstrativo + inadimplência das cobranças | autenticado |
+| Cobrança | `/api/cobranca/sincronizar` | POST | **Ponto de conexão banco/PSP — inerte** até o secret `PSP_API_KEY` | supervisor/síndico |
+| Cobrança | `/api/cobranca/regua` | POST | Gera a mensagem de cobrança por IA (tom conforme o atraso) | supervisor/síndico |
+| Cobrança | `/api/cobranca/enviar` | POST | Envia a cobrança por e-mail (Resend) | supervisor/síndico |
+| Contratos | `/api/contratos/{ingerir,chat}` | POST | Indexa/consulta contratos no RAG (nível `contrato`) | gestão |
+| Base IA | `/api/ia/{ingerir,documentos,excluir,chat}` | GET/POST | Base de conhecimento incremental da gestão | gestão |
+| Monitoramento | `/api/monitor/{acesso,dados}` | POST/GET | Loga acesso / agrega o dashboard | acesso: autenticado · dados: gestão |
+| Senha | `/api/senha/existe` | POST | "Esqueci a senha" — verifica e-mail cadastrado | Público |
+| WhatsApp | `/api/whatsapp`, `/api/whatsapp/{testar,assinar,assinar-campo}` | GET/POST | Webhook + utilitários (protótipo) | webhook: Meta · resto: síndico |
+| Legado | `/documentos/*` | GET | **Redireciona 302** para `documentos.html` | — |
+| — | resto | — | Serve o site estático (`env.ASSETS.fetch`) | — |
 
-**Autenticação server-side:** `usuarioDoToken()` valida o Bearer token no `/auth/v1/user`
-do Supabase; `papelDoUsuario()` lê `perfis.papel`; `exigirAdmin()` restringe a
-síndico/subsíndico. O front manda `Authorization: Bearer <access_token>` da sessão.
+**Autenticação server-side:** `usuarioDoToken()` valida o Bearer token no `/auth/v1/user`;
+`papelDoUsuario()` lê `perfis.papel`; helpers `exigirAdmin()`/`papelGestao()`/`papelCobranca()`
+restringem por papel. O front manda `Authorization: Bearer <access_token>` da sessão.
 
 **Secrets do Worker** (Cloudflare → Settings → Variables and Secrets):
 `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `RESEND_API_KEY`.
-Opcionais: `MODELO_CHAT`, `MODELO_EMBEDDING`, `ORIGEM_PERMITIDA`.
+Opcionais: `MODELO_CHAT`, `MODELO_EMBEDDING`, `ORIGEM_PERMITIDA`, `SITE_URL`.
+**WhatsApp** (protótipo): `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`,
+`WHATSAPP_APP_SECRET`, `WHATSAPP_API_VERSION`. **Cobrança** (quando conectar o banco/PSP):
+`PSP_API_KEY` — enquanto ausente, `/api/cobranca/sincronizar` responde "não conectado".
 
 ---
 
@@ -162,18 +194,34 @@ Opcionais: `MODELO_CHAT`, `MODELO_EMBEDDING`, `ORIGEM_PERMITIDA`.
 | `unidades` | 192 apartamentos (bloco_num/nome, andar, numero, identificador gerado; códigos externos DSC/GRUVI/Codify) |
 | `moradores` | Pessoas por unidade (tipo proprietario/inquilino/dependente; cpf, email, telefone, principal, user_id) |
 | `funcionarios` | Equipe própria/terceirizada |
-| `perfis` | Papel de cada login. `id = auth.users.id`. Papéis: morador, portaria, gestao, supervisor, subsindico, sindico. Tem `unidade_id`, `email`, `ativo` |
-| `advertencias` + `advertencia_provas` | Advertências/multas + provas (bucket `provas`) |
+| `perfis` | Papel de cada login. `id = auth.users.id`. Papéis: ver §7. Tem `unidade_id`, `email`, `ativo` |
+| `modulos` | Módulos do portal (chave, rótulo, `ativo`, ordem). Liga/desliga pelo superadmin; o painel esconde as abas dos desligados |
+| `advertencias` + `advertencia_provas` | Advertências/multas + provas (bucket `provas`; provas têm `tipo` imagem/video/documento e `nome`) |
+| `juridico_solicitacoes` | Encaminhamentos de advertência/multa ao jurídico (status nova→em_andamento→retornada→concluida; `tipo`, `morador_id`, `resposta`) |
 | `documentos_morador` | Docs anexados ao morador (bucket `docs-morador`) |
-| `ocorrencias` + `ocorrencia_anexos` | Ocorrências da portaria (status aberta/tratando/fechada, autor denormalizado; bucket `ocorrencias`) |
-| `documentos_portal` | Documentos oficiais na área logada (bucket `documentos-portal`) |
-| `documentos` | **Vetores do RAG** (conteudo, fonte, documento, nivel_acesso, embedding vector(1536)) |
+| `ocorrencias` + `ocorrencia_anexos` | Ocorrências da portaria (status aberta/tratando/fechada; bucket `ocorrencias`) |
+| `documentos_portal` + `documento_portal_alvos` | Documentos na área logada, com **alcance** (todos/síndico/selecionados) e alvos por unidade (bucket `documentos-portal`) |
+| `comunicados` + `comunicado_alvos` | Comunicados da administradora, mesmo modelo de alcance |
+| `areas_comuns` + `reservas` | Áreas comuns (valor opcional, horário/duração, foto, critério de reserva) + agendamentos (bucket público `areas`) |
+| `chamados` | Chamados do morador com triagem IA (categoria/prioridade/status/resposta) |
+| `manutencao_preventiva` | Itens de manutenção com periodicidade e próxima data |
+| `encomendas` | Entregas na portaria (rastreio, foto, recebido_por, retirada; bucket público `encomendas`) |
+| `visitantes` | Pré-autorização de visitante/prestador com código curto |
+| `mural_posts` | Mural de avisos (fixável) |
+| `enquetes` + `enquete_opcoes` + `enquete_votos` | Votações (um voto por pessoa via `unique(enquete_id, usuario_id)`) |
+| `objetos_perdidos` | Achados e perdidos (foto no bucket público `comunidade`) |
+| `cobrancas` | Cobranças por unidade (competência/valor/vencimento/status/PIX/linha digitável/`id_externo`) |
+| `integracao_financeira` | Config do provedor de banco/PSP (linha única; credencial fica no Worker) |
+| `monitor_perguntas` + `monitor_acessos` | Telemetria de uso do assistente e acessos |
+| `ia_documentos` + `ia_versoes` + `ia_trechos` | Base de conhecimento (IA) incremental da gestão |
+| `documentos` | **Vetores do RAG** (conteudo, fonte, documento, nivel_acesso, contrato_id, embedding vector(1536)) |
 
-### Buckets privados de Storage
+### Buckets de Storage
 
-`provas`, `docs-morador`, `ocorrencias`, `documentos-portal` — todos privados. Acesso
-por **URL assinada** (`createSignedUrl`) gerada no client autenticado; RLS em
-`storage.objects` restringe por `meu_papel()`.
+- **Privados** (URL assinada via `createSignedUrl`, RLS por `meu_papel()`): `provas`,
+  `docs-morador`, `ocorrencias`, `documentos-portal`, `contratos`.
+- **Públicos** (miniaturas/fotos exibidas direto): `areas`, `encomendas`, `comunidade`.
+  A escrita continua restrita à gestão/portaria por RLS; só a leitura é pública.
 
 ### Funções e RLS
 
@@ -187,14 +235,23 @@ por **URL assinada** (`createSignedUrl`) gerada no client autenticado; RLS em
 
 ### Matriz de acesso (resumo)
 
-| Recurso | publico | morador | portaria | gestão/síndico |
-|---|---|---|---|---|
-| Site público + Coral Assist (nível publico) | ✅ | ✅ | ✅ | ✅ |
-| Própria unidade / família | — | ✅ | — | ✅ (todas) |
-| Documentos do portal | — | ✅ | ✅ | ✅ |
-| Ocorrências | — | ❌ | registra + lê | vê tudo, edita status, exclui |
-| Advertências | — | vê as da unidade | — | gerencia |
-| Logins & papéis | — | — | — | só síndico/subsíndico |
+| Recurso | publico | morador | portaria | gestão/síndico | outros |
+|---|---|---|---|---|---|
+| Site + Coral Assist (nível publico) | ✅ | ✅ | ✅ | ✅ | — |
+| Própria unidade / família | — | ✅ | — | ✅ (todas) | — |
+| Documentos do portal (por alcance) | — | ✅ (destinados a ele) | ✅ | ✅ | administradora gerencia |
+| Ocorrências | — | ❌ | registra + lê | vê tudo, edita, exclui | — |
+| Advertências / multas | — | vê as da unidade | — | gerencia + encaminha ao jurídico | — |
+| Jurídico (casos) | — | — | — | cria/dispara/imprime | **jurídico** analisa/devolve, vê provas |
+| Áreas & reservas | — | reserva a própria | vê reservas | cadastra áreas + gerencia | supervisor idem |
+| Chamados | — | abre/cancela os seus | — | gerencia + manutenção | — |
+| Encomendas / visitantes | — | vê as suas + pré-autoriza | registra + confere | idem | — |
+| Mural / enquetes / achados | — | lê + vota | registra achados | publica/cria | administradora publica |
+| Comunicados | — | recebe os destinados | — | envia | **administradora** envia |
+| Financeiro (assistente) | — | ✅ (logado) | ✅ | ✅ | — |
+| Cobrança | — | vê as suas + 2ª via | — | gerencia + régua | — |
+| Logins & papéis | — | — | — | só síndico/subsíndico | — |
+| Liga/desliga de módulos | — | — | — | — | só **superadmin** (`admin-sistema.html`) |
 
 ### Ordem de aplicação das migrações
 
@@ -207,19 +264,57 @@ db/advertencias.sql
 db/moradores-familia.sql
 db/ocorrencias.sql
 db/ocorrencias-v2.sql
+db/ocorrencias-portaria-propria.sql
 db/documentos-portal.sql
+db/contratos-licencas.sql
+db/contratos-rag.sql
+db/base-conhecimento-ia.sql
+db/monitoramento.sql
+db/modulos-e-papeis.sql      # papéis juridico/administradora/superadmin + tabela `modulos`
+db/areas-reservas.sql
+db/juridico.sql
+db/juridico-v2.sql
+db/juridico-provas.sql
+db/administradora.sql
+db/chamados.sql
+db/portaria.sql
+db/encomendas-v2.sql
+db/financeiro-assistente.sql
+db/comunidade.sql
+db/cobrancas.sql
+db/advertencia-provas-arquivo.sql
 ```
 
 Aplicar pelo **SQL Editor do Supabase** (copiar/colar) ou por `python db/aplicar.py <arquivo.sql>`
-(exige `DATABASE_URL` em `db/.env`). As migrações são idempotentes (`if not exists`,
-`drop policy if exists`).
+(exige `DATABASE_URL` em `db/.env`). Todas idempotentes (`if not exists`, `add column if
+not exists`, `drop policy if exists`), então reexecutar é seguro. **Regra ao criar módulo
+novo:** a migração dele deve dar `insert into modulos (...) on conflict do nothing` para
+aparecer no liga/desliga, e a aba no `painel.html` deve ser _gated_ por `modOn('<chave>')`.
 
 ---
 
-## 7. Autenticação, papéis e convite
+## 7. Autenticação, papéis, módulos e convite
 
 - **Login:** `entrar.html` usa `supabase-js` com a chave publishable.
-- **Papéis:** definidos em `perfis.papel`. O `painel.html` mostra blocos conforme o papel.
+- **Papéis** (`perfis.papel`, constraint em `db/modulos-e-papeis.sql`):
+
+  | Papel | O que faz |
+  |---|---|
+  | `morador` | Vê a própria unidade, reserva áreas, abre chamados, recebe comunicados, vê cobranças/2ª via, vota, pré-autoriza visitantes |
+  | `portaria` | Ocorrências, encomendas, visitantes, achados e perdidos |
+  | `gestao` | Conselho — leitura ampla (contratos, licenças, monitoramento, financeiro) |
+  | `supervisor` | Cadastro de moradores/funcionários, áreas, chamados, cobrança |
+  | `juridico` | Recebe encaminhamentos de multa, analisa, edita/cria, devolve ao síndico, vê as provas |
+  | `administradora` | Comunicados e documentos por alcance |
+  | `subsindico` | Mesmo acesso do síndico |
+  | `sindico` | Vê tudo, gerencia logins, dispara/imprime notificações |
+  | `superadmin` | **Vendedor do sistema** — só `admin-sistema.html` (liga/desliga módulos); **oculto** da gestão de logins do síndico |
+
+- **Módulos (liga/desliga por condomínio):** tabela `modulos` (uma linha por módulo, com
+  `ativo`). A página `admin-sistema.html` (login separado, só `superadmin`) alterna cada
+  módulo. No `painel.html`, o início lê `modulos` e cada aba é filtrada por `modOn('<chave>')`
+  — se a tabela não existir ainda, tudo fica ligado (retrocompatível). O `superadmin` é
+  criado direto no banco (não pelo painel) e o `/api/admin/*` o **filtra e bloqueia**.
 - **Criação de login:** pelo painel (síndico) → Worker `/api/admin/criar` com a service
   key + Supabase Admin API. Duas modalidades: convite por e-mail (a pessoa define a
   senha) ou senha manual/gerada.
@@ -297,10 +392,24 @@ Aplicar pelo **SQL Editor do Supabase** (copiar/colar) ou por `python db/aplicar
 
 ## 11. Roadmap / pendências
 
-- Migrar o financeiro da transparência para a área logada (ver §10).
-- Perfis de visibilidade configuráveis pelo síndico (mostrar/ocultar seções).
-- Integrações: DSC (boletos), GRUVI (reservas), Codify (facial), Condfy (já linkado).
-- Fotos faltantes de áreas comuns; `apple-touch-icon` do logo novo.
-- Financeiro/atas como documentos mensais no portal.
+**Feito desde a v1** (05/08): módulos liga/desliga + superadmin; jurídico (fluxo ida-e-volta
+com provas); administradora (comunicados/documentos por alcance); áreas comuns + reservas;
+chamados + manutenção; portaria (encomendas com leitura de etiqueta por IA + visitantes);
+mural/enquetes/achados e perdidos; financeiro (assistente NL) e cobrança/inadimplência
+(semipronta); redator de documentos por IA.
+
+**Pendências / próximos passos:**
+- **Conectar banco/PSP** na cobrança: escolher provedor (Asaas/Gerencianet/Inter) no painel,
+  pôr o secret `PSP_API_KEY` e implementar o provedor em `tratarCobrancaSincronizar` (hoje
+  inerte). Puxaria saldo/baixas por `id_externo`.
+- **Financeiro com histórico:** hoje a const `FINANCEIRO` no Worker é de um mês só. Alimentar
+  mais meses ou ligar o assistente às despesas/cobranças lançadas para responder tendências.
+- **WhatsApp:** protótipo validado; falta a **verificação da empresa no Meta** para entregar
+  no Brasil (bloqueio administrativo, não de código).
+- **Manuais** (morador e gestão) e **slide de apresentação** — atualizar com os módulos novos.
+- **Resíduo de segurança** (§10): números do demonstrativo ainda no HTML de `transparencia.html`.
+- Integrações externas: DSC (boletos), GRUVI (reservas), Codify (facial). Condfy é o sistema
+  concorrente hoje em uso — este portal cobre o mesmo escopo e adiciona os diferenciais de IA.
+- Fotos faltantes de áreas; `apple-touch-icon` do logo novo.
 
 Para estratégia de reuso comercial e generalização, ver **`docs/REPLICACAO-COMERCIAL.md`**.
