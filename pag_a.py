@@ -19,6 +19,7 @@ INDEX = """
     <h1>Bem-vindo ao portal do <em>Coral Village Residence</em></h1>
     <p>O canal oficial dos moradores: normas de convivência, documentos, reservas, canais de atendimento e informações da gestão — reunidos em um só lugar, sempre com base nos documentos oficiais do condomínio.</p>
     <div class="hero-acoes">
+      <a href="entrar.html" class="btn btn-marinho">Entrar na área do morador</a>
       <a href="coral-assist.html" class="btn btn-coral">__FAISCA__ Perguntar ao Coral Assist</a>
       <a href="normas.html" class="btn btn-linha">Consultar as normas</a>
     </div>

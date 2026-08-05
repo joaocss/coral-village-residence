@@ -1899,13 +1899,27 @@
 
     // ---- Logins e papéis (síndico) ----
     async function api(path, method, body) {
-      const { data: { session } } = await sb.auth.getSession();
-      const r = await fetch(path, {
-        method: method || "GET",
-        headers: { "Content-Type": "application/json",
-          "Authorization": "Bearer " + (session ? session.access_token : "") },
-        body: body ? JSON.stringify(body) : undefined
-      });
+      let { data: { session } } = await sb.auth.getSession();
+      // Painel aberto há muito tempo pode ter token expirado — renova antes de chamar
+      // (evita 401/403 "acesso restrito" com sessão válida mas token vencido).
+      if (session && session.expires_at && (session.expires_at * 1000) < (Date.now() + 60000)) {
+        try { const rr = await sb.auth.refreshSession(); if (rr.data && rr.data.session) session = rr.data.session; } catch (e) {}
+      }
+      const doFetch = function (tok) {
+        return fetch(path, {
+          method: method || "GET",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (tok || "") },
+          body: body ? JSON.stringify(body) : undefined
+        });
+      };
+      let r = await doFetch(session ? session.access_token : "");
+      // Se ainda deu 401/403, tenta renovar uma vez e repetir (token pode ter vencido no meio).
+      if ((r.status === 401 || r.status === 403)) {
+        try {
+          const rr = await sb.auth.refreshSession();
+          if (rr.data && rr.data.session) r = await doFetch(rr.data.session.access_token);
+        } catch (e) {}
+      }
       let dados = {}; try { dados = await r.json(); } catch (e) {}
       return { ok: r.ok, dados: dados };
     }
