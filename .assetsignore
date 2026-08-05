@@ -4,6 +4,7 @@
 src
 functions
 rag
+db
 __pycache__
 *.py
 *.md

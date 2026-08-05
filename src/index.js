@@ -806,8 +806,9 @@ async function tratarAdmin(request, env, url) {
   if (!gestor) return responderJson({ erro: "acesso restrito ao síndico/subsíndico" }, 403, origem);
 
   if (url.pathname === "/api/admin/listar" && request.method === "GET") {
+    // superadmin (vendedor do sistema) nunca aparece para o síndico.
     const r = await fetch(env.SUPABASE_URL +
-      "/rest/v1/perfis?select=id,nome,email,papel,unidade_id,ativo&order=papel",
+      "/rest/v1/perfis?select=id,nome,email,papel,unidade_id,ativo&papel=neq.superadmin&order=papel",
       { headers: cabecalhoServico(env) });
     return responderJson(await r.json(), r.ok ? 200 : 500, origem);
   }
@@ -815,6 +816,8 @@ async function tratarAdmin(request, env, url) {
   if (url.pathname === "/api/admin/criar" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
     if (!b.email || !b.papel) return responderJson({ erro: "informe e-mail e papel" }, 400, origem);
+    // O síndico não pode criar (nem elevar) o papel de vendedor do sistema.
+    if (b.papel === "superadmin") return responderJson({ erro: "papel indisponível" }, 400, origem);
 
     const msgDup = "Este e-mail já possui conta. Se o cadastro ficou incompleto, apague-o em Authentication → Users e tente de novo.";
     let userId = null, senhaGerada = null;
@@ -868,6 +871,7 @@ async function tratarAdmin(request, env, url) {
   if (url.pathname === "/api/admin/atualizar" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
     if (!b.id) return responderJson({ erro: "id ausente" }, 400, origem);
+    if (b.papel === "superadmin") return responderJson({ erro: "papel indisponível" }, 400, origem);
     const patch = {};
     if (b.papel) patch.papel = b.papel;
     if (typeof b.ativo === "boolean") patch.ativo = b.ativo;
@@ -930,17 +934,103 @@ function escHtml(t) {
   });
 }
 
-async function emailsDoSindico(env) {
+// E-mails ativos dos perfis com um dos papéis informados (ex.: ["sindico","subsindico"]).
+async function emailsPorPapel(env, papeis) {
+  const lista = "(" + papeis.join(",") + ")";
   const r = await fetch(env.SUPABASE_URL +
-    "/rest/v1/perfis?select=email&papel=in.(sindico,subsindico)&ativo=eq.true",
+    "/rest/v1/perfis?select=email&papel=in." + encodeURIComponent(lista) + "&ativo=eq.true",
     { headers: cabecalhoServico(env) });
-  let emails = [];
-  if (r.ok) {
-    const linhas = await r.json();
-    emails = linhas.map(function (l) { return l.email; }).filter(Boolean);
+  if (!r.ok) return [];
+  const linhas = await r.json();
+  return linhas.map(function (l) { return l.email; }).filter(Boolean);
+}
+
+async function emailsDoSindico(env) {
+  const emails = await emailsPorPapel(env, ["sindico", "subsindico"]);
+  return emails.length ? emails : ["condominiocoralvillage@gmail.com"];
+}
+
+// Envia um e-mail HTML pela Resend. Devolve { ok, detalhe }.
+async function enviarEmail(env, destinos, assunto, html) {
+  if (!env.RESEND_API_KEY) return { ok: false, detalhe: "RESEND_API_KEY não configurada no Worker" };
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: "Coral Village Residence <nao-responda@coralvillage.com.br>",
+      to: destinos, subject: assunto, html: html
+    })
+  });
+  if (!r.ok) { let d = ""; try { d = JSON.stringify(await r.json()); } catch (e) {} return { ok: false, detalhe: d }; }
+  return { ok: true };
+}
+
+// Encaminhamento de multa ao jurídico — o síndico dispara; o jurídico recebe.
+async function tratarJuridicoNotificar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+
+  let destinos = await emailsPorPapel(env, ["juridico"]);
+  if (!destinos.length) return responderJson({ erro: "nenhum login com papel jurídico está ativo — crie um em Logins & papéis" }, 400, origem);
+  const linha = function (rot, val) { return val ? "<p><strong>" + rot + ":</strong> " + escHtml(val) + "</p>" : ""; };
+  const valor = (b.valor != null && b.valor !== "") ? "R$ " + Number(b.valor).toFixed(2) : "";
+  const html =
+    "<p>O síndico encaminhou uma solicitação sobre notificação de multa:</p>" +
+    "<p style='font-size:16px'><strong>" + escHtml(b.titulo || "Notificação de multa") + "</strong></p>" +
+    linha("Unidade", b.unidade) + linha("Morador", b.morador) + linha("Valor", valor) +
+    (b.descricao ? "<p>" + escHtml(b.descricao) + "</p>" : "") +
+    "<p><a href='https://coralvillage.com.br/painel.html'>Abrir o painel jurídico</a></p>" +
+    "<p>— Coral Village Residence</p>";
+  const env_r = await enviarEmail(env, destinos, "Encaminhamento jurídico — " + (b.titulo || "multa"), html);
+  if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
+  return responderJson({ ok: true, destinos: destinos.length }, 200, origem);
+}
+
+// Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
+async function tratarComunicadoEnviar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["administradora", "sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const alcance = ["todos", "sindico", "selecionados"].indexOf(b.alcance) === -1 ? "todos" : b.alcance;
+  const titulo = (b.titulo ? String(b.titulo) : "Comunicado").slice(0, 200);
+
+  let destinos = [];
+  if (alcance === "sindico") {
+    destinos = await emailsDoSindico(env);
+  } else if (alcance === "selecionados") {
+    const ids = Array.isArray(b.unidade_ids) ? b.unidade_ids.map(Number).filter(function (n) { return n > 0; }) : [];
+    if (!ids.length) return responderJson({ erro: "nenhuma unidade selecionada" }, 400, origem);
+    const r = await fetch(env.SUPABASE_URL + "/rest/v1/moradores?select=email&unidade_id=in.(" + ids.join(",") + ")",
+      { headers: cabecalhoServico(env) });
+    if (r.ok) destinos = (await r.json()).map(function (m) { return m.email; }).filter(Boolean);
+  } else {
+    const r = await fetch(env.SUPABASE_URL + "/rest/v1/moradores?select=email&email=not.is.null",
+      { headers: cabecalhoServico(env) });
+    if (r.ok) destinos = (await r.json()).map(function (m) { return m.email; }).filter(Boolean);
   }
-  if (!emails.length) emails = ["condominiocoralvillage@gmail.com"];
-  return emails;
+  // dedup
+  destinos = Array.from(new Set(destinos));
+  if (!destinos.length) return responderJson({ ok: true, destinos: 0, aviso: "comunicado salvo; nenhum e-mail cadastrado para este alcance" }, 200, origem);
+
+  const html =
+    "<p style='font-size:16px'><strong>" + escHtml(titulo) + "</strong></p>" +
+    "<div>" + tirarHtml(String(b.corpo || "")).split("\n").map(function (p) { return p ? "<p>" + escHtml(p) + "</p>" : ""; }).join("") + "</div>" +
+    "<p style='color:#5c6f76'>Comunicado da administração — Coral Village Residence.</p>" +
+    "<p><a href='https://coralvillage.com.br/painel.html'>Acessar o portal</a></p>";
+  // Resend: envia individual para preservar privacidade (sem expor a lista no 'to').
+  let enviados = 0, falhas = 0;
+  for (let i = 0; i < destinos.length; i++) {
+    const env_r = await enviarEmail(env, destinos[i], "Comunicado — Coral Village Residence", html);
+    if (env_r.ok) enviados++; else falhas++;
+  }
+  return responderJson({ ok: true, enviados: enviados, falhas: falhas }, 200, origem);
 }
 
 async function tratarOcorrenciaNotificar(request, env) {
@@ -1210,6 +1300,16 @@ export default {
     if (url.pathname === "/api/ocorrencia/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarOcorrenciaNotificar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/juridico/notificar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarJuridicoNotificar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/comunicado/enviar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarComunicadoEnviar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/contratos/ingerir") {

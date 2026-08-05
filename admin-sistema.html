@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administração do sistema — Coral Village Residence</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --coral:#E8604C; --turq:#17706F; --marinho:#10333D; --areia:#FBF6F2; --linha:#e7dcd3;
+    --tinta:#17303a; --suave:#5c6f76; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--areia); font-family:"Poppins",system-ui,sans-serif; color:var(--tinta); }
+  /* Login */
+  #login { min-height:100vh; display:grid; place-items:center; padding:24px; }
+  .cartao-login { width:100%; max-width:380px; background:#fff; border:1px solid var(--linha);
+    border-radius:18px; padding:34px 30px; box-shadow:0 12px 40px rgba(16,51,61,.08); }
+  .marca { display:flex; align-items:center; gap:10px; margin-bottom:22px; }
+  .marca img { width:38px; height:auto; }
+  .marca b { font-family:"Fraunces",serif; font-size:19px; color:var(--marinho); line-height:1; }
+  .marca span { display:block; font-size:10px; letter-spacing:.18em; color:var(--suave); text-transform:uppercase; }
+  h1 { font-family:"Fraunces",serif; font-size:22px; margin:0 0 4px; color:var(--marinho); }
+  p.sub { margin:0 0 22px; font-size:14px; color:var(--suave); }
+  label { display:block; font-size:13px; font-weight:500; margin:14px 0 5px; }
+  input { width:100%; padding:11px 13px; border:1px solid var(--linha); border-radius:10px;
+    font-size:15px; font-family:inherit; background:#fff; color:var(--tinta); }
+  input:focus { outline:2px solid var(--coral); outline-offset:1px; border-color:var(--coral); }
+  button.entrar { width:100%; margin-top:22px; padding:12px; border:none; border-radius:10px;
+    background:var(--marinho); color:#fff; font-size:15px; font-weight:600; font-family:inherit; cursor:pointer; }
+  button.entrar:disabled { opacity:.6; cursor:default; }
+  .erro { margin-top:14px; font-size:13.5px; color:#c0392b; text-align:center; display:none; }
+  .voltar { display:block; text-align:center; margin-top:18px; font-size:13px; color:var(--suave); text-decoration:none; }
+  /* Painel */
+  .topo { background:var(--marinho); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; }
+  .topo img { width:30px; }
+  .topo b { font-family:"Fraunces",serif; font-size:16px; }
+  .topo .selo { display:inline-block; background:var(--coral); color:#fff; font-size:11px;
+    padding:2px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:.04em; }
+  .topo .quem { margin-left:auto; font-size:13px; text-align:right; line-height:1.3; }
+  .topo button { margin-left:14px; background:transparent; border:1px solid rgba(255,255,255,.4);
+    color:#fff; border-radius:8px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  .wrap { max-width:760px; margin:0 auto; padding:28px 20px 80px; }
+  h2 { font-family:"Fraunces",serif; color:var(--marinho); font-size:22px; margin:8px 0 4px; }
+  .desc { color:var(--suave); font-size:14px; margin:0 0 20px; }
+  .mod { display:flex; align-items:center; gap:16px; background:#fff; border:1px solid var(--linha);
+    border-radius:14px; padding:16px 18px; margin-bottom:12px; box-shadow:0 2px 12px rgba(16,51,61,.05); }
+  .mod .txt { flex:1; }
+  .mod .txt b { font-size:15px; color:var(--marinho); }
+  .mod .txt p { margin:3px 0 0; font-size:13px; color:var(--suave); }
+  .mod .est { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; margin-right:2px; }
+  .mod .est.on { color:var(--turq); } .mod .est.off { color:#c0392b; }
+  /* switch */
+  .switch { position:relative; width:48px; height:27px; flex:0 0 auto; }
+  .switch input { opacity:0; width:0; height:0; }
+  .slider { position:absolute; inset:0; background:#cdd6d4; border-radius:27px; transition:.2s; cursor:pointer; }
+  .slider:before { content:""; position:absolute; width:21px; height:21px; left:3px; top:3px; background:#fff;
+    border-radius:50%; transition:.2s; }
+  .switch input:checked + .slider { background:var(--turq); }
+  .switch input:checked + .slider:before { transform:translateX(21px); }
+  .switch input:disabled + .slider { opacity:.6; cursor:default; }
+  .aviso { max-width:520px; margin:60px auto; text-align:center; color:var(--suave); }
+  .msg { font-size:13.5px; margin-top:14px; text-align:center; }
+  .msg.ok { color:var(--turq); } .msg.err { color:#c0392b; }
+</style>
+</head>
+<body>
+  <!-- Tela de login (vendedor do sistema) -->
+  <div id="login">
+    <form class="cartao-login" id="form">
+      <div class="marca">
+        <img src="logo-simbolo.svg" alt="">
+        <div><b>Coral Village</b><span>Administração do sistema</span></div>
+      </div>
+      <h1>Painel do sistema</h1>
+      <p class="sub">Acesso exclusivo do administrador do sistema.</p>
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" autocomplete="current-password" required>
+      <button type="submit" class="entrar" id="btn">Entrar</button>
+      <p class="erro" id="erro"></p>
+      <a class="voltar" href="index.html">← Voltar ao site</a>
+    </form>
+  </div>
+
+  <!-- Painel de módulos -->
+  <div id="painel" style="display:none">
+    <div class="topo">
+      <img src="logo-simbolo-branco.svg" alt="">
+      <b>Administração do sistema</b> <span class="selo">Vendedor</span>
+      <div class="quem"><span id="quem-cond"></span><br><span id="quem-email" style="color:#b8c6c9"></span></div>
+      <button id="sair">Sair</button>
+    </div>
+    <div class="wrap">
+      <h2>Módulos do portal</h2>
+      <p class="desc">Ligue ou desligue os módulos contratados por este condomínio. A mudança vale na hora — o portal esconde as áreas dos módulos desligados.</p>
+      <div id="lista"></div>
+      <p class="msg" id="msg"></p>
+    </div>
+  </div>
+
+  <div id="carregando" class="aviso" style="display:none">Carregando…</div>
+
+  <script src="assets/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = (window.CVCONFIG && window.CVCONFIG.SUPABASE_URL) || "https://ghavsszbgdpzdvzwyafu.supabase.co";
+    const SUPABASE_KEY = (window.CVCONFIG && window.CVCONFIG.SUPABASE_KEY) || "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
+    const CONDOMINIO = (window.CVCONFIG && window.CVCONFIG.CONDOMINIO) || "Coral Village Residence";
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const $ = function (id) { return document.getElementById(id); };
+    function esc(t) { return (t == null ? "" : String(t)).replace(/[&<>"]/g, function (c) {
+      return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]; }); }
+
+    const form = $("form"), erro = $("erro"), btn = $("btn");
+
+    // Se já houver sessão, tenta abrir direto o painel (valida o papel).
+    sb.auth.getSession().then(function (r) { if (r.data.session) abrir(); });
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      erro.style.display = "none"; btn.disabled = true; btn.textContent = "Entrando…";
+      const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
+      btn.disabled = false; btn.textContent = "Entrar";
+      if (error) { erro.textContent = "E-mail ou senha incorretos."; erro.style.display = "block"; return; }
+      abrir();
+    });
+
+    // Verifica o papel; só 'superadmin' entra. Qualquer outro é deslogado.
+    async function abrir() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return;
+      const { data: perfil } = await sb.from("perfis").select("papel").eq("id", session.user.id).maybeSingle();
+      if (!perfil || perfil.papel !== "superadmin") {
+        await sb.auth.signOut();
+        erro.textContent = "Este acesso é exclusivo do administrador do sistema.";
+        erro.style.display = "block";
+        return;
+      }
+      $("login").style.display = "none";
+      $("painel").style.display = "block";
+      $("quem-cond").textContent = CONDOMINIO;
+      $("quem-email").textContent = session.user.email;
+      carregarModulos();
+    }
+
+    $("sair").addEventListener("click", async function () { await sb.auth.signOut(); location.reload(); });
+
+    async function carregarModulos() {
+      const box = $("lista");
+      const { data, error } = await sb.from("modulos").select("*").order("ordem");
+      if (error) { box.innerHTML = "<p class='msg err'>Não foi possível carregar os módulos. Rode a migração db/modulos-e-papeis.sql.</p>"; return; }
+      if (!data || !data.length) { box.innerHTML = "<p class='desc'>Nenhum módulo cadastrado.</p>"; return; }
+      box.innerHTML = data.map(function (m) {
+        const on = m.ativo !== false;
+        return '<div class="mod">' +
+          '<div class="txt"><b>' + esc(m.rotulo) + "</b>" + (m.descricao ? "<p>" + esc(m.descricao) + "</p>" : "") + "</div>" +
+          '<span class="est ' + (on ? "on" : "off") + '" data-est="' + esc(m.chave) + '">' + (on ? "Ativo" : "Inativo") + "</span>" +
+          '<label class="switch"><input type="checkbox" data-mod="' + esc(m.chave) + '"' + (on ? " checked" : "") + '><span class="slider"></span></label>' +
+          "</div>";
+      }).join("");
+      box.querySelectorAll("[data-mod]").forEach(function (inp) {
+        inp.addEventListener("change", async function () {
+          const chave = inp.dataset.mod, ativo = inp.checked;
+          inp.disabled = true;
+          const { error } = await sb.from("modulos").update({ ativo: ativo, atualizado_em: new Date().toISOString() }).eq("chave", chave);
+          inp.disabled = false;
+          const msg = $("msg");
+          if (error) { inp.checked = !ativo; msg.textContent = "Erro ao salvar: " + error.message; msg.className = "msg err"; return; }
+          const est = box.querySelector('[data-est="' + chave + '"]');
+          if (est) { est.textContent = ativo ? "Ativo" : "Inativo"; est.className = "est " + (ativo ? "on" : "off"); }
+          msg.textContent = "Alteração salva."; msg.className = "msg ok";
+          setTimeout(function () { if (msg.textContent === "Alteração salva.") msg.textContent = ""; }, 2500);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
