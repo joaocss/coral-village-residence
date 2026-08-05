@@ -1316,6 +1316,38 @@ async function tratarFinanceiro(request, env) {
   return responderJson(FINANCEIRO, 200, origem);
 }
 
+// Assistente financeiro em linguagem natural — responde sobre os dados de FINANCEIRO.
+async function tratarFinanceiroPerguntar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  let pergunta = (b && b.pergunta ? String(b.pergunta) : "").trim();
+  if (!pergunta) return responderJson({ erro: "pergunta vazia" }, 400, origem);
+  if (pergunta.length > MAX_CARACTERES_PERGUNTA) pergunta = pergunta.slice(0, MAX_CARACTERES_PERGUNTA);
+  const instrucao =
+    "Você é o assistente financeiro do condomínio Coral Village Residence. Responda SOMENTE com base nos " +
+    "DADOS financeiros fornecidos (JSON) referentes a " + FINANCEIRO.mes + ". Se a resposta não estiver nos dados, " +
+    "diga que não consta. Valores em reais (R$). Seja direto e claro; pode somar/comparar os valores informados, " +
+    "mas nunca invente números. Escreva em português do Brasil, em texto simples (sem markdown).";
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0.1, max_tokens: 500,
+        messages: [{ role: "system", content: instrucao },
+          { role: "user", content: "DADOS:\n" + JSON.stringify(FINANCEIRO) + "\n\nPERGUNTA: " + pergunta }] })
+    });
+    if (!chat.ok) throw new Error("chat " + chat.status);
+    const cj = await chat.json();
+    const resposta = (cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content ? cj.choices[0].message.content : "").trim();
+    return responderJson({ resposta: resposta || "Não consegui responder agora." }, 200, origem);
+  } catch (e) {
+    return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
+  }
+}
+
 // ------------------------------------------------------------------
 // WHATSAPP (protótipo) — a IA responde perguntas pelo WhatsApp Cloud API.
 // Isolado do resto: usa secrets do Worker, nunca token no código.
@@ -1475,6 +1507,11 @@ export default {
     if (url.pathname === "/api/financeiro") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "GET") return tratarFinanceiro(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/financeiro/perguntar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarFinanceiroPerguntar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/senha/existe") {

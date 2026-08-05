@@ -856,6 +856,73 @@
       </div>
     </div>
 
+    <!-- Mural + enquetes + achados e perdidos -->
+    <div id="bloco-mural" class="secao">
+      <h2>Mural e enquetes</h2>
+      <p class="sub">Avisos do condomínio, enquetes e achados e perdidos.</p>
+
+      <!-- MURAL -->
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px">Mural de avisos</h2>
+        <div id="lista-mural"></div>
+        <div id="sem-mural" class="vazio">Nenhum aviso no mural.</div>
+        <div id="mu-form-wrap" style="display:none;margin-top:14px;border-top:1px solid var(--linha);padding-top:14px">
+          <div class="campo"><label>Título</label><input id="mu-titulo" type="text" placeholder="Título do aviso"></div>
+          <div class="campo"><label>Mensagem</label><textarea id="mu-corpo" placeholder="Texto do aviso"></textarea></div>
+          <label style="display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13.5px;color:var(--tinta)">
+            <input type="checkbox" id="mu-fixado" style="width:auto"> Fixar no topo</label>
+          <button class="acao" id="mu-add">Publicar no mural</button>
+          <p class="msg" id="mu-msg"></p>
+        </div>
+      </div>
+
+      <!-- ENQUETES -->
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px">Enquetes</h2>
+        <div id="lista-enquetes"></div>
+        <div id="sem-enquetes" class="vazio">Nenhuma enquete no momento.</div>
+        <div id="en-form-wrap" style="display:none;margin-top:14px;border-top:1px solid var(--linha);padding-top:14px">
+          <div class="campo"><label>Pergunta</label><input id="en-titulo" type="text" placeholder="Ex.: Aprova a pintura da fachada?"></div>
+          <div class="campo"><label>Descrição (opcional)</label><input id="en-desc" type="text"></div>
+          <div class="campo"><label>Opções (uma por linha)</label><textarea id="en-opcoes" placeholder="Sim&#10;Não&#10;Abster-se"></textarea></div>
+          <button class="acao" id="en-add">Criar enquete</button>
+          <p class="msg" id="en-msg"></p>
+        </div>
+      </div>
+
+      <!-- ACHADOS E PERDIDOS -->
+      <div class="cartao">
+        <h2 style="font-size:17px;margin:0 0 8px">Achados e perdidos</h2>
+        <div class="mon-tabwrap"><table id="tab-ob"><tbody></tbody></table></div>
+        <div id="sem-ob" class="vazio">Nenhum objeto registrado.</div>
+        <div id="ob-form-wrap" style="display:none;margin-top:14px;border-top:1px solid var(--linha);padding-top:14px">
+          <div class="linha-form">
+            <div class="campo"><label>Descrição do objeto</label><input id="ob-desc" type="text" placeholder="Ex.: chave com chaveiro azul"></div>
+            <div class="campo"><label>Onde foi encontrado</label><input id="ob-local" type="text" placeholder="Ex.: hall do Bloco Bali"></div>
+          </div>
+          <div class="campo"><label>Foto (opcional)</label><input id="ob-foto" type="file" accept="image/*"></div>
+          <button class="acao" id="ob-add">Registrar objeto</button>
+          <p class="msg" id="ob-msg"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Financeiro (números + assistente em linguagem natural) -->
+    <div id="bloco-financeiro" class="secao">
+      <h2>Financeiro</h2>
+      <p class="sub" id="fin-mes">Resumo do condomínio.</p>
+      <div class="mon-kpis" id="fin-kpis"></div>
+      <div class="cartao">
+        <h2 style="font-size:17px;margin:0 0 8px">Pergunte sobre as finanças</h2>
+        <p class="sub" style="margin:0 0 10px">Ex.: "Quanto gastamos com jardinagem?", "Qual a maior despesa do mês?", "Qual o saldo?"</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="fin-pergunta" type="text" placeholder="Digite sua pergunta" style="flex:1;min-width:200px">
+          <button class="acao" id="fin-enviar">Perguntar</button>
+        </div>
+        <div id="fin-resposta" class="ia-flog" style="display:none;margin-top:12px"></div>
+      </div>
+    </div>
+
     <!-- Chamados e manutenção (morador abre; gestão gerencia) -->
     <div id="bloco-chamados" class="secao">
       <h2>Chamados e manutenção</h2>
@@ -1111,6 +1178,7 @@
           { id: "bloco-reservar",      rotulo: "Reservar área",            mod: "areas_reservas", visivel: ehMoradorComum },
           { id: "bloco-comunicados",   rotulo: "Comunicados",              mod: "administradora", visivel: ehMoradorComum },
           { id: "bloco-chamados",      rotulo: "Chamados",                 mod: "chamados",       visivel: ehMoradorComum || admin || ehGestao },
+          { id: "bloco-mural",         rotulo: "Mural",                    mod: "mural",          visivel: true },
           { id: "bloco-portaria",      rotulo: "Encomendas & visitantes",  mod: "encomendas",     visivel: ehMoradorComum || ehPortaria || admin },
           { id: "bloco-cadastro",      rotulo: "Moradores",                mod: null,             visivel: admin },
           { id: "bloco-adv",           rotulo: "Advertências e multas",    mod: "advertencias",   visivel: ehGestor },
@@ -1120,6 +1188,7 @@
           { id: "bloco-contratos",     rotulo: "Contratos",                mod: "contratos",      visivel: podeContratos },
           { id: "bloco-ia",            rotulo: "Base de Conhecimento (IA)", mod: "base_ia",       visivel: podeContratos },
           { id: "bloco-licencas",      rotulo: "Licenças",                 mod: "licencas",       visivel: podeContratos },
+          { id: "bloco-financeiro",    rotulo: "Financeiro",               mod: "financeiro",     visivel: true },
           { id: "bloco-func",          rotulo: "Funcionários",             mod: null,             visivel: admin },
           { id: "bloco-docs",          rotulo: "Documentos",               mod: "documentos",     visivel: true },
           { id: "bloco-whatsapp",      rotulo: "WhatsApp",                 mod: "whatsapp",       visivel: papel === "subsindico" },
@@ -1143,6 +1212,8 @@
         if (mostrar("bloco-administradora")) iniciarAdministradora();
         if (mostrar("bloco-chamados")) iniciarChamados(ehMoradorComum, admin);
         if (mostrar("bloco-portaria")) iniciarPortaria(ehMoradorComum, ehPortaria || admin);
+        if (mostrar("bloco-financeiro")) iniciarFinanceiro();
+        if (mostrar("bloco-mural")) iniciarComunidade(admin || ehAdministradora, ehPortaria || admin);
         if (podeContratos) { carregarContratos(); carregarLicencas(); iniciarBaseIa(); }
         if (papel === "subsindico") iniciarWhatsapp();
         if (ehGestor || ehGestao) iniciarMonitoramento();
@@ -3792,6 +3863,173 @@
           carregarVisitantes();
         });
       });
+    }
+
+    // ==================================================================
+    // COMUNIDADE — mural + enquetes + achados e perdidos
+    // ==================================================================
+    var CO_GERIR = false, CO_OBJETOS = false;
+    async function iniciarComunidade(podeGerir, podeObjetos) {
+      CO_GERIR = !!podeGerir; CO_OBJETOS = !!podeObjetos;
+      $("mu-form-wrap").style.display = podeGerir ? "block" : "none";
+      $("en-form-wrap").style.display = podeGerir ? "block" : "none";
+      $("ob-form-wrap").style.display = podeObjetos ? "block" : "none";
+      if (podeGerir) { $("mu-add").addEventListener("click", publicarMural); $("en-add").addEventListener("click", criarEnquete); }
+      if (podeObjetos) $("ob-add").addEventListener("click", registrarObjeto);
+      await carregarMural(); await carregarEnquetes(); await carregarObjetos();
+    }
+    async function carregarMural() {
+      const { data } = await sb.from("mural_posts").select("*").order("fixado", { ascending: false }).order("criado_em", { ascending: false });
+      const box = $("lista-mural");
+      if (!data || !data.length) { box.innerHTML = ""; $("sem-mural").style.display = "block"; return; }
+      $("sem-mural").style.display = "none";
+      box.innerHTML = data.map(function (p) {
+        const del = CO_GERIR ? '<button class="lixo" data-mudel="' + p.id + '" title="Remover" style="float:right">&times;</button>' : "";
+        return '<div class="ia-flog" style="margin-bottom:10px' + (p.fixado ? ";border-color:var(--coral)" : "") + '">' + del +
+          (p.fixado ? '<span class="tag inq" style="margin-right:6px">Fixado</span>' : "") +
+          '<span style="font-weight:600;color:var(--marinho)">' + esc(p.titulo) + "</span>" +
+          '<div style="font-size:11.5px;color:var(--suave);margin:2px 0 6px">' + dataBR(p.criado_em) + (p.autor_nome ? " · " + esc(p.autor_nome) : "") + "</div>" +
+          '<div style="white-space:pre-wrap">' + esc(p.corpo) + "</div></div>";
+      }).join("");
+      box.querySelectorAll("[data-mudel]").forEach(function (b) {
+        b.addEventListener("click", async function () { if (confirm("Remover este aviso?")) { await sb.from("mural_posts").delete().eq("id", b.dataset.mudel); carregarMural(); } });
+      });
+    }
+    async function publicarMural() {
+      const msg = $("mu-msg"); msg.className = "msg"; msg.textContent = "";
+      if (!$("mu-titulo").value.trim() || !$("mu-corpo").value.trim()) { msg.textContent = "Preencha título e mensagem."; msg.className = "msg err"; return; }
+      $("mu-add").disabled = true;
+      const { error } = await sb.from("mural_posts").insert({ titulo: $("mu-titulo").value.trim(), corpo: $("mu-corpo").value.trim(),
+        fixado: $("mu-fixado").checked, autor_nome: PERFIL.nome || null, criado_por: PERFIL.id });
+      $("mu-add").disabled = false;
+      if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      msg.textContent = "Publicado."; msg.className = "msg ok";
+      $("mu-titulo").value = ""; $("mu-corpo").value = ""; $("mu-fixado").checked = false;
+      carregarMural();
+    }
+    async function carregarEnquetes() {
+      const { data } = await sb.from("enquetes").select("*, enquete_opcoes(id,texto), enquete_votos(id,opcao_id,usuario_id)").order("criado_em", { ascending: false });
+      const box = $("lista-enquetes");
+      if (!data || !data.length) { box.innerHTML = ""; $("sem-enquetes").style.display = "block"; return; }
+      $("sem-enquetes").style.display = "none";
+      box.innerHTML = data.map(function (e) {
+        const votos = e.enquete_votos || [];
+        const total = votos.length;
+        const meuVoto = votos.find(function (v) { return v.usuario_id === PERFIL.id; });
+        const opcoes = (e.enquete_opcoes || []).slice().sort(function (a, b) { return a.id - b.id; });
+        const linhas = opcoes.map(function (o) {
+          const qtd = votos.filter(function (v) { return v.opcao_id === o.id; }).length;
+          const pct = total ? Math.round(qtd * 100 / total) : 0;
+          const votar = (!meuVoto && !e.encerrada) ? '<button class="acao" style="padding:3px 10px;font-size:12px" data-voto="' + e.id + ":" + o.id + '">Votar</button>' : "";
+          const marca = (meuVoto && meuVoto.opcao_id === o.id) ? " ✓" : "";
+          return '<div class="mon-bar-row" style="grid-template-columns:140px 1fr 90px"><span>' + esc(o.texto) + marca + '</span>' +
+            '<span class="trilho"><i style="width:' + pct + '%;background:var(--turq)"></i></span>' +
+            '<span style="text-align:right;font-size:12px">' + qtd + " (" + pct + "%) " + votar + "</span></div>";
+        }).join("");
+        const admin = CO_GERIR ? '<div style="margin-top:8px">' +
+          (e.encerrada ? "" : '<button class="acao" style="padding:3px 10px;font-size:12px;background:var(--suave)" data-enfim="' + e.id + '">Encerrar</button> ') +
+          '<button class="lixo" data-endel="' + e.id + '">&times;</button></div>' : "";
+        return '<div class="ia-flog" style="margin-bottom:12px"><div style="font-weight:600;color:var(--marinho)">' + esc(e.titulo) +
+          (e.encerrada ? ' <span class="tag" style="background:#eef1f0;color:var(--suave)">Encerrada</span>' : "") + "</div>" +
+          (e.descricao ? '<div style="font-size:12.5px;color:var(--suave);margin-bottom:6px">' + esc(e.descricao) + "</div>" : "") +
+          linhas + '<div style="font-size:11.5px;color:var(--suave);margin-top:4px">' + total + " voto(s)" + (meuVoto ? " · você já votou" : "") + "</div>" + admin + "</div>";
+      }).join("");
+      box.querySelectorAll("[data-voto]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          const p = b.dataset.voto.split(":");
+          b.disabled = true;
+          const { error } = await sb.from("enquete_votos").insert({ enquete_id: Number(p[0]), opcao_id: Number(p[1]), usuario_id: PERFIL.id });
+          if (error) alert(error.message.indexOf("duplicate") > -1 ? "Você já votou nesta enquete." : "Erro: " + error.message);
+          carregarEnquetes();
+        });
+      });
+      box.querySelectorAll("[data-enfim]").forEach(function (b) { b.addEventListener("click", async function () { await sb.from("enquetes").update({ encerrada: true }).eq("id", b.dataset.enfim); carregarEnquetes(); }); });
+      box.querySelectorAll("[data-endel]").forEach(function (b) { b.addEventListener("click", async function () { if (confirm("Excluir esta enquete?")) { await sb.from("enquetes").delete().eq("id", b.dataset.endel); carregarEnquetes(); } }); });
+    }
+    async function criarEnquete() {
+      const msg = $("en-msg"); msg.className = "msg"; msg.textContent = "";
+      const titulo = $("en-titulo").value.trim();
+      const opcoes = $("en-opcoes").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+      if (!titulo) { msg.textContent = "Informe a pergunta."; msg.className = "msg err"; return; }
+      if (opcoes.length < 2) { msg.textContent = "Informe ao menos 2 opções (uma por linha)."; msg.className = "msg err"; return; }
+      $("en-add").disabled = true;
+      const { data: enq, error } = await sb.from("enquetes").insert({ titulo: titulo, descricao: $("en-desc").value.trim() || null, criado_por: PERFIL.id }).select().single();
+      if (error) { $("en-add").disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      await sb.from("enquete_opcoes").insert(opcoes.map(function (t) { return { enquete_id: enq.id, texto: t }; }));
+      $("en-add").disabled = false; msg.textContent = "Enquete criada."; msg.className = "msg ok";
+      $("en-titulo").value = ""; $("en-desc").value = ""; $("en-opcoes").value = "";
+      carregarEnquetes();
+    }
+    async function carregarObjetos() {
+      const { data } = await sb.from("objetos_perdidos").select("*").order("criado_em", { ascending: false });
+      const tb = $("tab-ob").querySelector("tbody");
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-ob").style.display = "block"; return; }
+      $("sem-ob").style.display = "none";
+      tb.innerHTML = "<tr><th></th><th>Objeto</th><th>Local</th><th>Status</th><th></th></tr>" + data.map(function (o) {
+        const foto = o.foto_caminho ? '<a href="' + esc(o.foto_caminho) + '" target="_blank" rel="noopener"><img src="' + esc(o.foto_caminho) + '" style="width:44px;height:44px;object-fit:cover;border-radius:8px"></a>' : "—";
+        const chip = o.status === "entregue" ? '<span class="chip" style="color:#5c6f76;background:#eef1f0">Entregue' + (o.entregue_para ? " · " + esc(o.entregue_para) : "") + "</span>" : '<span class="chip" style="color:#17706F;background:#e7f3f1">Guardado</span>';
+        let acao = "";
+        if (CO_OBJETOS && o.status === "guardado") acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-obent="' + o.id + '">Marcar entregue</button> ';
+        if (CO_OBJETOS) acao += '<button class="lixo" data-obdel="' + o.id + '">&times;</button>';
+        return "<tr><td>" + foto + "</td><td>" + esc(o.descricao) + "</td><td>" + esc(o.local_encontrado || "—") + "</td><td>" + chip + '</td><td style="white-space:nowrap">' + acao + "</td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-obent]").forEach(function (b) {
+        b.addEventListener("click", async function () { const q = prompt("Entregue para quem?"); if (q === null) return; await sb.from("objetos_perdidos").update({ status: "entregue", entregue_para: q.trim() || "não informado" }).eq("id", b.dataset.obent); carregarObjetos(); });
+      });
+      tb.querySelectorAll("[data-obdel]").forEach(function (b) {
+        b.addEventListener("click", async function () { if (confirm("Remover este registro?")) { await sb.from("objetos_perdidos").delete().eq("id", b.dataset.obdel); carregarObjetos(); } });
+      });
+    }
+    async function registrarObjeto() {
+      const msg = $("ob-msg"); msg.className = "msg"; msg.textContent = "";
+      if (!$("ob-desc").value.trim()) { msg.textContent = "Descreva o objeto."; msg.className = "msg err"; return; }
+      $("ob-add").disabled = true;
+      let fotoUrl = null;
+      const foto = $("ob-foto").files[0];
+      if (foto) {
+        const caminho = "obj/" + Date.now() + "-" + foto.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const up = await sb.storage.from("comunidade").upload(caminho, foto, { upsert: true });
+        if (!up.error) fotoUrl = sb.storage.from("comunidade").getPublicUrl(caminho).data.publicUrl;
+      }
+      const { error } = await sb.from("objetos_perdidos").insert({ descricao: $("ob-desc").value.trim(),
+        local_encontrado: $("ob-local").value.trim() || null, foto_caminho: fotoUrl, status: "guardado", registrado_por: PERFIL.id });
+      $("ob-add").disabled = false;
+      if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      msg.textContent = "Objeto registrado."; msg.className = "msg ok";
+      $("ob-desc").value = ""; $("ob-local").value = ""; $("ob-foto").value = "";
+      carregarObjetos();
+    }
+
+    // ==================================================================
+    // FINANCEIRO — números + assistente em linguagem natural
+    // ==================================================================
+    async function iniciarFinanceiro() {
+      const r = await api("/api/financeiro", "GET");
+      if (r.ok && r.dados && r.dados.taxa) {
+        const f = r.dados;
+        $("fin-mes").textContent = "Resumo do condomínio — " + (f.mes || "");
+        const maior = (f.despesas || []).slice().sort(function (a, b) { return b[2] - a[2]; })[0];
+        const kpi = function (n, r2, cls) { return '<div class="kpi ' + (cls || "") + '"><div class="n">' + n + '</div><div class="r">' + r2 + "</div></div>"; };
+        $("fin-kpis").innerHTML =
+          kpi(brl(f.taxa.ordinaria), "Taxa ordinária", "coral") +
+          kpi(brl(f.demonstrativo.saldo), "Saldo", "turq") +
+          kpi(brl(f.demonstrativo.receita), "Receita", "") +
+          (maior ? kpi(brl(maior[2]), "Maior despesa (" + esc(maior[0]) + ")", "") : "");
+      } else {
+        $("fin-kpis").innerHTML = '<p class="vazio">Não foi possível carregar os números agora.</p>';
+      }
+      $("fin-enviar").addEventListener("click", perguntarFinanceiro);
+      $("fin-pergunta").addEventListener("keydown", function (e) { if (e.key === "Enter") perguntarFinanceiro(); });
+    }
+    async function perguntarFinanceiro() {
+      const pergunta = $("fin-pergunta").value.trim();
+      if (!pergunta) return;
+      const box = $("fin-resposta"); box.style.display = "block"; box.textContent = "Consultando…";
+      $("fin-enviar").disabled = true;
+      const r = await api("/api/financeiro/perguntar", "POST", { pergunta: pergunta });
+      $("fin-enviar").disabled = false;
+      if (!r.ok) { box.textContent = "Erro: " + esc((r.dados && r.dados.erro) || "falha"); return; }
+      box.innerHTML = '<div style="white-space:pre-wrap">' + esc(r.dados.resposta || "") + "</div>";
     }
 
     iniciar();
