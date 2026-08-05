@@ -41,6 +41,12 @@ rag/corpus/
 !/favicon.svg
 !/apple-touch-icon.png
 
+# PWA (app instalável)
+!/manifest.json
+!/sw.js
+!/icon-192.png
+!/icon-512.png
+
 # Imagens otimizadas do site
 !/imagens/
 
