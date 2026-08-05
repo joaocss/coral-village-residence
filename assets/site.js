@@ -369,12 +369,16 @@
     }
   ];
 
+  // Sugestões de perguntas mais frequentes. `logado:true` só aparece com login
+  // (ex.: valores financeiros, que o assistente público não responde).
   var SUGESTOES = [
-    "Posso fazer obra no sábado?",
-    "Qual o horário da piscina?",
-    "Quanto custa a taxa de condomínio?",
-    "Como reservo o salão de festas?",
-    "Posso levar meu cachorro na área de lazer?"
+    { texto: "Posso fazer obra no sábado?" },
+    { texto: "Qual o horário da piscina?" },
+    { texto: "Como reservo o salão de festas?" },
+    { texto: "Posso instalar um segundo ar-condicionado?" },
+    { texto: "Posso ter animais no apartamento?" },
+    { texto: "Como funciona a cortina de vidro na varanda?" },
+    { texto: "Quanto custa a taxa de condomínio?", logado: true }
   ];
 
   var SAUDACAO = "<p>Olá! Sou o <strong>Coral Assist</strong>, o assistente do Coral Village Residence.</p><p>Posso responder sobre normas de convivência, horários das áreas comuns, reservas, taxas, garantias e procedimentos do condomínio. Toda resposta indica o documento de origem.</p><p>O que você quer saber?</p>";
@@ -470,9 +474,16 @@
       headers: cabecalhos,
       body: JSON.stringify({ pergunta: pergunta })
     }).then(function (r) {
+      // 429 = limite de perguntas: mostra a mensagem educada (não cai na base local).
+      if (r.status === 429) {
+        return r.json().then(function (d) {
+          return { limite: true, resposta: "<p>" + limparHtml((d && d.mensagem) || "Muitas perguntas em pouco tempo. Aguarde alguns minutos.") + "</p>", fonte: "" };
+        });
+      }
       if (!r.ok) throw new Error("http " + r.status);
       return r.json();
     }).then(function (dados) {
+      if (dados && dados.limite) return dados;
       if (dados && dados.resposta) {
         return { resposta: limparHtml(dados.resposta), fonte: dados.fonte || "" };
       }
@@ -530,7 +541,9 @@
     function montarSugestoes() {
       if (!caixaSugestoes) return;
       caixaSugestoes.innerHTML = "";
-      SUGESTOES.forEach(function (texto) {
+      var logado = temSessaoValida();
+      SUGESTOES.filter(function (s) { return !s.logado || logado; }).forEach(function (s) {
+        var texto = s.texto;
         var botao = document.createElement("button");
         botao.type = "button";
         botao.textContent = texto;

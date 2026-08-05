@@ -12,5 +12,14 @@
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1
-  }
+  },
+  // Rate limit do Coral Assist: 20 perguntas por 60s por chave (usuário/IP).
+  // Aplicado só a morador e anônimo (a gestão passa sem limite) — ver src/index.js.
+  "ratelimits": [
+    {
+      "name": "CHAT_LIMITER",
+      "namespace_id": "2001",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ]
 }

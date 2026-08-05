@@ -51,6 +51,12 @@ const INSTRUCAO_SISTEMA = [
   "trechos. Sobre síndico, subsíndico, conselheiros ou funcionários, responda",
   "APENAS o nome e o cargo. Se pedirem qualquer dado pessoal dessas pessoas,",
   "não informe e oriente a falar com a administração pelo WhatsApp " + TENANT.whatsapp + ".",
+  "REGRAS ESPECÍFICAS: (a) Ao informar a TAXA condominial (valor mensal), inclua",
+  "SEMPRE também a TAXA EXTRA vigente na mesma resposta, se ela constar nos trechos.",
+  "(b) Ao responder sobre a instalação de um SEGUNDO aparelho de ar-condicionado,",
+  "acrescente que é obrigatório apresentar ART (Anotação de Responsabilidade Técnica)",
+  "ou RRT (Registro de Responsabilidade Técnica) para essa instalação, além das",
+  "demais orientações da resposta.",
   "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li> e <strong>."
 ].join(" ");
 
@@ -254,6 +260,18 @@ async function tratarChat(request, env, ctx) {
       niveis = ["publico", "morador"]; instrucao = INSTRUCAO_SISTEMA;
       usuarioId = u.id; papel = await papelDoUsuario(env, u.id);
     }
+  }
+  // Rate limit: 20 perguntas/min para MORADOR e ANÔNIMO; gestão/portaria/staff sem limite.
+  const limitar = !papel || papel === "morador";
+  if (limitar && env.CHAT_LIMITER) {
+    const chave = usuarioId || (request.headers.get("cf-connecting-ip") || "anon");
+    try {
+      const { success } = await env.CHAT_LIMITER.limit({ key: "chat:" + chave });
+      if (!success) {
+        return responderJson({ erro: "limite", limite: true,
+          mensagem: "Você fez muitas perguntas em pouco tempo. Por favor, aguarde cerca de 3 minutos e tente novamente." }, 429, origem);
+      }
+    } catch (e) { /* se o limitador falhar, não bloqueia o serviço */ }
   }
   const meta = { canal: "publico", papel: papel, usuario_id: usuarioId, pergunta: pergunta };
   try {
