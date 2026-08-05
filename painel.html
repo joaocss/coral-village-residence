@@ -981,6 +981,23 @@
       </div>
     </div>
 
+    <!-- Auditoria (só síndico) -->
+    <div id="bloco-auditoria" class="secao">
+      <h2>Auditoria</h2>
+      <p class="sub">Quem registrou o quê e quem deu baixa em cada item do sistema.</p>
+      <div class="cartao">
+        <div class="linha-form">
+          <div class="campo"><label>Tipo</label><select id="au-entidade">
+            <option value="">Todos</option><option value="encomenda">Encomendas</option>
+            <option value="reserva">Reservas</option><option value="chamado">Chamados</option>
+            <option value="cobranca">Cobranças</option><option value="advertencia">Advertências</option></select></div>
+          <div class="campo"><label>Buscar</label><input id="au-busca" type="text" placeholder="ator, descrição…"></div>
+        </div>
+        <div class="mon-tabwrap"><table id="tab-au"><tbody></tbody></table></div>
+        <div id="sem-au" class="vazio">Nenhum registro.</div>
+      </div>
+    </div>
+
     <!-- Financeiro (números + assistente em linguagem natural) -->
     <div id="bloco-financeiro" class="secao">
       <h2>Financeiro</h2>
@@ -1262,13 +1279,14 @@
           { id: "bloco-contratos",     rotulo: "Contratos",                mod: "contratos",      visivel: podeContratos },
           { id: "bloco-ia",            rotulo: "Base de Conhecimento (IA)", mod: "base_ia",       visivel: podeContratos },
           { id: "bloco-licencas",      rotulo: "Licenças",                 mod: "licencas",       visivel: podeContratos },
-          { id: "bloco-financeiro",    rotulo: "Financeiro",               mod: "financeiro",     visivel: true },
+          { id: "bloco-financeiro",    rotulo: "Financeiro",               mod: "financeiro",     visivel: !ehPortaria },
           { id: "bloco-cobranca",      rotulo: "Cobrança",                 mod: "cobranca",       visivel: admin || ehMoradorComum },
           { id: "bloco-func",          rotulo: "Funcionários",             mod: null,             visivel: admin },
           { id: "bloco-docs",          rotulo: "Documentos",               mod: "documentos",     visivel: true },
           { id: "bloco-whatsapp",      rotulo: "WhatsApp",                 mod: "whatsapp",       visivel: papel === "subsindico" },
           { id: "bloco-monitor",       rotulo: "Monitoramento",            mod: "monitoramento",  visivel: ehGestor || ehGestao },
-          { id: "bloco-logins",        rotulo: "Logins & papéis",          mod: null,             visivel: ehGestor }
+          { id: "bloco-logins",        rotulo: "Logins & papéis",          mod: null,             visivel: ehGestor },
+          { id: "bloco-auditoria",     rotulo: "Auditoria",                mod: "auditoria",      visivel: ehGestor }
         ].map(function (s) { return { id: s.id, rotulo: s.rotulo, visivel: s.visivel && modOn(s.mod) }; });
         montarAbas(SECOES);
         registrarAcesso();
@@ -1290,6 +1308,7 @@
         if (mostrar("bloco-financeiro")) iniciarFinanceiro();
         if (mostrar("bloco-mural")) iniciarComunidade(admin || ehAdministradora, ehPortaria || admin);
         if (mostrar("bloco-cobranca")) iniciarCobranca(admin);
+        if (mostrar("bloco-auditoria")) iniciarAuditoria();
         if (podeContratos) { carregarContratos(); carregarLicencas(); iniciarBaseIa(); }
         if (papel === "subsindico") iniciarWhatsapp();
         if (ehGestor || ehGestao) iniciarMonitoramento();
@@ -2044,6 +2063,7 @@
       }
       msg.className = "msg ok";
       this.disabled = false;
+      registrarAuditoria("registrar", "advertencia", adv.id, (reg.tipo === "multa" ? "Multa" : "Advertência") + ": " + reg.titulo);
       $("a-titulo").value = ""; $("a-desc").value = ""; $("a-valor").value = ""; $("a-provas").value = "";
       carregarAdvertencias();
     });
@@ -3260,7 +3280,13 @@
           "</td><td>" + dataBR(r.data) + "</td><td>" + hora + "</td><td>" + (r.valor ? brl(r.valor) : "—") +
           "</td><td>" + chipReserva(r.status) + '</td><td style="white-space:nowrap">' + acoes + "</td></tr>";
       }).join("");
-      const upd = async function (id, patch) { await sb.from("reservas").update(patch).eq("id", id); carregarReservasGestao(); };
+      const upd = async function (id, patch) {
+        await sb.from("reservas").update(patch).eq("id", id);
+        const acao = patch.status === "confirmada" ? "confirmar" : (patch.status === "recusada" ? "recusar" : "cancelar");
+        const r = (data || []).find(function (x) { return String(x.id) === String(id); });
+        registrarAuditoria(acao, "reserva", id, (r && r.areas_comuns ? r.areas_comuns.nome : "Reserva") + (r && r.unidades ? " — " + r.unidades.identificador : ""));
+        carregarReservasGestao();
+      };
       tb.querySelectorAll("[data-rvok]").forEach(function (b) { b.onclick = function () { upd(b.dataset.rvok, { status: "confirmada" }); }; });
       tb.querySelectorAll("[data-rvno]").forEach(function (b) { b.onclick = function () { const m = prompt("Motivo da recusa (opcional):") || null; upd(b.dataset.rvno, { status: "recusada", motivo_resposta: m }); }; });
       tb.querySelectorAll("[data-rvcan]").forEach(function (b) { b.onclick = function () { if (confirm("Cancelar esta reserva confirmada?")) upd(b.dataset.rvcan, { status: "cancelada" }); }; });
@@ -3668,6 +3694,9 @@
           const { error } = await sb.from("chamados").update({ status: status, resposta: resposta, atualizado_em: new Date().toISOString() }).eq("id", id);
           b.disabled = false;
           if (error) { alert("Erro: " + error.message); return; }
+          const c = CH_MAP[id];
+          registrarAuditoria(status === "resolvido" ? "resolver" : "atualizar", "chamado", Number(id),
+            (c ? c.titulo : "Chamado") + " — status: " + status);
           carregarChamados();
         });
       });
@@ -3815,10 +3844,14 @@
         const uni = UNIDADES.find(function (u) { return String(u.id) === $("pt-unidade").value; });
         if (m && m.email) {
           const r = await api("/api/encomenda/notificar", "POST", { email: m.email, nome: m.nome,
-            unidade: uni ? uni.identificador : "", descricao: reg.descricao, transportadora: reg.transportadora });
+            unidade: uni ? uni.identificador : "", descricao: reg.descricao, transportadora: reg.transportadora,
+            registrado_por: PERFIL.nome });
           aviso += r.ok ? " Morador avisado por e-mail." : " (e-mail falhou)";
         } else { aviso += " (morador sem e-mail — não avisado)"; }
       }
+      const uniA = UNIDADES.find(function (u) { return String(u.id) === $("pt-unidade").value; });
+      registrarAuditoria("registrar", "encomenda", null,
+        "Encomenda" + (reg.descricao ? " (" + reg.descricao + ")" : "") + (uniA ? " — " + uniA.identificador : ""));
       $("pt-add").disabled = false; msg.textContent = aviso; msg.className = "msg ok";
       $("pt-desc").value = ""; $("pt-transp").value = ""; $("pt-rastreio").value = "";
       $("pt-foto").value = ""; $("pt-foto-prev").style.display = "none"; $("pt-ia-msg").textContent = "";
@@ -3891,15 +3924,17 @@
       const nPal = normNome(melhor.nome).split(" ").filter(Boolean).length;
       return (melhorScore >= 2 || (melhorScore >= 1 && nPal <= 2)) ? melhor : null;
     }
+    var ENC_MAP = {};
     async function carregarEncomendas() {
-      let q = sb.from("encomendas").select("*, unidades(identificador), moradores(nome)").order("recebida_em", { ascending: false });
+      let q = sb.from("encomendas").select("*, unidades(identificador), moradores(nome,email)").order("recebida_em", { ascending: false });
       if ($("pt-filtro").value) q = q.eq("status", $("pt-filtro").value);
       const { data } = await q;
       const tb = $("tab-pt").querySelector("tbody");
       if (!data || !data.length) { tb.innerHTML = ""; $("sem-pt").style.display = "block"; return; }
-      $("sem-pt").style.display = "none";
+      $("sem-pt").style.display = "none"; ENC_MAP = {};
       const colUni = PT_GESTAO ? "<th>Unidade</th>" : "";
       tb.innerHTML = "<tr><th></th><th>Recebida</th>" + colUni + "<th>Descrição</th><th>Transp.</th><th>Status</th><th></th></tr>" + data.map(function (e) {
+        ENC_MAP[e.id] = e;
         const foto = e.foto_caminho
           ? '<a href="' + esc(e.foto_caminho) + '" target="_blank" rel="noopener"><img src="' + esc(e.foto_caminho) + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px"></a>'
           : '<span style="color:var(--linha)">—</span>';
@@ -3914,9 +3949,20 @@
       }).join("");
       tb.querySelectorAll("[data-ptret]").forEach(function (b) {
         b.addEventListener("click", async function () {
+          const e = ENC_MAP[b.dataset.ptret]; if (!e) return;
           const quem = prompt("Nome de quem retirou:");
           if (quem === null) return;
-          await sb.from("encomendas").update({ status: "retirada", retirada_em: new Date().toISOString(), retirado_por: quem.trim() || "não informado" }).eq("id", b.dataset.ptret);
+          const retiradoPor = quem.trim() || "não informado";
+          await sb.from("encomendas").update({ status: "retirada", retirada_em: new Date().toISOString(), retirado_por: retiradoPor }).eq("id", e.id);
+          registrarAuditoria("baixar", "encomenda", e.id,
+            "Retirada por " + retiradoPor + (e.unidades ? " — " + e.unidades.identificador : ""));
+          // E-mail de retirada ao morador (com quem retirou e quem registrou a baixa).
+          const email = e.moradores && e.moradores.email;
+          if (email) {
+            await api("/api/encomenda/notificar", "POST", { tipo: "retirada", email: email, nome: e.moradores.nome,
+              unidade: e.unidades ? e.unidades.identificador : "", descricao: e.descricao,
+              retirado_por: retiradoPor, registrado_por: PERFIL.nome });
+          }
           carregarEncomendas();
         });
       });
@@ -4194,7 +4240,12 @@
           "</td><td>" + brl(c.valor) + "</td><td>" + (c.vencimento ? dataBR(c.vencimento) : "—") + "</td><td>" + chip + '</td><td style="white-space:nowrap">' + acao + "</td></tr>";
       }).join("");
       tb.querySelectorAll("[data-cobrar]").forEach(function (b) { b.addEventListener("click", function () { abrirRegua(COB_LISTA.find(function (c) { return String(c.id) === b.dataset.cobrar; })); }); });
-      tb.querySelectorAll("[data-cobpaga]").forEach(function (b) { b.addEventListener("click", async function () { await sb.from("cobrancas").update({ status: "paga", pago_em: new Date().toISOString() }).eq("id", b.dataset.cobpaga); carregarCobrancas(); }); });
+      tb.querySelectorAll("[data-cobpaga]").forEach(function (b) { b.addEventListener("click", async function () {
+        await sb.from("cobrancas").update({ status: "paga", pago_em: new Date().toISOString() }).eq("id", b.dataset.cobpaga);
+        const c = COB_LISTA.find(function (x) { return String(x.id) === b.dataset.cobpaga; });
+        registrarAuditoria("baixar", "cobranca", Number(b.dataset.cobpaga),
+          (c && c.unidades ? c.unidades.identificador : "") + (c ? " — " + brl(c.valor) : ""));
+        carregarCobrancas(); }); });
       tb.querySelectorAll("[data-cobdel]").forEach(function (b) { b.addEventListener("click", async function () { if (confirm("Remover esta cobrança?")) { await sb.from("cobrancas").delete().eq("id", b.dataset.cobdel); carregarCobrancas(); } }); });
     }
     async function lancarCobranca() {
@@ -4208,6 +4259,8 @@
         pix_copia_cola: $("cob-pix").value.trim() || null, linha_digitavel: $("cob-linha").value.trim() || null, origem: "manual" });
       $("cob-add").disabled = false;
       if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      const uniC = UNIDADES.find(function (u) { return String(u.id) === $("cob-unidade").value; });
+      registrarAuditoria("registrar", "cobranca", null, (uniC ? uniC.identificador + " — " : "") + brl(Number($("cob-valor").value)));
       msg.textContent = "Cobrança lançada."; msg.className = "msg ok";
       $("cob-desc").value = ""; $("cob-valor").value = ""; $("cob-venc").value = ""; $("cob-pix").value = ""; $("cob-linha").value = "";
       carregarCobrancas();
@@ -4294,6 +4347,45 @@
       $("fin-enviar").disabled = false;
       if (!r.ok) { box.textContent = "Erro: " + esc((r.dados && r.dados.erro) || "falha"); return; }
       box.innerHTML = '<div style="white-space:pre-wrap">' + esc(r.dados.resposta || "") + "</div>";
+    }
+
+    // ==================================================================
+    // AUDITORIA — quem registrou / deu baixa em quê (fire-and-forget)
+    // ==================================================================
+    function registrarAuditoria(acao, entidade, entidadeId, descricao) {
+      try {
+        sb.from("auditoria").insert({ acao: acao, entidade: entidade, entidade_id: entidadeId || null,
+          descricao: descricao || null, ator_id: PERFIL.id, ator_nome: PERFIL.nome || null, papel: PERFIL.papel });
+      } catch (e) { /* auditoria nunca bloqueia a ação principal */ }
+    }
+    var AU_LISTA = [];
+    async function iniciarAuditoria() {
+      $("au-entidade").addEventListener("change", renderAuditoria);
+      $("au-busca").addEventListener("input", renderAuditoria);
+      const { data } = await sb.from("auditoria").select("*").order("criado_em", { ascending: false }).limit(500);
+      AU_LISTA = data || [];
+      renderAuditoria();
+    }
+    function renderAuditoria() {
+      const tb = $("tab-au").querySelector("tbody");
+      const ent = $("au-entidade").value, termo = ($("au-busca").value || "").trim().toLowerCase();
+      let lista = AU_LISTA.filter(function (a) {
+        if (ent && a.entidade !== ent) return false;
+        if (termo) { const t = ((a.ator_nome || "") + " " + (a.descricao || "") + " " + (a.acao || "")).toLowerCase(); if (t.indexOf(termo) === -1) return false; }
+        return true;
+      });
+      if (!lista.length) { tb.innerHTML = ""; $("sem-au").style.display = "block"; return; }
+      $("sem-au").style.display = "none";
+      const rotAcao = { registrar: "Registrou", baixar: "Deu baixa", confirmar: "Confirmou", recusar: "Recusou",
+        cancelar: "Cancelou", resolver: "Resolveu", atualizar: "Atualizou" };
+      const rotEnt = { encomenda: "Encomenda", reserva: "Reserva", chamado: "Chamado", cobranca: "Cobrança",
+        advertencia: "Advertência", visitante: "Visitante" };
+      tb.innerHTML = "<tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Item</th></tr>" + lista.map(function (a) {
+        const quando = a.criado_em ? dataBR(a.criado_em) + " " + String(a.criado_em).slice(11, 16) : "";
+        const quem = esc(a.ator_nome || "—") + (a.papel ? " <span style='font-size:11px;color:var(--suave)'>(" + esc(a.papel) + ")</span>" : "");
+        return "<tr><td style='white-space:nowrap'>" + quando + "</td><td>" + quem + "</td><td>" + (rotAcao[a.acao] || esc(a.acao)) +
+          "</td><td>" + (rotEnt[a.entidade] || esc(a.entidade)) + (a.descricao ? " — <span style='color:var(--suave)'>" + esc(a.descricao) + "</span>" : "") + "</td></tr>";
+      }).join("");
     }
 
     iniciar();

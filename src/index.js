@@ -1136,14 +1136,31 @@ async function tratarEncomendaNotificar(request, env) {
   if (["portaria", "supervisor", "sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   if (!b.email) return responderJson({ ok: true, aviso: "morador sem e-mail cadastrado" }, 200, origem);
-  const html =
-    "<p>Olá " + escHtml(b.nome || "morador") + ",</p>" +
-    "<p>Chegou uma <strong>encomenda</strong> para a sua unidade" + (b.unidade ? " (" + escHtml(b.unidade) + ")" : "") + " na portaria do Coral Village Residence.</p>" +
-    (b.descricao ? "<p><strong>Descrição:</strong> " + escHtml(b.descricao) + "</p>" : "") +
-    (b.transportadora ? "<p><strong>Transportadora:</strong> " + escHtml(b.transportadora) + "</p>" : "") +
-    "<p>Retire na portaria no horário de funcionamento.</p>" +
-    "<p>— Portaria · Coral Village Residence</p>";
-  const env_r = await enviarEmail(env, b.email, "Encomenda na portaria — Coral Village Residence", html);
+  const uni = b.unidade ? " (" + escHtml(b.unidade) + ")" : "";
+  let assunto, html;
+  if (b.tipo === "retirada") {
+    // Confirmação de retirada — inclui quem retirou e quem registrou a baixa.
+    assunto = "Encomenda retirada — " + TENANT.nome;
+    html =
+      "<p>Olá " + escHtml(b.nome || "morador") + ",</p>" +
+      "<p>Confirmamos a <strong>retirada</strong> da encomenda da sua unidade" + uni + " na portaria do " + escHtml(TENANT.nome) + ".</p>" +
+      (b.descricao ? "<p><strong>Descrição:</strong> " + escHtml(b.descricao) + "</p>" : "") +
+      (b.retirado_por ? "<p><strong>Retirada por:</strong> " + escHtml(b.retirado_por) + "</p>" : "") +
+      (b.registrado_por ? "<p><strong>Baixa registrada por:</strong> " + escHtml(b.registrado_por) + " (portaria)</p>" : "") +
+      "<p>Se você não reconhece esta retirada, avise a administração.</p>" +
+      "<p>— Portaria · " + escHtml(TENANT.nome) + "</p>";
+  } else {
+    assunto = "Encomenda na portaria — " + TENANT.nome;
+    html =
+      "<p>Olá " + escHtml(b.nome || "morador") + ",</p>" +
+      "<p>Chegou uma <strong>encomenda</strong> para a sua unidade" + uni + " na portaria do " + escHtml(TENANT.nome) + ".</p>" +
+      (b.descricao ? "<p><strong>Descrição:</strong> " + escHtml(b.descricao) + "</p>" : "") +
+      (b.transportadora ? "<p><strong>Transportadora:</strong> " + escHtml(b.transportadora) + "</p>" : "") +
+      (b.registrado_por ? "<p><strong>Registrado por:</strong> " + escHtml(b.registrado_por) + " (portaria)</p>" : "") +
+      "<p>Retire na portaria no horário de funcionamento.</p>" +
+      "<p>— Portaria · " + escHtml(TENANT.nome) + "</p>";
+  }
+  const env_r = await enviarEmail(env, b.email, assunto, html);
   if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
   return responderJson({ ok: true }, 200, origem);
 }
