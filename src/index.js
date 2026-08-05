@@ -17,12 +17,27 @@ const QTD_TRECHOS = 5;
 const LIMITE_SIMILARIDADE = 0.25;
 const MAX_CARACTERES_PERGUNTA = 500;
 
+// ============================================================
+// TENANT — dados do condomínio usados nos prompts da IA e nos e-mails.
+// Para clonar o portal para outro condomínio, edite SÓ este objeto
+// (ver docs/PROVISIONAMENTO.md). O `site` também pode vir do secret
+// SITE_URL (que tem prioridade onde é usado em runtime).
+// ============================================================
+const TENANT = {
+  nome: "Coral Village Residence",
+  site: "https://coralvillage.com.br",
+  whatsapp: "(79) 98149-4415",   // administração (aparece nos prompts/e-mails)
+  portaria: "(79) 99105-8273",   // portaria
+  emailFrom: "Coral Village Residence <nao-responda@coralvillage.com.br>",
+  assinatura: "Administração — Coral Village Residence"
+};
+
 const INSTRUCAO_SISTEMA = [
   "Você é o Coral Assist, assistente do condomínio Coral Village Residence.",
   "Responda SOMENTE com base nos TRECHOS fornecidos abaixo.",
   "Se a resposta não estiver nos trechos, diga que não encontrou essa informação",
-  "e oriente falar com a administração pelo WhatsApp (79) 98149-4415 ou com a",
-  "portaria pelo (79) 99105-8273. Nunca invente dados, valores, prazos ou regras.",
+  "e oriente falar com a administração pelo WhatsApp " + TENANT.whatsapp + " ou com a",
+  "portaria pelo " + TENANT.portaria + ". Nunca invente dados, valores, prazos ou regras.",
   "Escreva em português do Brasil, de forma direta e cordial.",
   "Cada TRECHO vem rotulado com a origem entre parênteses, por exemplo",
   "(Regimento Interno · Art. 45). SEMPRE que a resposta se apoiar em uma regra",
@@ -35,7 +50,7 @@ const INSTRUCAO_SISTEMA = [
   "salário, remuneração ou benefícios individuais — mesmo que apareçam nos",
   "trechos. Sobre síndico, subsíndico, conselheiros ou funcionários, responda",
   "APENAS o nome e o cargo. Se pedirem qualquer dado pessoal dessas pessoas,",
-  "não informe e oriente a falar com a administração pelo WhatsApp (79) 98149-4415.",
+  "não informe e oriente a falar com a administração pelo WhatsApp " + TENANT.whatsapp + ".",
   "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li> e <strong>."
 ].join(" ");
 
@@ -683,7 +698,7 @@ async function tratarIaRedigir(request, env) {
     "Escreva " + TIPOS_REDACAO[tipo] + " em português do Brasil, tom formal, claro e cordial, pronto para uso. " +
     "Baseie-se APENAS nos tópicos fornecidos; NÃO invente valores, datas, nomes ou artigos que não foram dados " +
     "(se algo essencial faltar, use um marcador como [DATA] ou [VALOR] para o síndico preencher). " +
-    "Não use markdown; texto corrido com parágrafos. Assine como 'Administração — Coral Village Residence'.";
+    "Não use markdown; texto corrido com parágrafos. Assine como '" + TENANT.assinatura + "'.";
   try {
     const chat = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -917,7 +932,7 @@ async function tratarAdmin(request, env, url) {
 
     if (b.convite) {
       // Convite por e-mail: a pessoa define a própria senha
-      const site = env.SITE_URL || "https://coralvillage.com.br";
+      const site = env.SITE_URL || TENANT.site;
       const iv = await fetch(env.SUPABASE_URL + "/auth/v1/invite", {
         method: "POST", headers: cabecalhoServico(env),
         body: JSON.stringify({ email: b.email, data: { nome: b.nome || null }, redirect_to: site + "/definir-senha" })
@@ -995,13 +1010,13 @@ async function tratarAdmin(request, env, url) {
       "<p>Registramos uma <strong>" + rotulo.toLowerCase() + "</strong> referente à sua unidade no Coral Village Residence:</p>" +
       "<p><strong>" + (b.titulo || "") + "</strong></p>" +
       (b.descricao ? "<p>" + b.descricao + "</p>" : "") + valorLinha +
-      "<p>Em caso de dúvida ou recurso, procure a administração pelo WhatsApp (79) 98149-4415.</p>" +
+      "<p>Em caso de dúvida ou recurso, procure a administração pelo WhatsApp " + TENANT.whatsapp + ".</p>" +
       "<p>— Administração · Coral Village Residence</p>";
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: "Coral Village Residence <nao-responda@coralvillage.com.br>",
+        from: TENANT.emailFrom,
         to: b.email, subject: rotulo + " — Coral Village Residence", html: html
       })
     });
@@ -1050,7 +1065,7 @@ async function enviarEmail(env, destinos, assunto, html) {
     method: "POST",
     headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: "Coral Village Residence <nao-responda@coralvillage.com.br>",
+      from: TENANT.emailFrom,
       to: destinos, subject: assunto, html: html
     })
   });
@@ -1098,7 +1113,7 @@ async function tratarJuridicoNotificar(request, env) {
     linha("Unidade", b.unidade) + linha("Morador", b.morador) + linha("Valor", valor) +
     (b.descricao ? "<p>" + escHtml(b.descricao) + "</p>" : "") +
     (b.parecer ? "<p><strong>Parecer do jurídico:</strong> " + escHtml(b.parecer) + "</p>" : "") +
-    "<p><a href='https://coralvillage.com.br/painel.html'>Abrir o painel</a></p>" +
+    "<p><a href='" + TENANT.site + "/painel.html'>Abrir o painel</a></p>" +
     "<p>— Coral Village Residence</p>";
 
   let destinos = internos.slice();
@@ -1215,7 +1230,7 @@ async function tratarComunicadoEnviar(request, env) {
     "<p style='font-size:16px'><strong>" + escHtml(titulo) + "</strong></p>" +
     "<div>" + tirarHtml(String(b.corpo || "")).split("\n").map(function (p) { return p ? "<p>" + escHtml(p) + "</p>" : ""; }).join("") + "</div>" +
     "<p style='color:#5c6f76'>Comunicado da administração — Coral Village Residence.</p>" +
-    "<p><a href='https://coralvillage.com.br/painel.html'>Acessar o portal</a></p>";
+    "<p><a href='" + TENANT.site + "/painel.html'>Acessar o portal</a></p>";
   // Resend: envia individual para preservar privacidade (sem expor a lista no 'to').
   let enviados = 0, falhas = 0;
   for (let i = 0; i < destinos.length; i++) {
@@ -1244,13 +1259,13 @@ async function tratarOcorrenciaNotificar(request, env) {
     linha("Categoria", b.categoria) + linha("Quando", b.quando) +
     (b.descricao ? "<p>" + escHtml(b.descricao) + "</p>" : "") +
     (b.registrado_por ? "<p style='color:#5c6f76'>Registrado por: " + escHtml(b.registrado_por) + "</p>" : "") +
-    "<p><a href='https://coralvillage.com.br/painel.html'>Abrir o painel de ocorrências</a></p>" +
+    "<p><a href='" + TENANT.site + "/painel.html'>Abrir o painel de ocorrências</a></p>" +
     "<p>— Coral Village Residence</p>";
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: "Coral Village Residence <nao-responda@coralvillage.com.br>",
+      from: TENANT.emailFrom,
       to: destinos, subject: "Nova ocorrência — " + (b.titulo || "Coral Village"), html: html
     })
   });
@@ -1294,7 +1309,7 @@ async function tratarWhatsappAssinarCampo(request, env) {
   const base = "https://graph.facebook.com/" + ver + "/" + appId + "/subscriptions";
   let r;
   if (acao === "assinar") {
-    const site = env.SITE_URL || "https://coralvillage.com.br";
+    const site = env.SITE_URL || TENANT.site;
     const params = new URLSearchParams({
       object: "whatsapp_business_account",
       callback_url: site + "/api/whatsapp",
@@ -1435,7 +1450,7 @@ async function tratarCobrancaRegua(request, env) {
     "Você redige mensagens de cobrança do condomínio Coral Village Residence. Tom: " + tom + ". " +
     "Escreva em português do Brasil, curto (até 6 linhas), respeitoso, sem ameaças nem termos vexatórios (LGPD/CDC). " +
     "Mencione a unidade, o valor e o vencimento fornecidos; oriente a regularizar pela 2ª via no portal ou falar com a " +
-    "administração pelo WhatsApp (79) 98149-4415. Não invente valores/datas além dos fornecidos. Assine 'Administração — Coral Village Residence'.";
+    "administração pelo WhatsApp " + TENANT.whatsapp + ". Não invente valores/datas além dos fornecidos. Assine '" + TENANT.assinatura + "'.";
   try {
     const chat = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -1478,7 +1493,7 @@ async function tratarCobrancaEnviar(request, env) {
 const INSTRUCAO_WPP = [
   "Você é o Coral Assist, assistente do condomínio Coral Village Residence, respondendo pelo WhatsApp.",
   "Responda SOMENTE com base nos TRECHOS fornecidos abaixo. Se a resposta não estiver neles,",
-  "diga que não encontrou e oriente falar com a administração pelo WhatsApp (79) 98149-4415.",
+  "diga que não encontrou e oriente falar com a administração pelo WhatsApp " + TENANT.whatsapp + ".",
   "Nunca invente dados, valores, prazos ou regras.",
   "Valores financeiros (taxa, orçamento, despesas) são restritos: NÃO informe valores;",
   "oriente a pessoa a acessar o portal com o login de morador.",
@@ -1522,7 +1537,7 @@ async function processarWhatsapp(env, mensagens) {
       if (resultado && resultado.resposta) texto = tirarHtml(resultado.resposta) + (resultado.fonte ? "\n\n📄 " + resultado.fonte : "");
     } catch (e) { erroTxt = e && e.message; console.error("[wpp] erro no RAG:", erroTxt); }
     await registrarPergunta(env, null, { canal: "whatsapp", papel: null, usuario_id: null, pergunta: perguntaWpp }, resultado, erroTxt);
-    if (!texto) texto = "Não encontrei essa informação nos documentos que consulto. Fale com a administração pelo WhatsApp (79) 98149-4415.";
+    if (!texto) texto = "Não encontrei essa informação nos documentos que consulto. Fale com a administração pelo WhatsApp " + TENANT.whatsapp + ".";
     const env_r = await enviarWhatsapp(env, m.from, texto);
     console.log("[wpp] resposta para", m.from, "ok=", env_r.ok, "resp=", JSON.stringify(env_r.dados || env_r.erro || ""));
   }
