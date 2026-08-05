@@ -907,6 +907,80 @@
       </div>
     </div>
 
+    <!-- Cobrança e inadimplência (gestão) + minhas cobranças (morador) -->
+    <div id="bloco-cobranca" class="secao">
+      <h2>Cobrança e inadimplência</h2>
+      <p class="sub" id="cob-sub">Cobranças por unidade, 2ª via e régua de cobrança.</p>
+
+      <!-- GESTÃO -->
+      <div id="cob-gestao-wrap" style="display:none">
+        <div class="mon-kpis" id="cob-kpis"></div>
+
+        <div class="cartao" style="margin-bottom:16px">
+          <h2 style="font-size:17px;margin:0 0 8px">Integração bancária</h2>
+          <p class="sub" style="margin:0 0 10px">Conecte um banco/PSP para puxar saldo e baixas automaticamente. A credencial fica no Worker (secret <code>PSP_API_KEY</code>) — aqui você só escolhe o provedor.</p>
+          <div class="linha-form">
+            <div class="campo"><label>Provedor</label><select id="ig-provedor">
+              <option value="nenhum">Nenhum (lançamento manual)</option>
+              <option value="asaas">Asaas</option><option value="gerencianet">Gerencianet/Efí</option>
+              <option value="inter">Banco Inter</option><option value="outro">Outro</option></select></div>
+            <div class="campo"><label>Ambiente</label><select id="ig-ambiente"><option value="homologacao">Homologação</option><option value="producao">Produção</option></select></div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
+            <input type="checkbox" id="ig-ativo" style="width:auto"> Integração ativa</label>
+          <div class="campo"><label>Observação</label><input id="ig-obs" type="text" placeholder="Anotações da integração"></div>
+          <button class="acao" id="ig-salvar">Salvar configuração</button>
+          <button class="acao" id="cob-sinc" style="background:var(--marinho);margin-left:8px">Sincronizar com o banco</button>
+          <p class="msg" id="ig-msg"></p>
+        </div>
+
+        <div class="cartao">
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <h2 style="font-size:17px;margin:0">Cobranças</h2>
+            <select id="cob-filtro" style="width:auto"><option value="">Todas</option>
+              <option value="aberta">Em aberto</option><option value="vencida">Vencidas</option>
+              <option value="paga">Pagas</option></select>
+          </div>
+          <div class="mon-tabwrap"><table id="tab-cob"><tbody></tbody></table></div>
+          <div id="sem-cob" class="vazio">Nenhuma cobrança.</div>
+
+          <div id="cob-regua-wrap" style="display:none;margin-top:12px;border-top:1px solid var(--linha);padding-top:12px">
+            <h2 style="font-size:16px;margin:0 0 6px">Mensagem de cobrança <span id="cob-regua-alvo" style="font-weight:400;color:var(--suave);font-size:13px"></span></h2>
+            <textarea id="cob-regua-texto" style="min-height:120px"></textarea>
+            <div style="margin-top:8px">
+              <button class="acao" id="cob-regua-enviar">Enviar por e-mail</button>
+              <button class="acao" id="cob-regua-fechar" style="background:var(--suave);margin-left:8px">Fechar</button>
+            </div>
+            <p class="msg" id="cob-regua-msg"></p>
+          </div>
+
+          <h2 style="font-size:17px;margin-top:20px">Nova cobrança</h2>
+          <div class="linha-form">
+            <div class="campo"><label>Unidade</label><select id="cob-unidade"></select></div>
+            <div class="campo"><label>Competência</label><input id="cob-comp" type="month"></div>
+          </div>
+          <div class="linha-form">
+            <div class="campo"><label>Descrição</label><input id="cob-desc" type="text" placeholder="Taxa condominial ordinária"></div>
+            <div class="campo"><label>Valor (R$)</label><input id="cob-valor" type="number" step="0.01"></div>
+          </div>
+          <div class="linha-form">
+            <div class="campo"><label>Vencimento</label><input id="cob-venc" type="date"></div>
+            <div class="campo"><label>PIX copia-e-cola (opcional)</label><input id="cob-pix" type="text"></div>
+          </div>
+          <div class="campo"><label>Linha digitável do boleto (opcional)</label><input id="cob-linha" type="text"></div>
+          <button class="acao" id="cob-add">Lançar cobrança</button>
+          <p class="msg" id="cob-msg"></p>
+        </div>
+      </div>
+
+      <!-- MORADOR -->
+      <div id="cob-morador-wrap" class="cartao" style="display:none">
+        <h2 style="font-size:17px;margin:0 0 8px">Minhas cobranças</h2>
+        <div class="mon-tabwrap"><table id="tab-cobm"><tbody></tbody></table></div>
+        <div id="sem-cobm" class="vazio">Você não tem cobranças no momento.</div>
+      </div>
+    </div>
+
     <!-- Financeiro (números + assistente em linguagem natural) -->
     <div id="bloco-financeiro" class="secao">
       <h2>Financeiro</h2>
@@ -1189,6 +1263,7 @@
           { id: "bloco-ia",            rotulo: "Base de Conhecimento (IA)", mod: "base_ia",       visivel: podeContratos },
           { id: "bloco-licencas",      rotulo: "Licenças",                 mod: "licencas",       visivel: podeContratos },
           { id: "bloco-financeiro",    rotulo: "Financeiro",               mod: "financeiro",     visivel: true },
+          { id: "bloco-cobranca",      rotulo: "Cobrança",                 mod: "cobranca",       visivel: admin || ehMoradorComum },
           { id: "bloco-func",          rotulo: "Funcionários",             mod: null,             visivel: admin },
           { id: "bloco-docs",          rotulo: "Documentos",               mod: "documentos",     visivel: true },
           { id: "bloco-whatsapp",      rotulo: "WhatsApp",                 mod: "whatsapp",       visivel: papel === "subsindico" },
@@ -1214,6 +1289,7 @@
         if (mostrar("bloco-portaria")) iniciarPortaria(ehMoradorComum, ehPortaria || admin);
         if (mostrar("bloco-financeiro")) iniciarFinanceiro();
         if (mostrar("bloco-mural")) iniciarComunidade(admin || ehAdministradora, ehPortaria || admin);
+        if (mostrar("bloco-cobranca")) iniciarCobranca(admin);
         if (podeContratos) { carregarContratos(); carregarLicencas(); iniciarBaseIa(); }
         if (papel === "subsindico") iniciarWhatsapp();
         if (ehGestor || ehGestao) iniciarMonitoramento();
@@ -3998,6 +4074,158 @@
       msg.textContent = "Objeto registrado."; msg.className = "msg ok";
       $("ob-desc").value = ""; $("ob-local").value = ""; $("ob-foto").value = "";
       carregarObjetos();
+    }
+
+    // ==================================================================
+    // COBRANÇA E INADIMPLÊNCIA
+    // ==================================================================
+    var COB_REGUA = null, COB_LISTA = [];
+    function vencida(c) { return c.status === "aberta" && c.vencimento && c.vencimento < new Date().toISOString().slice(0, 10); }
+    async function iniciarCobranca(admin) {
+      $("cob-gestao-wrap").style.display = admin ? "block" : "none";
+      $("cob-morador-wrap").style.display = admin ? "none" : "block";
+      if (admin) {
+        $("cob-sub").textContent = "Lance cobranças, acompanhe a inadimplência e gere a régua de cobrança (IA).";
+        await garantirUnidades();
+        $("cob-unidade").innerHTML = optsUnidades("", false);
+        $("cob-filtro").addEventListener("change", renderCobrancas);
+        $("cob-add").addEventListener("click", lancarCobranca);
+        $("ig-salvar").addEventListener("click", salvarIntegracao);
+        $("cob-sinc").addEventListener("click", sincronizarBanco);
+        $("cob-regua-fechar").addEventListener("click", function () { $("cob-regua-wrap").style.display = "none"; });
+        $("cob-regua-enviar").addEventListener("click", enviarRegua);
+        await carregarIntegracao();
+        await carregarCobrancas();
+      } else {
+        $("cob-sub").textContent = "Suas cobranças e 2ª via.";
+        await carregarMinhasCobrancas();
+      }
+    }
+    async function carregarIntegracao() {
+      const { data } = await sb.from("integracao_financeira").select("*").eq("id", 1).maybeSingle();
+      if (data) { $("ig-provedor").value = data.provedor || "nenhum"; $("ig-ambiente").value = data.ambiente || "homologacao";
+        $("ig-ativo").checked = !!data.ativo; $("ig-obs").value = data.observacao || ""; }
+    }
+    async function salvarIntegracao() {
+      const msg = $("ig-msg"); msg.className = "msg"; msg.textContent = "";
+      $("ig-salvar").disabled = true;
+      const { error } = await sb.from("integracao_financeira").update({ provedor: $("ig-provedor").value,
+        ambiente: $("ig-ambiente").value, ativo: $("ig-ativo").checked, observacao: $("ig-obs").value.trim() || null,
+        atualizado_em: new Date().toISOString() }).eq("id", 1);
+      $("ig-salvar").disabled = false;
+      msg.textContent = error ? "Erro: " + error.message : "Configuração salva."; msg.className = error ? "msg err" : "msg ok";
+    }
+    async function sincronizarBanco() {
+      const msg = $("ig-msg"); msg.className = "msg"; msg.textContent = "Sincronizando…";
+      const r = await api("/api/cobranca/sincronizar", "POST", {});
+      msg.className = "msg " + (r.ok ? "ok" : "err");
+      msg.textContent = (r.dados && r.dados.mensagem) || (r.ok ? "OK" : "Falha");
+    }
+    async function carregarCobrancas() {
+      const { data } = await sb.from("cobrancas").select("*, unidades(identificador)").order("vencimento", { ascending: true });
+      COB_LISTA = data || [];
+      // KPIs
+      const abertas = COB_LISTA.filter(function (c) { return c.status === "aberta"; });
+      const venc = abertas.filter(vencida);
+      const somaAb = abertas.reduce(function (s, c) { return s + Number(c.valor || 0); }, 0);
+      const somaVe = venc.reduce(function (s, c) { return s + Number(c.valor || 0); }, 0);
+      const kpi = function (n, r, cls) { return '<div class="kpi ' + (cls || "") + '"><div class="n">' + n + '</div><div class="r">' + r + "</div></div>"; };
+      $("cob-kpis").innerHTML = kpi(abertas.length, "Em aberto", "") + kpi(brl(somaAb), "Total em aberto", "turq") +
+        kpi(venc.length, "Vencidas", "coral") + kpi(brl(somaVe), "Total vencido", "coral");
+      renderCobrancas();
+    }
+    function renderCobrancas() {
+      const tb = $("tab-cob").querySelector("tbody");
+      const f = $("cob-filtro").value;
+      let lista = COB_LISTA.filter(function (c) {
+        if (!f) return true;
+        if (f === "vencida") return vencida(c);
+        if (f === "aberta") return c.status === "aberta";
+        return c.status === f;
+      });
+      if (!lista.length) { tb.innerHTML = ""; $("sem-cob").style.display = "block"; return; }
+      $("sem-cob").style.display = "none";
+      tb.innerHTML = "<tr><th>Unidade</th><th>Competência</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ação</th></tr>" + lista.map(function (c) {
+        const chip = c.status === "paga" ? '<span class="chip sim">Paga</span>' : (c.status === "cancelada" ? '<span class="chip nao">Cancelada</span>' :
+          (vencida(c) ? '<span class="chip nao">Vencida</span>' : '<span class="chip" style="background:#fff4e5;color:#a35b00">Em aberto</span>'));
+        let acao = "";
+        if (c.status === "aberta") {
+          acao = '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--marinho)" data-cobrar="' + c.id + '">Cobrar (IA)</button> ' +
+            '<button class="acao" style="padding:4px 10px;font-size:12px" data-cobpaga="' + c.id + '">Baixar</button> ';
+        }
+        acao += '<button class="lixo" data-cobdel="' + c.id + '">&times;</button>';
+        return "<tr><td>" + esc(c.unidades ? c.unidades.identificador : "—") + "</td><td>" + esc(c.competencia || "—") +
+          "</td><td>" + brl(c.valor) + "</td><td>" + (c.vencimento ? dataBR(c.vencimento) : "—") + "</td><td>" + chip + '</td><td style="white-space:nowrap">' + acao + "</td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-cobrar]").forEach(function (b) { b.addEventListener("click", function () { abrirRegua(COB_LISTA.find(function (c) { return String(c.id) === b.dataset.cobrar; })); }); });
+      tb.querySelectorAll("[data-cobpaga]").forEach(function (b) { b.addEventListener("click", async function () { await sb.from("cobrancas").update({ status: "paga", pago_em: new Date().toISOString() }).eq("id", b.dataset.cobpaga); carregarCobrancas(); }); });
+      tb.querySelectorAll("[data-cobdel]").forEach(function (b) { b.addEventListener("click", async function () { if (confirm("Remover esta cobrança?")) { await sb.from("cobrancas").delete().eq("id", b.dataset.cobdel); carregarCobrancas(); } }); });
+    }
+    async function lancarCobranca() {
+      const msg = $("cob-msg"); msg.className = "msg"; msg.textContent = "";
+      if (!$("cob-unidade").value) { msg.textContent = "Escolha a unidade."; msg.className = "msg err"; return; }
+      if (!$("cob-valor").value) { msg.textContent = "Informe o valor."; msg.className = "msg err"; return; }
+      $("cob-add").disabled = true;
+      const { error } = await sb.from("cobrancas").insert({ unidade_id: Number($("cob-unidade").value),
+        competencia: $("cob-comp").value || null, descricao: $("cob-desc").value.trim() || null,
+        valor: Number($("cob-valor").value), vencimento: $("cob-venc").value || null,
+        pix_copia_cola: $("cob-pix").value.trim() || null, linha_digitavel: $("cob-linha").value.trim() || null, origem: "manual" });
+      $("cob-add").disabled = false;
+      if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      msg.textContent = "Cobrança lançada."; msg.className = "msg ok";
+      $("cob-desc").value = ""; $("cob-valor").value = ""; $("cob-venc").value = ""; $("cob-pix").value = ""; $("cob-linha").value = "";
+      carregarCobrancas();
+    }
+    async function abrirRegua(c) {
+      if (!c) return;
+      $("cob-regua-wrap").style.display = "block";
+      $("cob-regua-texto").value = "Gerando mensagem…"; $("cob-regua-msg").textContent = "";
+      $("cob-regua-alvo").textContent = "(" + (c.unidades ? c.unidades.identificador : "unidade") + ")";
+      $("cob-regua-wrap").scrollIntoView({ behavior: "smooth" });
+      // Contato do morador (nome + e-mail) da unidade.
+      const { data: mor } = await sb.from("moradores").select("nome,email").eq("unidade_id", c.unidade_id).limit(1);
+      const m = (mor && mor[0]) || {};
+      COB_REGUA = { email: m.email || null };
+      const dias = c.vencimento ? Math.floor((new Date() - new Date(c.vencimento)) / 86400000) : null;
+      const r = await api("/api/cobranca/regua", "POST", { nome: m.nome, unidade: c.unidades ? c.unidades.identificador : "",
+        valor: c.valor, vencimento: c.vencimento ? dataBR(c.vencimento) : "", competencia: c.competencia, dias_atraso: dias });
+      $("cob-regua-texto").value = (r.ok && r.dados.texto) ? r.dados.texto : "Não foi possível gerar. Escreva a mensagem manualmente.";
+    }
+    async function enviarRegua() {
+      const msg = $("cob-regua-msg"); msg.className = "msg"; msg.textContent = "";
+      if (!COB_REGUA || !COB_REGUA.email) { msg.textContent = "Este morador não tem e-mail cadastrado."; msg.className = "msg err"; return; }
+      const texto = $("cob-regua-texto").value.trim();
+      if (!texto) { msg.textContent = "Mensagem vazia."; msg.className = "msg err"; return; }
+      $("cob-regua-enviar").disabled = true;
+      const r = await api("/api/cobranca/enviar", "POST", { email: COB_REGUA.email, texto: texto });
+      $("cob-regua-enviar").disabled = false;
+      msg.textContent = r.ok ? "Cobrança enviada por e-mail." : "Erro: " + esc((r.dados && r.dados.erro) || "falha");
+      msg.className = r.ok ? "msg ok" : "msg err";
+    }
+    async function carregarMinhasCobrancas() {
+      const { data } = await sb.from("cobrancas").select("*").order("vencimento", { ascending: false });
+      const tb = $("tab-cobm").querySelector("tbody");
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-cobm").style.display = "block"; return; }
+      $("sem-cobm").style.display = "none";
+      tb.innerHTML = "<tr><th>Competência</th><th>Descrição</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>2ª via</th></tr>" + data.map(function (c) {
+        const chip = c.status === "paga" ? '<span class="chip sim">Paga</span>' : (c.status === "cancelada" ? '<span class="chip nao">Cancelada</span>' :
+          (vencida(c) ? '<span class="chip nao">Vencida</span>' : '<span class="chip" style="background:#fff4e5;color:#a35b00">Em aberto</span>'));
+        let via = "—";
+        if (c.status === "aberta" && (c.pix_copia_cola || c.linha_digitavel)) {
+          via = (c.pix_copia_cola ? '<button class="acao" style="padding:3px 8px;font-size:11.5px" data-copiar="pix|' + c.id + '">Copiar PIX</button> ' : "") +
+            (c.linha_digitavel ? '<button class="acao" style="padding:3px 8px;font-size:11.5px;background:var(--marinho)" data-copiar="linha|' + c.id + '">Copiar boleto</button>' : "");
+        }
+        return "<tr><td>" + esc(c.competencia || "—") + "</td><td>" + esc(c.descricao || "—") + "</td><td>" + brl(c.valor) +
+          "</td><td>" + (c.vencimento ? dataBR(c.vencimento) : "—") + "</td><td>" + chip + '</td><td style="white-space:nowrap">' + via + "</td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-copiar]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          const p = b.dataset.copiar.split("|"); const c = (data || []).find(function (x) { return String(x.id) === p[1]; });
+          const val = c ? (p[0] === "pix" ? c.pix_copia_cola : c.linha_digitavel) : "";
+          if (val && navigator.clipboard) { navigator.clipboard.writeText(val); b.textContent = "Copiado!"; setTimeout(function () { b.textContent = p[0] === "pix" ? "Copiar PIX" : "Copiar boleto"; }, 1500); }
+          else { prompt("Copie:", val || ""); }
+        });
+      });
     }
 
     // ==================================================================

@@ -1349,6 +1349,87 @@ async function tratarFinanceiroPerguntar(request, env) {
 }
 
 // ------------------------------------------------------------------
+// COBRANÇA — sincronização com banco/PSP (semipronta), régua por IA, envio.
+// ------------------------------------------------------------------
+async function papelCobranca(request, env) {
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return null;
+  const papel = await papelDoUsuario(env, u.id);
+  return ["supervisor", "sindico", "subsindico"].indexOf(papel) === -1 ? null : papel;
+}
+
+// Ponto de conexão com o banco/PSP. Fica INERTE até existir a credencial
+// (secret PSP_API_KEY no Worker). Quando conectar, é aqui que se puxa saldo/baixas.
+async function tratarCobrancaSincronizar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  if (!(await papelCobranca(request, env))) return responderJson({ erro: "sem permissão" }, 403, origem);
+  if (!env.PSP_API_KEY) {
+    return responderJson({ ok: true, configurado: false,
+      mensagem: "Integração bancária ainda não conectada. Para puxar saldo e baixas automaticamente, " +
+        "selecione o provedor (Asaas/Gerencianet/Inter/…) e configure o secret PSP_API_KEY no Worker." }, 200, origem);
+  }
+  // Espaço reservado: com a credencial, chamar a API do provedor e conciliar as
+  // cobranças (marcar pagas por id_externo). Mantido inerte até integrar o provedor.
+  return responderJson({ ok: true, configurado: true,
+    mensagem: "Credencial detectada. Falta implementar o provedor selecionado para conciliar as baixas." }, 200, origem);
+}
+
+// Régua de cobrança — gera a mensagem por IA (cordial e firme) para o inadimplente.
+async function tratarCobrancaRegua(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  if (!(await papelCobranca(request, env))) return responderJson({ erro: "sem permissão" }, 403, origem);
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const dados = {
+    morador: (b && b.nome ? String(b.nome) : "morador").slice(0, 120),
+    unidade: (b && b.unidade ? String(b.unidade) : "").slice(0, 40),
+    valor: (b && b.valor != null && b.valor !== "") ? "R$ " + Number(b.valor).toFixed(2) : "[VALOR]",
+    vencimento: (b && b.vencimento ? String(b.vencimento) : "[VENCIMENTO]").slice(0, 20),
+    competencia: (b && b.competencia ? String(b.competencia) : "").slice(0, 20),
+    dias_atraso: (b && b.dias_atraso != null) ? Number(b.dias_atraso) : null
+  };
+  const tom = dados.dias_atraso == null ? "cordial (lembrete)" :
+    (dados.dias_atraso <= 0 ? "cordial (lembrete antes do vencimento)" :
+      (dados.dias_atraso <= 15 ? "cordial mas firme (em atraso)" : "firme e formal (atraso relevante)"));
+  const instrucao =
+    "Você redige mensagens de cobrança do condomínio Coral Village Residence. Tom: " + tom + ". " +
+    "Escreva em português do Brasil, curto (até 6 linhas), respeitoso, sem ameaças nem termos vexatórios (LGPD/CDC). " +
+    "Mencione a unidade, o valor e o vencimento fornecidos; oriente a regularizar pela 2ª via no portal ou falar com a " +
+    "administração pelo WhatsApp (79) 98149-4415. Não invente valores/datas além dos fornecidos. Assine 'Administração — Coral Village Residence'.";
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0.4, max_tokens: 400,
+        messages: [{ role: "system", content: instrucao },
+          { role: "user", content: "Morador: " + dados.morador + "\nUnidade: " + dados.unidade +
+            "\nValor: " + dados.valor + "\nVencimento: " + dados.vencimento + "\nCompetência: " + dados.competencia +
+            (dados.dias_atraso != null ? "\nDias de atraso: " + dados.dias_atraso : "") }] })
+    });
+    if (!chat.ok) throw new Error("chat " + chat.status);
+    const cj = await chat.json();
+    const texto = (cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content ? cj.choices[0].message.content : "").trim();
+    return responderJson({ texto: texto || "" }, 200, origem);
+  } catch (e) {
+    return responderJson({ erro: "falha ao gerar", detalhe: String(e.message || e) }, 500, origem);
+  }
+}
+
+// Envia a mensagem de cobrança por e-mail ao morador (Resend).
+async function tratarCobrancaEnviar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  if (!(await papelCobranca(request, env))) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  if (!b.email) return responderJson({ erro: "morador sem e-mail" }, 400, origem);
+  const texto = (b && b.texto ? String(b.texto) : "").trim();
+  if (!texto) return responderJson({ erro: "mensagem vazia" }, 400, origem);
+  const html = "<div>" + texto.split("\n").map(function (p) { return p ? "<p>" + escHtml(p) + "</p>" : ""; }).join("") + "</div>";
+  const env_r = await enviarEmail(env, b.email, "Cobrança — Coral Village Residence", html);
+  if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
+  return responderJson({ ok: true }, 200, origem);
+}
+
+// ------------------------------------------------------------------
 // WHATSAPP (protótipo) — a IA responde perguntas pelo WhatsApp Cloud API.
 // Isolado do resto: usa secrets do Worker, nunca token no código.
 // Secrets: WHATSAPP_VERIFY_TOKEN, WHATSAPP_TOKEN, WHATSAPP_PHONE_ID
@@ -1512,6 +1593,21 @@ export default {
     if (url.pathname === "/api/financeiro/perguntar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarFinanceiroPerguntar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/cobranca/sincronizar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarCobrancaSincronizar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/cobranca/regua") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarCobrancaRegua(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/cobranca/enviar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarCobrancaEnviar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/senha/existe") {
