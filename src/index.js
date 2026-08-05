@@ -965,27 +965,56 @@ async function enviarEmail(env, destinos, assunto, html) {
   return { ok: true };
 }
 
-// Encaminhamento de multa ao jurídico — o síndico dispara; o jurídico recebe.
+// Notificações do fluxo jurídico. Cada transação avisa por e-mail o síndico,
+// o subsíndico e o jurídico (e o morador, no disparo). Eventos:
+//   encaminhado -> o síndico mandou ao jurídico
+//   retornado   -> o jurídico devolveu ao síndico
+//   disparado   -> o síndico enviou a notificação ao morador
 async function tratarJuridicoNotificar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || "*";
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
-  if (["sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  if (["sindico", "subsindico", "juridico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const evento = ["encaminhado", "retornado", "disparado"].indexOf(b.evento) === -1 ? "encaminhado" : b.evento;
 
-  let destinos = await emailsPorPapel(env, ["juridico"]);
-  if (!destinos.length) return responderJson({ erro: "nenhum login com papel jurídico está ativo — crie um em Logins & papéis" }, 400, origem);
+  // Trio interno sempre notificado (dedup).
+  const internos = Array.from(new Set(await emailsPorPapel(env, ["sindico", "subsindico", "juridico"])));
+  if (evento === "encaminhado") {
+    const temJuridico = (await emailsPorPapel(env, ["juridico"])).length;
+    if (!temJuridico) return responderJson({ erro: "nenhum login com papel jurídico está ativo — crie um em Logins & papéis" }, 400, origem);
+  }
+
   const linha = function (rot, val) { return val ? "<p><strong>" + rot + ":</strong> " + escHtml(val) + "</p>" : ""; };
+  const rotuloTipo = b.tipo === "advertencia" ? "advertência" : "multa";
   const valor = (b.valor != null && b.valor !== "") ? "R$ " + Number(b.valor).toFixed(2) : "";
-  const html =
-    "<p>O síndico encaminhou uma solicitação sobre notificação de multa:</p>" +
-    "<p style='font-size:16px'><strong>" + escHtml(b.titulo || "Notificação de multa") + "</strong></p>" +
+  const intro = {
+    encaminhado: "Uma " + rotuloTipo + " foi encaminhada ao jurídico:",
+    retornado: "O jurídico devolveu ao síndico uma " + rotuloTipo + " analisada:",
+    disparado: "A notificação de " + rotuloTipo + " foi enviada ao morador:"
+  }[evento];
+  const assunto = {
+    encaminhado: "Encaminhamento ao jurídico — " + (b.titulo || rotuloTipo),
+    retornado: "Jurídico devolveu ao síndico — " + (b.titulo || rotuloTipo),
+    disparado: "Notificação enviada ao morador — " + (b.titulo || rotuloTipo)
+  }[evento];
+  const corpo =
+    "<p>" + intro + "</p>" +
+    "<p style='font-size:16px'><strong>" + escHtml(b.titulo || "Notificação") + "</strong></p>" +
     linha("Unidade", b.unidade) + linha("Morador", b.morador) + linha("Valor", valor) +
     (b.descricao ? "<p>" + escHtml(b.descricao) + "</p>" : "") +
-    "<p><a href='https://coralvillage.com.br/painel.html'>Abrir o painel jurídico</a></p>" +
+    (b.parecer ? "<p><strong>Parecer do jurídico:</strong> " + escHtml(b.parecer) + "</p>" : "") +
+    "<p><a href='https://coralvillage.com.br/painel.html'>Abrir o painel</a></p>" +
     "<p>— Coral Village Residence</p>";
-  const env_r = await enviarEmail(env, destinos, "Encaminhamento jurídico — " + (b.titulo || "multa"), html);
+
+  let destinos = internos.slice();
+  // No disparo, também vai o e-mail do morador (o conteúdo já é a notificação).
+  if (evento === "disparado" && b.morador_email) destinos.push(String(b.morador_email));
+  destinos = Array.from(new Set(destinos));
+  if (!destinos.length) return responderJson({ erro: "nenhum destinatário — cadastre e-mails de síndico/jurídico" }, 400, origem);
+
+  const env_r = await enviarEmail(env, destinos, assunto, corpo);
   if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
   return responderJson({ ok: true, destinos: destinos.length }, 200, origem);
 }

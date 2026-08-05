@@ -696,6 +696,7 @@
           <div class="campo"><label>Fim</label><input id="rv-fim" type="time"></div>
         </div>
         <div class="campo"><label>Observação (opcional)</label><input id="rv-obs" type="text" placeholder="Ex.: aniversário, 20 convidados"></div>
+        <img id="rv-foto" alt="" style="display:none;max-width:100%;border-radius:10px;margin:4px 0 10px">
         <p class="sub" id="rv-info" style="margin:0 0 12px"></p>
         <button class="acao" id="rv-add">Solicitar reserva</button>
         <p class="msg" id="rv-msg"></p>
@@ -749,6 +750,14 @@
           <div class="campo"><label>Valor da reserva (R$)</label><input id="ac-valor" type="number" step="0.01" placeholder="Em branco = grátis"></div>
           <div class="campo"><label>Antecedência máx. (dias)</label><input id="ac-antec" type="number" value="60"></div>
         </div>
+        <div class="linha-form">
+          <div class="campo"><label>Foto da área (opcional)</label><input id="ac-foto" type="file" accept="image/*"><img id="ac-foto-atual" alt="" style="display:none;max-width:120px;border-radius:8px;margin-top:8px"></div>
+          <div class="campo"><label>Critério de reserva</label><select id="ac-criterio">
+            <option value="varias">Pode várias reservas ao mesmo tempo</option>
+            <option value="uma_bloqueia">Só uma por vez (bloqueia enquanto houver reserva futura)</option>
+            <option value="intervalo">Nova só após um período</option></select></div>
+        </div>
+        <div class="campo" id="ac-intervalo-wrap" style="display:none"><label>Intervalo mínimo entre reservas da mesma unidade (dias)</label><input id="ac-intervalo" type="number" placeholder="Ex.: 30"></div>
         <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
           <input type="checkbox" id="ac-horario" checked style="width:auto"> Exige horário (início e fim). Desmarque para reserva do dia inteiro.</label>
         <div class="linha-form" id="ac-horario-campos">
@@ -766,13 +775,29 @@
     <!-- Jurídico (jurídico + síndico) -->
     <div id="bloco-juridico" class="secao">
       <h2>Jurídico</h2>
-      <p class="sub">Solicitações de notificação de multa encaminhadas pelo síndico.</p>
+      <p class="sub" id="ju-sub">Advertências e multas encaminhadas pelo síndico. Analise, edite se preciso e devolva ao síndico — ele dispara ao morador.</p>
+
+      <div class="cartao" id="ju-nova-wrap" style="display:none;margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px">Nova solicitação</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Tipo</label><select id="jn-tipo"><option value="multa">Multa</option><option value="advertencia">Advertência</option></select></div>
+          <div class="campo"><label>Unidade (opcional)</label><select id="jn-unidade"></select></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label>Título</label><input id="jn-titulo" type="text" placeholder="Ex.: Multa por barulho"></div>
+          <div class="campo"><label>Valor (R$, se multa)</label><input id="jn-valor" type="number" step="0.01" placeholder="—"></div>
+        </div>
+        <div class="campo"><label>Descrição</label><textarea id="jn-desc" placeholder="Detalhes do caso"></textarea></div>
+        <button class="acao" id="jn-add">Criar solicitação</button>
+        <p class="msg" id="jn-msg"></p>
+      </div>
+
       <div class="cartao">
         <div class="linha-form">
           <div class="campo"><label>Status</label><select id="ju-filtro">
             <option value="">Todos</option><option value="nova">Novas</option>
-            <option value="em_andamento">Em andamento</option><option value="concluida">Concluídas</option>
-            <option value="arquivada">Arquivadas</option></select></div>
+            <option value="em_andamento">Em andamento</option><option value="retornada">Devolvidas ao síndico</option>
+            <option value="concluida">Concluídas</option><option value="arquivada">Arquivadas</option></select></div>
         </div>
         <div class="mon-tabwrap"><table id="tab-ju"><tbody></tbody></table></div>
         <div id="sem-ju" class="vazio">Nenhuma solicitação.</div>
@@ -1639,9 +1664,7 @@
         const tag = a.tipo === "multa" ? '<span class="tag inq">Multa</span>' : '<span class="tag">Advertência</span>';
         const valor = a.valor ? "R$ " + Number(a.valor).toFixed(2) : "—";
         const nprovas = (a.advertencia_provas || []).length;
-        const enc = a.tipo === "multa"
-          ? '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--marinho)" data-enc="' + a.id + '">Encaminhar ao jurídico</button> '
-          : "";
+        const enc = '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--marinho)" data-enc="' + a.id + '">Encaminhar ao jurídico</button> ';
         return "<tr><td>" + esc(a.data_ocorrencia) + "</td><td>" + tag + "</td><td>" + esc(a.titulo) +
           "</td><td>" + valor + "</td><td>" + nprovas + '</td><td style="white-space:nowrap">' + enc +
           '<button class="lixo" data-dela="' + a.id + '" title="Remover">&times;</button></td></tr>';
@@ -1668,13 +1691,15 @@
       const uni = UNIDADES.find(function (u) { return String(u.id) === String(a.unidade_id); });
       const nomeUni = uni ? uni.identificador : "";
       const reg = {
-        advertencia_id: a.id, unidade_id: a.unidade_id || null, morador_nome: m.nome || null,
+        advertencia_id: a.id, unidade_id: a.unidade_id || null, morador_id: a.morador_id || null,
+        morador_nome: m.nome || null, tipo: a.tipo || "multa",
         titulo: a.titulo, descricao: a.descricao || null, valor: a.valor || null, status: "nova"
       };
       const { error } = await sb.from("juridico_solicitacoes").insert(reg);
       const msg = $("a-msg"); msg.className = "msg";
       if (error) { botao.disabled = false; msg.textContent = "Erro ao encaminhar: " + error.message; msg.className = "msg err"; return; }
       const r = await api("/api/juridico/notificar", "POST", {
+        evento: "encaminhado", tipo: a.tipo || "multa",
         titulo: a.titulo, descricao: a.descricao, valor: a.valor, unidade: nomeUni, morador: m.nome
       });
       msg.textContent = r.ok ? "Encaminhado ao jurídico" + (r.dados && r.dados.destinos ? " (" + r.dados.destinos + " e-mail)." : ".")
@@ -2733,11 +2758,15 @@
         if (a.exige_horario !== false && a.duracao_min && !$("rv-fim").value && $("rv-inicio").value) {
           $("rv-fim").value = somarMin($("rv-inicio").value, a.duracao_min);
         }
+        if (a.foto_caminho) { $("rv-foto").src = a.foto_caminho; $("rv-foto").style.display = "block"; }
+        else { $("rv-foto").style.display = "none"; $("rv-foto").src = ""; }
         const partes = [];
         partes.push(a.valor_reserva ? "Reserva: " + brl(a.valor_reserva) : "Reserva gratuita");
         if (a.capacidade) partes.push("Capacidade: " + a.capacidade);
         if (a.hora_abertura || a.hora_fim) partes.push("Funciona " + hhmm(a.hora_abertura) + "–" + hhmm(a.hora_fim));
         if (a.duracao_min) partes.push("Duração padrão: " + a.duracao_min + " min");
+        if (a.criterio_reserva === "uma_bloqueia") partes.push("Uma reserva por vez");
+        else if (a.criterio_reserva === "intervalo" && a.intervalo_dias) partes.push("Nova reserva só após " + a.intervalo_dias + " dias");
         if (a.regras) partes.push(a.regras);
         $("rv-info").textContent = partes.join(" · ");
       }
@@ -2759,6 +2788,22 @@
           ini = $("rv-inicio").value; fim = $("rv-fim").value;
           if (!ini || !fim) { msg.textContent = "Informe início e fim."; msg.className = "msg err"; return; }
           if (fim <= ini) { msg.textContent = "O fim deve ser depois do início."; msg.className = "msg err"; return; }
+        }
+        // Critério de reserva por unidade (várias / uma por vez / intervalo).
+        const criterio = a.criterio_reserva || "varias";
+        if (criterio !== "varias") {
+          const { data: existentes } = await sb.from("reservas").select("data,status")
+            .eq("area_id", a.id).eq("unidade_id", PERFIL.unidade_id).in("status", ["solicitada", "confirmada"]);
+          const nova = $("rv-data").value;
+          const hoje = new Date().toISOString().slice(0, 10);
+          const difDias = function (d1, d2) { return Math.abs((new Date(d1) - new Date(d2)) / 86400000); };
+          if (criterio === "uma_bloqueia") {
+            const ativa = (existentes || []).some(function (r) { return r.data >= hoje; });
+            if (ativa) { msg.textContent = "Esta área permite só uma reserva por vez. Você já tem uma reserva ativa aqui."; msg.className = "msg err"; return; }
+          } else if (criterio === "intervalo" && a.intervalo_dias) {
+            const perto = (existentes || []).some(function (r) { return difDias(r.data, nova) < a.intervalo_dias; });
+            if (perto) { msg.textContent = "Você precisa aguardar " + a.intervalo_dias + " dias entre reservas desta área."; msg.className = "msg err"; return; }
+          }
         }
         this.disabled = true; msg.textContent = "Enviando…";
         const reg = { area_id: a.id, unidade_id: PERFIL.unidade_id, data: $("rv-data").value,
@@ -2801,6 +2846,9 @@
       $("ac-horario").addEventListener("change", function () {
         $("ac-horario-campos").style.display = this.checked ? "grid" : "none";
       });
+      $("ac-criterio").addEventListener("change", function () {
+        $("ac-intervalo-wrap").style.display = this.value === "intervalo" ? "block" : "none";
+      });
       $("ar-filtro-area").addEventListener("change", carregarReservasGestao);
       $("ar-filtro-status").addEventListener("change", carregarReservasGestao);
       if (gereAreas) {
@@ -2837,8 +2885,10 @@
     }
     function limparFormArea() {
       AR_EDIT_ID = null;
-      ["ac-nome", "ac-cap", "ac-desc", "ac-valor", "ac-dur", "ac-abre", "ac-fecha", "ac-regras"].forEach(function (id) { $(id).value = ""; });
+      ["ac-nome", "ac-cap", "ac-desc", "ac-valor", "ac-dur", "ac-abre", "ac-fecha", "ac-regras", "ac-foto", "ac-intervalo"].forEach(function (id) { $(id).value = ""; });
       $("ac-antec").value = "60"; $("ac-horario").checked = true; $("ac-horario-campos").style.display = "grid";
+      $("ac-criterio").value = "varias"; $("ac-intervalo-wrap").style.display = "none";
+      $("ac-foto-atual").style.display = "none"; $("ac-foto-atual").src = "";
       $("ar-form-titulo").textContent = "Nova área comum"; $("ac-add").textContent = "Salvar área";
       $("ac-cancelar").style.display = "none"; $("ac-msg").textContent = "";
     }
@@ -2850,6 +2900,12 @@
       $("ac-horario").checked = a.exige_horario !== false; $("ac-horario-campos").style.display = a.exige_horario === false ? "none" : "grid";
       $("ac-dur").value = a.duracao_min || ""; $("ac-abre").value = hhmm(a.hora_abertura); $("ac-fecha").value = hhmm(a.hora_fim);
       $("ac-regras").value = a.regras || "";
+      $("ac-criterio").value = a.criterio_reserva || "varias";
+      $("ac-intervalo").value = a.intervalo_dias || "";
+      $("ac-intervalo-wrap").style.display = (a.criterio_reserva === "intervalo") ? "block" : "none";
+      $("ac-foto").value = "";
+      if (a.foto_caminho) { $("ac-foto-atual").src = a.foto_caminho; $("ac-foto-atual").style.display = "block"; }
+      else { $("ac-foto-atual").style.display = "none"; $("ac-foto-atual").src = ""; }
       $("ar-form-titulo").textContent = "Editar área"; $("ac-add").textContent = "Salvar alterações";
       $("ac-cancelar").style.display = "inline-block";
       $("bloco-areas").scrollIntoView({ behavior: "smooth" });
@@ -2866,9 +2922,19 @@
         hora_abertura: (exigeHorario && $("ac-abre").value) ? $("ac-abre").value : null,
         hora_fim: (exigeHorario && $("ac-fecha").value) ? $("ac-fecha").value : null,
         antecedencia_max_dias: $("ac-antec").value ? Number($("ac-antec").value) : 60,
-        regras: $("ac-regras").value.trim() || null
+        regras: $("ac-regras").value.trim() || null,
+        criterio_reserva: $("ac-criterio").value,
+        intervalo_dias: ($("ac-criterio").value === "intervalo" && $("ac-intervalo").value) ? Number($("ac-intervalo").value) : null
       };
       $("ac-add").disabled = true; msg.textContent = "Salvando…";
+      // Foto (opcional) — sobe no bucket público 'areas' e guarda a URL pública.
+      const foto = $("ac-foto").files[0];
+      if (foto) {
+        const caminho = "area/" + Date.now() + "-" + foto.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const up = await sb.storage.from("areas").upload(caminho, foto, { upsert: true });
+        if (up.error) { $("ac-add").disabled = false; msg.textContent = "Erro ao subir a foto: " + up.error.message; msg.className = "msg err"; return; }
+        reg.foto_caminho = sb.storage.from("areas").getPublicUrl(caminho).data.publicUrl;
+      }
       let error;
       if (AR_EDIT_ID) { ({ error } = await sb.from("areas_comuns").update(reg).eq("id", AR_EDIT_ID)); }
       else { ({ error } = await sb.from("areas_comuns").insert(reg)); }
@@ -2924,45 +2990,171 @@
     // ==================================================================
     function chipJuridico(s) {
       const cor = { nova: "#a35b00;background:#fff4e5", em_andamento: "#17706F;background:#e7f3f1",
-        concluida: "#17706F;background:#e7f3f1", arquivada: "#5c6f76;background:#eef1f0" }[s] || "#5c6f76;background:#eef1f0";
-      const rot = { nova: "Nova", em_andamento: "Em andamento", concluida: "Concluída", arquivada: "Arquivada" }[s] || s;
+        retornada: "#8a5a00;background:#fff4e5", concluida: "#17706F;background:#e7f3f1",
+        arquivada: "#5c6f76;background:#eef1f0" }[s] || "#5c6f76;background:#eef1f0";
+      const rot = { nova: "Nova", em_andamento: "Em andamento", retornada: "Devolvida ao síndico",
+        concluida: "Concluída", arquivada: "Arquivada" }[s] || s;
       return '<span class="chip" style="color:' + cor + '">' + rot + "</span>";
     }
+    var JU_JURIDICO = false;   // usuário atual é do jurídico?
     async function iniciarJuridico(ehGestor) {
+      JU_JURIDICO = PERFIL.papel === "juridico";
+      if (JU_JURIDICO) {
+        await garantirUnidades();
+        $("jn-unidade").innerHTML = optsUnidades("", true);
+        $("ju-nova-wrap").style.display = "block";
+        $("jn-add").addEventListener("click", criarSolicitacaoJuridico);
+        $("ju-sub").textContent = "Advertências e multas encaminhadas pelo síndico. Analise, edite ou crie uma nova e devolva ao síndico — ele dispara ao morador.";
+      } else {
+        $("ju-sub").textContent = "Casos analisados pelo jurídico. Quando devolvidos, dispare a notificação ao morador e imprima.";
+      }
       $("ju-filtro").addEventListener("change", carregarJuridico);
       await carregarJuridico();
     }
+    async function criarSolicitacaoJuridico() {
+      const msg = $("jn-msg"); msg.className = "msg"; msg.textContent = "";
+      const titulo = $("jn-titulo").value.trim();
+      if (!titulo) { msg.textContent = "Informe o título."; msg.className = "msg err"; return; }
+      $("jn-add").disabled = true; msg.textContent = "Criando…";
+      const uni = UNIDADES.find(function (u) { return String(u.id) === $("jn-unidade").value; });
+      const reg = { tipo: $("jn-tipo").value, unidade_id: $("jn-unidade").value || null,
+        titulo: titulo, valor: $("jn-valor").value ? Number($("jn-valor").value) : null,
+        descricao: $("jn-desc").value.trim() || null, status: "nova", solicitado_por: PERFIL.id };
+      const { error } = await sb.from("juridico_solicitacoes").insert(reg);
+      if (error) { $("jn-add").disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      await api("/api/juridico/notificar", "POST", { evento: "encaminhado", tipo: reg.tipo,
+        titulo: titulo, descricao: reg.descricao, valor: reg.valor, unidade: uni ? uni.identificador : "" });
+      $("jn-add").disabled = false; msg.textContent = "Solicitação criada e síndico notificado."; msg.className = "msg ok";
+      $("jn-titulo").value = ""; $("jn-valor").value = ""; $("jn-desc").value = "";
+      carregarJuridico();
+    }
     async function carregarJuridico() {
-      let q = sb.from("juridico_solicitacoes").select("*, unidades(identificador)").order("criado_em", { ascending: false });
+      let q = sb.from("juridico_solicitacoes").select("*, unidades(identificador), moradores(nome,email)").order("criado_em", { ascending: false });
       if ($("ju-filtro").value) q = q.eq("status", $("ju-filtro").value);
       const { data } = await q;
       const tb = $("tab-ju").querySelector("tbody");
       if (!data || !data.length) { tb.innerHTML = ""; $("sem-ju").style.display = "block"; return; }
       $("sem-ju").style.display = "none";
-      const STAT = ["nova", "em_andamento", "concluida", "arquivada"];
-      const rot = { nova: "Nova", em_andamento: "Em andamento", concluida: "Concluída", arquivada: "Arquivada" };
-      tb.innerHTML = "<tr><th>Data</th><th>Unidade / morador</th><th>Multa</th><th>Valor</th><th>Status</th><th>Tratativa</th></tr>" + data.map(function (j) {
+      JU_MAP = {};
+      const STAT = ["nova", "em_andamento", "retornada", "concluida", "arquivada"];
+      const rot = { nova: "Nova", em_andamento: "Em andamento", retornada: "Devolvida ao síndico", concluida: "Concluída", arquivada: "Arquivada" };
+      tb.innerHTML = "<tr><th>Data</th><th>Tipo</th><th>Unidade / morador</th><th>Caso</th><th>Valor</th><th>Status</th><th>Ação</th></tr>" + data.map(function (j) {
+        JU_MAP[j.id] = j;
         const uni = (j.unidades ? j.unidades.identificador : "") + (j.morador_nome ? " · " + j.morador_nome : "");
-        const sel = '<select data-jstatus="' + j.id + '">' + STAT.map(function (s) {
-          return '<option value="' + s + '"' + (s === j.status ? " selected" : "") + ">" + rot[s] + "</option>"; }).join("") + "</select>";
-        return "<tr><td>" + dataBR(j.criado_em) + "</td><td>" + esc(uni) + "</td><td>" + esc(j.titulo) +
+        const tipoRot = j.tipo === "advertencia" ? "Advertência" : "Multa";
+        let acao = "";
+        if (JU_JURIDICO) {
+          // Jurídico edita e devolve ao síndico.
+          const sel = '<select data-jstatus="' + j.id + '">' + STAT.map(function (s) {
+            return '<option value="' + s + '"' + (s === j.status ? " selected" : "") + ">" + rot[s] + "</option>"; }).join("") + "</select>";
+          acao = '<input data-jtit="' + j.id + '" value="' + esc(j.titulo) + '" style="margin-bottom:6px">' +
+            '<input data-jval="' + j.id + '" type="number" step="0.01" placeholder="Valor" value="' + (j.valor != null ? j.valor : "") + '" style="margin-bottom:6px">' +
+            '<textarea data-jdesc="' + j.id + '" placeholder="Descrição" style="min-height:44px;margin-bottom:6px">' + esc(j.descricao || "") + "</textarea>" +
+            '<textarea data-jresp="' + j.id + '" placeholder="Parecer do jurídico" style="min-height:44px;margin-bottom:6px">' + esc(j.resposta || "") + "</textarea>" +
+            sel +
+            '<div style="margin-top:6px;white-space:nowrap"><button class="acao" style="padding:4px 12px;font-size:12px" data-jsave="' + j.id + '">Salvar</button> ' +
+            '<button class="acao" style="padding:4px 12px;font-size:12px;background:var(--marinho)" data-jdev="' + j.id + '">Devolver ao síndico</button></div>';
+        } else {
+          // Síndico: vê o parecer; nos casos devolvidos, dispara ao morador e imprime.
+          acao = (j.resposta ? '<div style="font-size:12.5px"><strong>Parecer:</strong> ' + esc(j.resposta) + "</div>" : '<div class="vazio" style="padding:2px 0">Aguardando jurídico.</div>');
+          if (j.status === "retornada") {
+            acao += '<div style="margin-top:6px;white-space:nowrap"><button class="acao" style="padding:4px 12px;font-size:12px" data-jfire="' + j.id + '">Disparar ao morador</button> ' +
+              '<button class="acao" style="padding:4px 12px;font-size:12px;background:var(--marinho)" data-jprint="' + j.id + '">Imprimir</button></div>';
+          } else if (j.status === "concluida") {
+            acao += '<div style="margin-top:6px"><button class="acao" style="padding:4px 12px;font-size:12px;background:var(--marinho)" data-jprint="' + j.id + '">Imprimir</button></div>';
+          }
+        }
+        return "<tr><td>" + dataBR(j.criado_em) + "</td><td>" + tipoRot + "</td><td>" + esc(uni) + "</td><td>" + esc(j.titulo) +
           (j.descricao ? '<div style="font-size:12px;color:var(--suave)">' + esc(j.descricao) + "</div>" : "") +
-          "</td><td>" + (j.valor ? brl(j.valor) : "—") + "</td><td>" + chipJuridico(j.status) + "</td><td>" +
-          sel + '<textarea data-jresp="' + j.id + '" placeholder="Parecer / retorno" style="margin-top:6px;min-height:48px">' + esc(j.resposta || "") + "</textarea>" +
-          '<button class="acao" style="padding:4px 12px;font-size:12px;margin-top:6px" data-jsave="' + j.id + '">Salvar</button></td></tr>';
+          "</td><td>" + (j.valor ? brl(j.valor) : "—") + "</td><td>" + chipJuridico(j.status) + "</td><td>" + acao + "</td></tr>";
       }).join("");
+
+      // Jurídico: salvar / devolver
       tb.querySelectorAll("[data-jsave]").forEach(function (b) {
-        b.addEventListener("click", async function () {
-          const id = b.dataset.jsave;
-          const status = tb.querySelector('[data-jstatus="' + id + '"]').value;
-          const resposta = tb.querySelector('[data-jresp="' + id + '"]').value.trim() || null;
-          b.disabled = true;
-          const { error } = await sb.from("juridico_solicitacoes").update({ status: status, resposta: resposta, atualizado_em: new Date().toISOString() }).eq("id", id);
-          b.disabled = false;
-          if (error) { alert("Erro: " + error.message); return; }
-          carregarJuridico();
-        });
+        b.addEventListener("click", function () { salvarJuridico(b.dataset.jsave, tb, false, b); });
       });
+      tb.querySelectorAll("[data-jdev]").forEach(function (b) {
+        b.addEventListener("click", function () { salvarJuridico(b.dataset.jdev, tb, true, b); });
+      });
+      // Síndico: disparar / imprimir
+      tb.querySelectorAll("[data-jfire]").forEach(function (b) {
+        b.addEventListener("click", function () { dispararAoMorador(JU_MAP[b.dataset.jfire], b); });
+      });
+      tb.querySelectorAll("[data-jprint]").forEach(function (b) {
+        b.addEventListener("click", function () { imprimirNotificacao(JU_MAP[b.dataset.jprint]); });
+      });
+    }
+    var JU_MAP = {};
+    async function salvarJuridico(id, tb, devolver, botao) {
+      const patch = {
+        titulo: (tb.querySelector('[data-jtit="' + id + '"]').value || "").trim() || JU_MAP[id].titulo,
+        valor: tb.querySelector('[data-jval="' + id + '"]').value ? Number(tb.querySelector('[data-jval="' + id + '"]').value) : null,
+        descricao: tb.querySelector('[data-jdesc="' + id + '"]').value.trim() || null,
+        resposta: tb.querySelector('[data-jresp="' + id + '"]').value.trim() || null,
+        status: devolver ? "retornada" : tb.querySelector('[data-jstatus="' + id + '"]').value,
+        atualizado_em: new Date().toISOString()
+      };
+      botao.disabled = true;
+      const { error } = await sb.from("juridico_solicitacoes").update(patch).eq("id", id);
+      botao.disabled = false;
+      if (error) { alert("Erro: " + error.message); return; }
+      if (devolver) {
+        const j = JU_MAP[id];
+        await api("/api/juridico/notificar", "POST", { evento: "retornado", tipo: j.tipo,
+          titulo: patch.titulo, descricao: patch.descricao, valor: patch.valor,
+          unidade: j.unidades ? j.unidades.identificador : "", morador: j.morador_nome, parecer: patch.resposta });
+      }
+      carregarJuridico();
+    }
+    async function dispararAoMorador(j, botao) {
+      if (!j) return;
+      const email = j.moradores && j.moradores.email;
+      const nome = (j.moradores && j.moradores.nome) || j.morador_nome || "morador";
+      if (!confirm("Disparar a notificação ao morador" + (email ? " (" + email + ")" : "") + " e concluir o caso?")) return;
+      botao.disabled = true;
+      // 1) e-mail formal ao morador (se houver e-mail cadastrado)
+      let avisoMorador = "";
+      if (email) {
+        const r1 = await api("/api/admin/notificar", "POST", { email: email, nome: nome,
+          tipo: j.tipo, titulo: j.titulo, descricao: j.descricao, valor: j.valor, advertencia_id: j.advertencia_id || null });
+        avisoMorador = r1.ok ? "morador notificado" : "e-mail ao morador falhou";
+      } else { avisoMorador = "morador sem e-mail cadastrado"; }
+      // 2) aviso ao trio interno (síndico/subsíndico/jurídico)
+      await api("/api/juridico/notificar", "POST", { evento: "disparado", tipo: j.tipo,
+        titulo: j.titulo, descricao: j.descricao, valor: j.valor,
+        unidade: j.unidades ? j.unidades.identificador : "", morador: nome });
+      // 3) conclui o caso
+      await sb.from("juridico_solicitacoes").update({ status: "concluida", disparado_em: new Date().toISOString() }).eq("id", j.id);
+      botao.disabled = false;
+      alert("Notificação disparada (" + avisoMorador + "). Caso concluído.");
+      carregarJuridico();
+    }
+    function imprimirNotificacao(j) {
+      if (!j) return;
+      const tipoRot = j.tipo === "advertencia" ? "ADVERTÊNCIA" : "NOTIFICAÇÃO DE MULTA";
+      const uni = j.unidades ? j.unidades.identificador : "";
+      const nome = (j.moradores && j.moradores.nome) || j.morador_nome || "";
+      const valor = j.valor ? brl(j.valor) : "";
+      const html = "<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'><title>" + tipoRot + " — Coral Village</title>" +
+        "<style>body{font-family:Georgia,serif;max-width:720px;margin:40px auto;padding:0 24px;color:#17303a;line-height:1.6}" +
+        "h1{font-size:20px;text-align:center;letter-spacing:.05em}.cab{text-align:center;color:#5c6f76;margin-bottom:30px}" +
+        ".campo{margin:8px 0}.rot{color:#5c6f76;font-size:13px}hr{border:none;border-top:1px solid #ccc;margin:24px 0}" +
+        ".ass{margin-top:60px;text-align:center}</style></head><body>" +
+        "<div class='cab'><strong>Coral Village Residence</strong><br>Barra dos Coqueiros/SE</div>" +
+        "<h1>" + tipoRot + "</h1><hr>" +
+        (nome ? "<div class='campo'><span class='rot'>Morador:</span> " + esc(nome) + "</div>" : "") +
+        (uni ? "<div class='campo'><span class='rot'>Unidade:</span> " + esc(uni) + "</div>" : "") +
+        "<div class='campo'><span class='rot'>Data:</span> " + dataBR(new Date().toISOString()) + "</div>" +
+        "<div class='campo'><span class='rot'>Assunto:</span> " + esc(j.titulo) + "</div>" +
+        (valor ? "<div class='campo'><span class='rot'>Valor:</span> " + valor + "</div>" : "") +
+        "<hr>" + (j.descricao ? "<p>" + esc(j.descricao) + "</p>" : "") +
+        (j.resposta ? "<p><strong>Parecer do jurídico:</strong> " + esc(j.resposta) + "</p>" : "") +
+        "<p>Em caso de dúvida ou recurso, procure a administração pelo WhatsApp (79) 98149-4415.</p>" +
+        "<div class='ass'>_______________________________<br>Administração · Coral Village Residence</div>" +
+        "</body></html>";
+      const w = window.open("", "_blank");
+      if (!w) { alert("Permita pop-ups para imprimir."); return; }
+      w.document.write(html); w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 300);
     }
 
     // ==================================================================
