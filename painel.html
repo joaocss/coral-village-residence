@@ -981,6 +981,34 @@
       </div>
     </div>
 
+    <!-- Integrações (só síndico) — controle de acesso / facial, semipronto -->
+    <div id="bloco-integracoes" class="secao">
+      <h2>Integrações</h2>
+      <p class="sub">Controle de acesso / biometria facial. Deixe pré-configurado e conecte a API do provedor quando ela estiver disponível.</p>
+      <div class="cartao">
+        <h2 style="font-size:17px;margin:0 0 8px">Controle de acesso (facial)</h2>
+        <p class="sub" style="margin:0 0 10px">Selecione o provedor e a URL da API. A <strong>credencial</strong> fica no Worker (secret <code>ACESSO_API_KEY</code>) — nunca aqui. Enquanto não conectado, a sincronização fica inativa. O cadastro de morador já guarda o ID externo (<code>biometria_id</code>) e a foto para envio.</p>
+        <div class="linha-form">
+          <div class="campo"><label>Provedor</label><select id="iac-provedor">
+            <option value="nenhum">Nenhum</option>
+            <option value="condfy">Condfy / AjuTec</option>
+            <option value="codify">Codify</option>
+            <option value="controlid">Control iD</option>
+            <option value="hikvision">Hikvision</option>
+            <option value="outro">Outro</option></select></div>
+          <div class="campo"><label>Ambiente</label><select id="iac-ambiente">
+            <option value="homologacao">Homologação</option><option value="producao">Produção</option></select></div>
+        </div>
+        <div class="campo"><label>URL base da API</label><input id="iac-baseurl" type="text" placeholder="https://api.provedor.com/v1"></div>
+        <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
+          <input type="checkbox" id="iac-ativo" style="width:auto"> Integração ativa</label>
+        <div class="campo"><label>Observação</label><input id="iac-obs" type="text" placeholder="Anotações da integração"></div>
+        <button class="acao" id="iac-salvar">Salvar configuração</button>
+        <button class="acao" id="iac-sinc" style="background:var(--marinho);margin-left:8px">Sincronizar controle de acesso</button>
+        <p class="msg" id="iac-msg"></p>
+      </div>
+    </div>
+
     <!-- Auditoria (só síndico) -->
     <div id="bloco-auditoria" class="secao">
       <h2>Auditoria</h2>
@@ -1279,14 +1307,15 @@
           { id: "bloco-contratos",     rotulo: "Contratos",                mod: "contratos",      visivel: podeContratos },
           { id: "bloco-ia",            rotulo: "Base de Conhecimento (IA)", mod: "base_ia",       visivel: podeContratos },
           { id: "bloco-licencas",      rotulo: "Licenças",                 mod: "licencas",       visivel: podeContratos },
-          { id: "bloco-financeiro",    rotulo: "Financeiro",               mod: "financeiro",     visivel: !ehPortaria },
+          { id: "bloco-financeiro",    rotulo: "Financeiro",               mod: "financeiro",     visivel: !ehPortaria && papel !== "supervisor" },
           { id: "bloco-cobranca",      rotulo: "Cobrança",                 mod: "cobranca",       visivel: admin || ehMoradorComum },
           { id: "bloco-func",          rotulo: "Funcionários",             mod: null,             visivel: admin },
           { id: "bloco-docs",          rotulo: "Documentos",               mod: "documentos",     visivel: true },
           { id: "bloco-whatsapp",      rotulo: "WhatsApp",                 mod: "whatsapp",       visivel: papel === "subsindico" },
           { id: "bloco-monitor",       rotulo: "Monitoramento",            mod: "monitoramento",  visivel: ehGestor || ehGestao },
           { id: "bloco-logins",        rotulo: "Logins & papéis",          mod: null,             visivel: ehGestor },
-          { id: "bloco-auditoria",     rotulo: "Auditoria",                mod: "auditoria",      visivel: ehGestor }
+          { id: "bloco-auditoria",     rotulo: "Auditoria",                mod: "auditoria",      visivel: ehGestor },
+          { id: "bloco-integracoes",   rotulo: "Integrações",              mod: "integracoes",    visivel: ehGestor }
         ].map(function (s) { return { id: s.id, rotulo: s.rotulo, visivel: s.visivel && modOn(s.mod) }; });
         montarAbas(SECOES);
         registrarAcesso();
@@ -1309,6 +1338,7 @@
         if (mostrar("bloco-mural")) iniciarComunidade(admin || ehAdministradora, ehPortaria || admin);
         if (mostrar("bloco-cobranca")) iniciarCobranca(admin);
         if (mostrar("bloco-auditoria")) iniciarAuditoria();
+        if (mostrar("bloco-integracoes")) iniciarIntegracoes();
         if (podeContratos) { carregarContratos(); carregarLicencas(); iniciarBaseIa(); }
         if (papel === "subsindico") iniciarWhatsapp();
         if (ehGestor || ehGestao) iniciarMonitoramento();
@@ -4386,6 +4416,38 @@
         return "<tr><td style='white-space:nowrap'>" + quando + "</td><td>" + quem + "</td><td>" + (rotAcao[a.acao] || esc(a.acao)) +
           "</td><td>" + (rotEnt[a.entidade] || esc(a.entidade)) + (a.descricao ? " — <span style='color:var(--suave)'>" + esc(a.descricao) + "</span>" : "") + "</td></tr>";
       }).join("");
+    }
+
+    // ==================================================================
+    // INTEGRAÇÕES — controle de acesso / facial (semipronto, inerte)
+    // ==================================================================
+    async function iniciarIntegracoes() {
+      const { data } = await sb.from("integracao_acesso").select("*").eq("id", 1).maybeSingle();
+      if (data) {
+        $("iac-provedor").value = data.provedor || "nenhum";
+        $("iac-ambiente").value = data.ambiente || "homologacao";
+        $("iac-baseurl").value = data.base_url || "";
+        $("iac-ativo").checked = !!data.ativo;
+        $("iac-obs").value = data.observacao || "";
+      }
+      $("iac-salvar").addEventListener("click", salvarIntegracaoAcesso);
+      $("iac-sinc").addEventListener("click", sincronizarAcesso);
+    }
+    async function salvarIntegracaoAcesso() {
+      const msg = $("iac-msg"); msg.className = "msg"; msg.textContent = "";
+      $("iac-salvar").disabled = true;
+      const { error } = await sb.from("integracao_acesso").update({ provedor: $("iac-provedor").value,
+        ambiente: $("iac-ambiente").value, base_url: $("iac-baseurl").value.trim() || null,
+        ativo: $("iac-ativo").checked, observacao: $("iac-obs").value.trim() || null,
+        atualizado_em: new Date().toISOString() }).eq("id", 1);
+      $("iac-salvar").disabled = false;
+      msg.textContent = error ? "Erro: " + error.message : "Configuração salva."; msg.className = error ? "msg err" : "msg ok";
+    }
+    async function sincronizarAcesso() {
+      const msg = $("iac-msg"); msg.className = "msg"; msg.textContent = "Sincronizando…";
+      const r = await api("/api/acesso/sincronizar", "POST", {});
+      msg.className = "msg " + (r.ok ? "ok" : "err");
+      msg.textContent = (r.dados && r.dados.mensagem) || (r.ok ? "OK" : "Falha");
     }
 
     iniciar();

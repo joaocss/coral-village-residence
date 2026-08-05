@@ -82,7 +82,9 @@ Hoje alguns dados do tenant estão embutidos em `src/index.js`. Ao clonar, revis
 
 ### 5. Secrets do Worker (novo deploy)
 `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `RESEND_API_KEY`, `SITE_URL`.
-Opcionais: `MODELO_CHAT`, `ORIGEM_PERMITIDA`. WhatsApp/PSP só quando for ativar.
+Opcionais: `MODELO_CHAT`, `ORIGEM_PERMITIDA`. Só quando for ativar: WhatsApp,
+`PSP_API_KEY` (cobrança/banco) e `ACESSO_API_KEY` (controle de acesso/facial — aba
+Integrações; provedor + base_url ficam em `integracao_acesso`, a credencial no secret).
 
 ### 6. Deploy e domínio (~30 min)
 1. Novo Worker no Cloudflare (ou nova conexão de repo). Push dispara o build.

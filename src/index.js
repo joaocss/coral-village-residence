@@ -1496,9 +1496,49 @@ async function tratarCobrancaEnviar(request, env) {
   const texto = (b && b.texto ? String(b.texto) : "").trim();
   if (!texto) return responderJson({ erro: "mensagem vazia" }, 400, origem);
   const html = "<div>" + texto.split("\n").map(function (p) { return p ? "<p>" + escHtml(p) + "</p>" : ""; }).join("") + "</div>";
-  const env_r = await enviarEmail(env, b.email, "Cobrança — Coral Village Residence", html);
+  const env_r = await enviarEmail(env, b.email, "Cobrança — " + TENANT.nome, html);
   if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
   return responderJson({ ok: true }, 200, origem);
+}
+
+// ------------------------------------------------------------------
+// CONTROLE DE ACESSO / BIOMETRIA FACIAL — integração semipronta (inerte).
+// Ponto de conexão com o provedor (Condfy/Codify/ControlID/Hikvision...). Fica
+// INERTE até existir a credencial (secret ACESSO_API_KEY). Config do provedor em
+// integracao_acesso; a credencial NUNCA no banco. Quando conectar, é aqui que se
+// sincronizam os moradores (enviar/receber id de biometria) e/ou eventos de acesso.
+// ------------------------------------------------------------------
+async function tratarAcessoSincronizar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["sindico", "subsindico", "superadmin"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+
+  // Lê a config do provedor (service key).
+  let cfg = { provedor: "nenhum", base_url: null, ativo: false };
+  try {
+    if (env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY) {
+      const linhas = await sbGet(env, "integracao_acesso?select=provedor,base_url,ativo&id=eq.1");
+      if (linhas && linhas[0]) cfg = linhas[0];
+    }
+  } catch (e) { /* tabela ainda não migrada */ }
+
+  if (!env.ACESSO_API_KEY) {
+    return responderJson({ ok: true, configurado: false,
+      mensagem: "Integração de controle de acesso ainda não conectada. Selecione o provedor (" +
+        (cfg.provedor || "nenhum") + ") e configure o secret ACESSO_API_KEY no Worker para sincronizar." }, 200, origem);
+  }
+  if (!cfg.ativo || !cfg.base_url) {
+    return responderJson({ ok: true, configurado: false,
+      mensagem: "Credencial detectada, mas a integração está inativa ou sem base_url. Ative e informe a URL do provedor na aba Integrações." }, 200, origem);
+  }
+  // Espaço reservado: com credencial + base_url, chamar a API do provedor e
+  // conciliar biometria_id por morador (fetch(cfg.base_url + ..., { headers:
+  // { Authorization: "Bearer " + env.ACESSO_API_KEY } })). Mantido inerte até
+  // haver a especificação da API do provedor.
+  return responderJson({ ok: true, configurado: true,
+    mensagem: "Provedor '" + cfg.provedor + "' configurado. Falta implementar as chamadas específicas da API do provedor." }, 200, origem);
 }
 
 // ------------------------------------------------------------------
@@ -1680,6 +1720,11 @@ export default {
     if (url.pathname === "/api/cobranca/enviar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarCobrancaEnviar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/acesso/sincronizar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarAcessoSincronizar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/senha/existe") {
