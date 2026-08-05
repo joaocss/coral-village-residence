@@ -654,6 +654,99 @@ async function tratarIaChat(request, env, ctx) {
 }
 
 // ------------------------------------------------------------------
+// REDATOR IA — gera minutas de documentos (comunicado, convocação, ata,
+// advertência, carta) a partir de tópicos. Usa a OpenAI já configurada.
+// ------------------------------------------------------------------
+const TIPOS_REDACAO = {
+  comunicado: "um comunicado do condomínio aos moradores",
+  convocacao: "uma convocação de assembleia (com data/hora/local e ordem do dia)",
+  ata: "uma ata de assembleia ou reunião",
+  advertencia: "uma notificação de advertência a um morador",
+  carta: "uma carta/ofício formal do condomínio",
+  regra: "um comunicado de regra ou norma interna"
+};
+async function tratarIaRedigir(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["sindico", "subsindico", "gestao", "supervisor", "administradora", "juridico"].indexOf(papel) === -1) {
+    return responderJson({ erro: "sem permissão" }, 403, origem);
+  }
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const tipo = TIPOS_REDACAO[b && b.tipo] ? b.tipo : "comunicado";
+  const topicos = (b && b.topicos ? String(b.topicos) : "").trim().slice(0, 2000);
+  if (!topicos) return responderJson({ erro: "informe os tópicos/assunto" }, 400, origem);
+  const instrucao =
+    "Você redige documentos formais para o condomínio Coral Village Residence (Barra dos Coqueiros/SE). " +
+    "Escreva " + TIPOS_REDACAO[tipo] + " em português do Brasil, tom formal, claro e cordial, pronto para uso. " +
+    "Baseie-se APENAS nos tópicos fornecidos; NÃO invente valores, datas, nomes ou artigos que não foram dados " +
+    "(se algo essencial faltar, use um marcador como [DATA] ou [VALOR] para o síndico preencher). " +
+    "Não use markdown; texto corrido com parágrafos. Assine como 'Administração — Coral Village Residence'.";
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0.4, max_tokens: 900,
+        messages: [{ role: "system", content: instrucao }, { role: "user", content: "Tópicos/assunto:\n" + topicos }] })
+    });
+    if (!chat.ok) throw new Error("chat " + chat.status);
+    const cj = await chat.json();
+    const texto = (cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content ? cj.choices[0].message.content : "").trim();
+    if (!texto) return responderJson({ erro: "não foi possível gerar o texto" }, 500, origem);
+    return responderJson({ texto: texto }, 200, origem);
+  } catch (e) {
+    return responderJson({ erro: "falha ao gerar", detalhe: String(e.message || e) }, 500, origem);
+  }
+}
+
+// ------------------------------------------------------------------
+// CHAMADOS — triagem por IA (categoria + prioridade + resumo + sugestão).
+// Qualquer autenticado pode pedir a triagem ao abrir um chamado.
+// ------------------------------------------------------------------
+async function tratarChamadosTriar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const titulo = (b && b.titulo ? String(b.titulo) : "").trim().slice(0, 200);
+  const descricao = (b && b.descricao ? String(b.descricao) : "").trim().slice(0, 1500);
+  if (!titulo && !descricao) return responderJson({ erro: "descreva o chamado" }, 400, origem);
+  const instrucao =
+    "Você faz a triagem de chamados de um condomínio. Classifique o chamado e responda APENAS um JSON com as chaves: " +
+    "categoria (uma de: manutencao, limpeza, seguranca, barulho, area_comum, financeiro, outro), " +
+    "prioridade (uma de: baixa, media, alta, urgente), " +
+    "resumo (1 frase objetiva do problema), " +
+    "sugestao (1-2 frases de encaminhamento para a gestão). Escreva em português do Brasil.";
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0.1, max_tokens: 300,
+        response_format: { type: "json_object" },
+        messages: [{ role: "system", content: instrucao },
+          { role: "user", content: "Título: " + titulo + "\nDescrição: " + descricao }] })
+    });
+    if (!chat.ok) throw new Error("chat " + chat.status);
+    const cj = await chat.json();
+    let out = {};
+    try { out = JSON.parse(cj.choices[0].message.content); } catch (e) { out = {}; }
+    const cats = ["manutencao", "limpeza", "seguranca", "barulho", "area_comum", "financeiro", "outro"];
+    const pris = ["baixa", "media", "alta", "urgente"];
+    return responderJson({
+      categoria: cats.indexOf(out.categoria) === -1 ? "outro" : out.categoria,
+      prioridade: pris.indexOf(out.prioridade) === -1 ? "media" : out.prioridade,
+      resumo: (out.resumo ? String(out.resumo) : "").slice(0, 300),
+      sugestao: (out.sugestao ? String(out.sugestao) : "").slice(0, 400)
+    }, 200, origem);
+  } catch (e) {
+    return responderJson({ erro: "falha na triagem", detalhe: String(e.message || e) }, 500, origem);
+  }
+}
+
+// ------------------------------------------------------------------
 // ADMINISTRAÇÃO — gestão de logins (exige papel síndico)
 // ------------------------------------------------------------------
 function cabecalhoServico(env) {
@@ -1334,6 +1427,16 @@ export default {
     if (url.pathname === "/api/juridico/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarJuridicoNotificar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/ia/redigir") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarIaRedigir(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/chamados/triar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarChamadosTriar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/comunicado/enviar") {

@@ -815,6 +815,7 @@
         <h2 style="font-size:17px;margin:0 0 8px">Novo comunicado</h2>
         <div class="campo"><label>Título</label><input id="cm-titulo" type="text" placeholder="Ex.: Manutenção da piscina"></div>
         <div class="campo"><label>Mensagem</label><textarea id="cm-corpo" placeholder="Texto do comunicado"></textarea></div>
+        <button class="acao" id="cm-ia" style="background:var(--turq);padding:6px 14px;font-size:12.5px;margin-bottom:12px">✨ Gerar com IA</button>
         <div class="campo"><label>Enviar para</label><select id="cm-alcance">
           <option value="todos">Todos os moradores</option>
           <option value="sindico">Apenas o síndico</option>
@@ -852,6 +853,55 @@
           <select id="ad-unidades" multiple size="6"></select></div>
         <button class="acao" id="ad-add">Enviar documento</button>
         <p class="msg" id="ad-msg"></p>
+      </div>
+    </div>
+
+    <!-- Chamados e manutenção (morador abre; gestão gerencia) -->
+    <div id="bloco-chamados" class="secao">
+      <h2>Chamados e manutenção</h2>
+      <p class="sub" id="ch-sub">Abra um chamado e acompanhe o andamento. A triagem é automática (IA).</p>
+
+      <!-- Morador: abrir chamado -->
+      <div class="cartao" id="ch-abrir-wrap" style="display:none;margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px">Abrir chamado</h2>
+        <div class="campo"><label>Título</label><input id="ch-titulo" type="text" placeholder="Ex.: Lâmpada queimada no corredor"></div>
+        <div class="campo"><label>Descrição</label><textarea id="ch-desc" placeholder="Descreva o que está acontecendo"></textarea></div>
+        <button class="acao" id="ch-add">Abrir chamado</button>
+        <p class="sub" id="ch-triagem" style="margin:8px 0 0"></p>
+        <p class="msg" id="ch-msg"></p>
+      </div>
+
+      <!-- Lista de chamados (morador vê os seus; gestão vê todos) -->
+      <div class="cartao" style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <h2 style="font-size:17px;margin:0" id="ch-lista-titulo">Meus chamados</h2>
+          <select id="ch-filtro" style="width:auto">
+            <option value="">Todos</option><option value="aberto">Abertos</option>
+            <option value="em_andamento">Em andamento</option><option value="resolvido">Resolvidos</option>
+            <option value="cancelado">Cancelados</option></select>
+        </div>
+        <div class="mon-tabwrap"><table id="tab-ch"><tbody></tbody></table></div>
+        <div id="sem-ch" class="vazio">Nenhum chamado.</div>
+      </div>
+
+      <!-- Gestão: manutenção preventiva -->
+      <div class="cartao" id="ch-manut-wrap" style="display:none">
+        <h2 style="font-size:17px;margin:0 0 8px">Manutenção preventiva</h2>
+        <div class="mon-tabwrap"><table id="tab-manut"><tbody></tbody></table></div>
+        <div id="sem-manut" class="vazio">Nenhum item cadastrado.</div>
+        <h2 style="font-size:17px;margin-top:20px" id="mn-form-titulo">Novo item</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Item</label><input id="mn-item" type="text" placeholder="Ex.: Bomba d'água"></div>
+          <div class="campo"><label>Responsável (opcional)</label><input id="mn-resp" type="text" placeholder="Empresa/pessoa"></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label>Periodicidade (dias)</label><input id="mn-period" type="number" placeholder="Ex.: 90"></div>
+          <div class="campo"><label>Próxima execução</label><input id="mn-proxima" type="date"></div>
+        </div>
+        <div class="campo"><label>Descrição (opcional)</label><input id="mn-desc" type="text" placeholder="Detalhes"></div>
+        <button class="acao" id="mn-add">Salvar item</button>
+        <button class="acao" id="mn-cancelar" style="display:none;background:var(--suave);margin-left:8px">Cancelar</button>
+        <p class="msg" id="mn-msg"></p>
       </div>
     </div>
 
@@ -992,6 +1042,7 @@
           { id: "bloco-morador",       rotulo: "Minha unidade",            mod: null,             visivel: ehMoradorComum },
           { id: "bloco-reservar",      rotulo: "Reservar área",            mod: "areas_reservas", visivel: ehMoradorComum },
           { id: "bloco-comunicados",   rotulo: "Comunicados",              mod: "administradora", visivel: ehMoradorComum },
+          { id: "bloco-chamados",      rotulo: "Chamados",                 mod: "chamados",       visivel: ehMoradorComum || admin || ehGestao },
           { id: "bloco-cadastro",      rotulo: "Moradores",                mod: null,             visivel: admin },
           { id: "bloco-adv",           rotulo: "Advertências e multas",    mod: "advertencias",   visivel: ehGestor },
           { id: "bloco-juridico",      rotulo: "Jurídico",                 mod: "juridico",       visivel: veJuridico },
@@ -1021,6 +1072,7 @@
         if (mostrar("bloco-areas")) iniciarAreasReservas(gereAreas);
         if (mostrar("bloco-juridico")) iniciarJuridico(ehGestor);
         if (mostrar("bloco-administradora")) iniciarAdministradora();
+        if (mostrar("bloco-chamados")) iniciarChamados(ehMoradorComum, admin);
         if (podeContratos) { carregarContratos(); carregarLicencas(); iniciarBaseIa(); }
         if (papel === "subsindico") iniciarWhatsapp();
         if (ehGestor || ehGestao) iniciarMonitoramento();
@@ -3228,7 +3280,19 @@
       });
       $("cm-add").addEventListener("click", enviarComunicado);
       $("ad-add").addEventListener("click", enviarDocumentoAlcance);
+      $("cm-ia").addEventListener("click", function () { redigirComIa("comunicado", "cm-corpo", "cm-ia"); });
       await carregarComunicadosEnviados();
+    }
+    // Redator IA — pede os tópicos e preenche o textarea com a minuta gerada.
+    async function redigirComIa(tipo, alvoId, botaoId) {
+      const topicos = prompt("Sobre o que é? Liste os pontos principais (ex.: manutenção da piscina dias 12 e 13, água desligada das 8h às 12h):");
+      if (!topicos || !topicos.trim()) return;
+      const bt = $(botaoId); const txtOrig = bt.textContent; bt.disabled = true; bt.textContent = "Gerando…";
+      const r = await api("/api/ia/redigir", "POST", { tipo: tipo, topicos: topicos.trim() });
+      bt.disabled = false; bt.textContent = txtOrig;
+      if (!r.ok || !r.dados.texto) { alert("Não foi possível gerar: " + esc((r.dados && r.dados.erro) || "erro")); return; }
+      const alvo = $(alvoId);
+      alvo.value = alvo.value.trim() ? (alvo.value.trim() + "\n\n" + r.dados.texto) : r.dados.texto;
     }
     function unidadesMarcadas(id) {
       return Array.prototype.slice.call($(id).selectedOptions).map(function (o) { return Number(o.value); });
@@ -3293,6 +3357,167 @@
       }
       $("ad-add").disabled = false; msg.textContent = "Documento enviado."; msg.className = "msg ok";
       $("ad-titulo").value = ""; $("ad-arquivo").value = "";
+    }
+
+    // ==================================================================
+    // CHAMADOS + MANUTENÇÃO PREVENTIVA
+    // ==================================================================
+    var CH_MORADOR = false, CH_ADMIN = false, CH_MAP = {}, MN_EDIT_ID = null;
+    function chipChamado(s) {
+      const cor = { aberto: "#a35b00;background:#fff4e5", em_andamento: "#17706F;background:#e7f3f1",
+        resolvido: "#17706F;background:#e7f3f1", cancelado: "#5c6f76;background:#eef1f0" }[s] || "#5c6f76;background:#eef1f0";
+      const rot = { aberto: "Aberto", em_andamento: "Em andamento", resolvido: "Resolvido", cancelado: "Cancelado" }[s] || s;
+      return '<span class="chip" style="color:' + cor + '">' + rot + "</span>";
+    }
+    function rotPrioridade(p) {
+      const cor = { baixa: "#5c6f76", media: "#17706F", alta: "#a35b00", urgente: "#c0392b" }[p] || "#5c6f76";
+      const rot = { baixa: "Baixa", media: "Média", alta: "Alta", urgente: "Urgente" }[p] || p;
+      return '<span style="color:' + cor + ';font-weight:600;font-size:12px">' + rot + "</span>";
+    }
+    function rotCategoria(c) {
+      return { manutencao: "Manutenção", limpeza: "Limpeza", seguranca: "Segurança", barulho: "Barulho",
+        area_comum: "Área comum", financeiro: "Financeiro", outro: "Outro" }[c] || c;
+    }
+    async function iniciarChamados(ehMorador, admin) {
+      CH_MORADOR = !!ehMorador; CH_ADMIN = !!admin;
+      $("ch-abrir-wrap").style.display = ehMorador ? "block" : "none";
+      $("ch-manut-wrap").style.display = admin ? "block" : "none";
+      $("ch-lista-titulo").textContent = admin ? "Todos os chamados" : (ehMorador ? "Meus chamados" : "Chamados");
+      if (ehMorador) $("ch-add").addEventListener("click", abrirChamado);
+      $("ch-filtro").addEventListener("change", carregarChamados);
+      if (admin) {
+        $("mn-add").addEventListener("click", salvarManutencao);
+        $("mn-cancelar").addEventListener("click", limparManut);
+        carregarManutencao();
+      }
+      await carregarChamados();
+    }
+    async function abrirChamado() {
+      const msg = $("ch-msg"); msg.className = "msg"; msg.textContent = "";
+      const titulo = $("ch-titulo").value.trim(), descricao = $("ch-desc").value.trim();
+      if (!titulo) { msg.textContent = "Informe o título."; msg.className = "msg err"; return; }
+      if (!PERFIL.unidade_id) { msg.textContent = "Sua unidade não está vinculada. Fale com a administração."; msg.className = "msg err"; return; }
+      $("ch-add").disabled = true; $("ch-triagem").textContent = "Analisando (IA)…";
+      // Triagem por IA (não bloqueia o registro se falhar).
+      let cat = "outro", pri = "media", triagem = null;
+      const t = await api("/api/chamados/triar", "POST", { titulo: titulo, descricao: descricao });
+      if (t.ok && t.dados) {
+        cat = t.dados.categoria || "outro"; pri = t.dados.prioridade || "media";
+        triagem = [t.dados.resumo, t.dados.sugestao].filter(Boolean).join(" — ") || null;
+        $("ch-triagem").textContent = "Triagem: " + rotCategoria(cat) + " · prioridade " + pri;
+      } else { $("ch-triagem").textContent = ""; }
+      const { error } = await sb.from("chamados").insert({ unidade_id: PERFIL.unidade_id, aberto_por: PERFIL.id,
+        titulo: titulo, descricao: descricao || null, categoria: cat, prioridade: pri, triagem_ia: triagem, status: "aberto" });
+      $("ch-add").disabled = false;
+      if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      msg.textContent = "Chamado aberto. A gestão foi notificada no painel."; msg.className = "msg ok";
+      $("ch-titulo").value = ""; $("ch-desc").value = "";
+      carregarChamados();
+    }
+    async function carregarChamados() {
+      let q = sb.from("chamados").select("*, unidades(identificador)").order("criado_em", { ascending: false });
+      if ($("ch-filtro").value) q = q.eq("status", $("ch-filtro").value);
+      const { data } = await q;
+      const tb = $("tab-ch").querySelector("tbody");
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-ch").style.display = "block"; return; }
+      $("sem-ch").style.display = "none"; CH_MAP = {};
+      const STAT = ["aberto", "em_andamento", "resolvido", "cancelado"];
+      const rot = { aberto: "Aberto", em_andamento: "Em andamento", resolvido: "Resolvido", cancelado: "Cancelado" };
+      const colUni = CH_ADMIN ? "<th>Unidade</th>" : "";
+      tb.innerHTML = "<tr><th>Data</th>" + colUni + "<th>Chamado</th><th>Categoria</th><th>Prioridade</th><th>Status</th><th>Ação</th></tr>" + data.map(function (c) {
+        CH_MAP[c.id] = c;
+        const uni = CH_ADMIN ? "<td>" + esc(c.unidades ? c.unidades.identificador : "—") + "</td>" : "";
+        const desc = (c.descricao ? '<div style="font-size:12px;color:var(--suave)">' + esc(c.descricao) + "</div>" : "") +
+          (c.triagem_ia ? '<div style="font-size:11.5px;color:var(--turq);margin-top:2px">🤖 ' + esc(c.triagem_ia) + "</div>" : "");
+        let acao = "";
+        if (CH_ADMIN) {
+          const sel = '<select data-chst="' + c.id + '">' + STAT.map(function (s) {
+            return '<option value="' + s + '"' + (s === c.status ? " selected" : "") + ">" + rot[s] + "</option>"; }).join("") + "</select>";
+          acao = sel + '<textarea data-chresp="' + c.id + '" placeholder="Resposta ao morador" style="min-height:42px;margin-top:6px">' + esc(c.resposta || "") + "</textarea>" +
+            '<button class="acao" style="padding:4px 12px;font-size:12px;margin-top:6px" data-chsave="' + c.id + '">Salvar</button>';
+        } else {
+          acao = (c.resposta ? '<div style="font-size:12.5px"><strong>Resposta:</strong> ' + esc(c.resposta) + "</div>" : "");
+          if (c.status === "aberto") acao += '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--suave);margin-top:4px" data-chcancel="' + c.id + '">Cancelar</button>';
+        }
+        return "<tr><td>" + dataBR(c.criado_em) + "</td>" + uni + "<td>" + esc(c.titulo) + desc + "</td><td>" + rotCategoria(c.categoria) +
+          "</td><td>" + rotPrioridade(c.prioridade) + "</td><td>" + chipChamado(c.status) + '</td><td style="min-width:150px">' + acao + "</td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-chsave]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          const id = b.dataset.chsave;
+          const status = tb.querySelector('[data-chst="' + id + '"]').value;
+          const resposta = tb.querySelector('[data-chresp="' + id + '"]').value.trim() || null;
+          b.disabled = true;
+          const { error } = await sb.from("chamados").update({ status: status, resposta: resposta, atualizado_em: new Date().toISOString() }).eq("id", id);
+          b.disabled = false;
+          if (error) { alert("Erro: " + error.message); return; }
+          carregarChamados();
+        });
+      });
+      tb.querySelectorAll("[data-chcancel]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Cancelar este chamado?")) return;
+          await sb.from("chamados").update({ status: "cancelado" }).eq("id", b.dataset.chcancel);
+          carregarChamados();
+        });
+      });
+    }
+    // ---- Manutenção preventiva (gestão) ----
+    async function carregarManutencao() {
+      const { data } = await sb.from("manutencao_preventiva").select("*").order("proxima_data", { ascending: true });
+      const tb = $("tab-manut").querySelector("tbody");
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-manut").style.display = "block"; return; }
+      $("sem-manut").style.display = "none";
+      const hoje = new Date().toISOString().slice(0, 10);
+      tb.innerHTML = "<tr><th>Item</th><th>Responsável</th><th>Próxima</th><th>Situação</th><th></th></tr>" + data.map(function (m) {
+        let badge = '<span class="tag ok2">Em dia</span>';
+        if (m.proxima_data) {
+          const dias = Math.ceil((new Date(m.proxima_data) - new Date(hoje)) / 86400000);
+          if (dias < 0) badge = '<span class="tag venc">Vencida</span>';
+          else if (dias <= 15) badge = '<span class="tag prox">Faltam ' + dias + "d</span>";
+        }
+        return "<tr><td>" + esc(m.item) + (m.periodicidade_dias ? '<div style="font-size:11.5px;color:var(--suave)">a cada ' + m.periodicidade_dias + " dias</div>" : "") +
+          "</td><td>" + esc(m.responsavel || "—") + "</td><td>" + (m.proxima_data ? dataBR(m.proxima_data) : "—") + "</td><td>" + badge +
+          '</td><td style="white-space:nowrap"><button class="acao" style="padding:4px 10px;font-size:12px;background:var(--marinho)" data-mnedit="' + m.id + '">Editar</button> ' +
+          '<button class="lixo" data-mndel="' + m.id + '" title="Remover">&times;</button></td></tr>';
+      }).join("");
+      tb.querySelectorAll("[data-mnedit]").forEach(function (b) { b.addEventListener("click", function () { editarManut(b.dataset.mnedit, data); }); });
+      tb.querySelectorAll("[data-mndel]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover este item?")) return;
+          await sb.from("manutencao_preventiva").delete().eq("id", b.dataset.mndel);
+          carregarManutencao();
+        });
+      });
+    }
+    function limparManut() {
+      MN_EDIT_ID = null;
+      ["mn-item", "mn-resp", "mn-period", "mn-proxima", "mn-desc"].forEach(function (id) { $(id).value = ""; });
+      $("mn-form-titulo").textContent = "Novo item"; $("mn-add").textContent = "Salvar item";
+      $("mn-cancelar").style.display = "none"; $("mn-msg").textContent = "";
+    }
+    function editarManut(id, lista) {
+      const m = (lista || []).find(function (x) { return String(x.id) === String(id); }); if (!m) return;
+      MN_EDIT_ID = m.id;
+      $("mn-item").value = m.item || ""; $("mn-resp").value = m.responsavel || "";
+      $("mn-period").value = m.periodicidade_dias || ""; $("mn-proxima").value = m.proxima_data || ""; $("mn-desc").value = m.descricao || "";
+      $("mn-form-titulo").textContent = "Editar item"; $("mn-add").textContent = "Salvar alterações";
+      $("mn-cancelar").style.display = "inline-block";
+    }
+    async function salvarManutencao() {
+      const msg = $("mn-msg"); msg.className = "msg"; msg.textContent = "";
+      if (!$("mn-item").value.trim()) { msg.textContent = "Informe o item."; msg.className = "msg err"; return; }
+      const reg = { item: $("mn-item").value.trim(), responsavel: $("mn-resp").value.trim() || null,
+        periodicidade_dias: $("mn-period").value ? Number($("mn-period").value) : null,
+        proxima_data: $("mn-proxima").value || null, descricao: $("mn-desc").value.trim() || null };
+      $("mn-add").disabled = true;
+      let error;
+      if (MN_EDIT_ID) { ({ error } = await sb.from("manutencao_preventiva").update(reg).eq("id", MN_EDIT_ID)); }
+      else { ({ error } = await sb.from("manutencao_preventiva").insert(reg)); }
+      $("mn-add").disabled = false;
+      if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      msg.textContent = "Item salvo."; msg.className = "msg ok";
+      limparManut(); carregarManutencao();
     }
 
     iniciar();
