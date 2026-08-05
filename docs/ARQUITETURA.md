@@ -4,6 +4,16 @@
 > projeto. Cobre o que é cada peça, onde fica, como funciona e como operar.
 > Última atualização: 05/08/2026.
 
+### Mapa da documentação
+
+| Documento | Para quê |
+|---|---|
+| **`ARQUITETURA.md`** (este) | Visão geral: stack, infra, banco, Worker, RAG, deploy, segurança |
+| **`MANUTENCAO.md`** | Manutenção nível dev: referência **módulo a módulo**, tarefas comuns, testes, troubleshooting |
+| **`PROVISIONAMENTO.md`** | Runbook para **clonar o portal para outro condomínio** (passo a passo) |
+| **`REPLICACAO-COMERCIAL.md`** | Estratégia de reuso/generalização comercial |
+| **`saas/`** | Estratégia SaaS, cronograma de onboarding, orçamentos |
+
 ---
 
 ## 1. Visão geral
