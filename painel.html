@@ -255,6 +255,7 @@
         <h2 style="font-size:17px;margin-top:20px">Ocorrências</h2>
         <table id="tab-adv"><tbody></tbody></table>
         <div id="sem-adv" class="vazio">Nenhuma ocorrência para este morador.</div>
+        <div id="adv-provas-viewer" style="margin-top:8px"></div>
         <div style="margin-top:10px"><button class="acao" id="a-relatorio" style="background:var(--marinho)">Gerar relatório</button></div>
 
         <h2 style="font-size:17px;margin-top:24px">Registrar ocorrência</h2>
@@ -265,7 +266,7 @@
           <div class="campo"><label>Valor (multa, R$)</label><input id="a-valor" type="number" step="0.01" placeholder="—"></div>
         </div>
         <div class="campo"><label>Descrição do acontecido</label><textarea id="a-desc" placeholder="Relato detalhado"></textarea></div>
-        <div class="campo"><label>Provas (imagens/vídeos — pode selecionar várias)</label><input id="a-provas" type="file" accept="image/*,video/*" multiple></div>
+        <div class="campo"><label>Provas (imagem, vídeo ou arquivo — pode selecionar vários)</label><input id="a-provas" type="file" accept="image/*,video/*,.pdf,.doc,.docx,.txt,.xls,.xlsx,.zip" multiple></div>
         <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
           <input type="checkbox" id="a-notificar" style="width:auto"> Notificar o morador por e-mail</label>
         <button class="acao" id="a-add">Registrar ocorrência</button>
@@ -1655,18 +1656,21 @@
       const mid = moradorSel();
       const tb = $("tab-adv").querySelector("tbody");
       if (!mid) { tb.innerHTML = ""; $("sem-adv").style.display = "block"; return; }
-      const { data } = await sb.from("advertencias").select("*, advertencia_provas(id)").eq("morador_id", mid).order("data_ocorrencia", { ascending: false });
-      if (!data || !data.length) { tb.innerHTML = ""; $("sem-adv").style.display = "block"; return; }
-      $("sem-adv").style.display = "none";
+      const { data } = await sb.from("advertencias").select("*, advertencia_provas(id,caminho,tipo,nome)").eq("morador_id", mid).order("data_ocorrencia", { ascending: false });
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-adv").style.display = "block"; $("adv-provas-viewer").innerHTML = ""; return; }
+      $("sem-adv").style.display = "none"; $("adv-provas-viewer").innerHTML = "";
       ADV_MAP = {};
       tb.innerHTML = "<tr><th>Data</th><th>Tipo</th><th>Título</th><th>Valor</th><th>Provas</th><th></th></tr>" + data.map(function (a) {
         ADV_MAP[a.id] = a;
         const tag = a.tipo === "multa" ? '<span class="tag inq">Multa</span>' : '<span class="tag">Advertência</span>';
         const valor = a.valor ? "R$ " + Number(a.valor).toFixed(2) : "—";
-        const nprovas = (a.advertencia_provas || []).length;
+        const provas = a.advertencia_provas || [];
+        const celProvas = provas.length
+          ? '<button class="acao" style="padding:3px 10px;font-size:12px;background:var(--turq)" data-provas="' + a.id + '">Ver (' + provas.length + ")</button>"
+          : "0";
         const enc = '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--marinho)" data-enc="' + a.id + '">Encaminhar ao jurídico</button> ';
         return "<tr><td>" + esc(a.data_ocorrencia) + "</td><td>" + tag + "</td><td>" + esc(a.titulo) +
-          "</td><td>" + valor + "</td><td>" + nprovas + '</td><td style="white-space:nowrap">' + enc +
+          "</td><td>" + valor + "</td><td>" + celProvas + '</td><td style="white-space:nowrap">' + enc +
           '<button class="lixo" data-dela="' + a.id + '" title="Remover">&times;</button></td></tr>';
       }).join("");
       tb.querySelectorAll("[data-dela]").forEach(function (b) {
@@ -1679,13 +1683,35 @@
       tb.querySelectorAll("[data-enc]").forEach(function (b) {
         b.addEventListener("click", function () { encaminharJuridico(ADV_MAP[b.dataset.enc], b); });
       });
+      tb.querySelectorAll("[data-provas]").forEach(function (b) {
+        b.addEventListener("click", function () { verProvas(ADV_MAP[b.dataset.provas]); });
+      });
+    }
+
+    // Abre a lista de provas de uma advertência (URLs assinadas do bucket privado).
+    async function verProvas(a) {
+      const box = $("adv-provas-viewer");
+      if (!a || !(a.advertencia_provas || []).length) { box.innerHTML = ""; return; }
+      box.innerHTML = '<div class="ia-flog">Gerando links…</div>';
+      const provas = a.advertencia_provas;
+      const itens = [];
+      for (let i = 0; i < provas.length; i++) {
+        const p = provas[i];
+        const { data: sig } = await sb.storage.from("provas").createSignedUrl(p.caminho, 300);
+        const nome = p.nome || (p.caminho.split("/").pop());
+        const rot = { imagem: "🖼️", video: "🎬", documento: "📄" }[p.tipo] || "📎";
+        itens.push(sig && sig.signedUrl
+          ? '<a href="' + sig.signedUrl + '" target="_blank" rel="noopener" style="display:inline-block;margin:3px 8px 3px 0;color:var(--turq);font-weight:600">' + rot + " " + esc(nome) + "</a>"
+          : '<span style="color:#c0392b">' + esc(nome) + " (falhou)</span>");
+      }
+      box.innerHTML = '<div class="ia-flog"><strong>Provas de "' + esc(a.titulo) + '":</strong><br>' + itens.join("") + "</div>";
     }
 
     // Encaminha uma multa ao jurídico: grava a solicitação e notifica por e-mail.
     var ADV_MAP = {};
     async function encaminharJuridico(a, botao) {
       if (!a) return;
-      if (!confirm("Encaminhar esta multa ao jurídico?")) return;
+      if (!confirm("Encaminhar ao jurídico?")) return;
       botao.disabled = true;
       const m = MORADORES_ADV[a.morador_id] || {};
       const uni = UNIDADES.find(function (u) { return String(u.id) === String(a.unidade_id); });
@@ -1730,8 +1756,8 @@
         const caminho = "adv/" + adv.id + "/" + i + "-" + f.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const up = await sb.storage.from("provas").upload(caminho, f, { upsert: true });
         if (!up.error) {
-          await sb.from("advertencia_provas").insert({ advertencia_id: adv.id, caminho: caminho,
-            tipo: f.type.indexOf("video") === 0 ? "video" : "imagem" });
+          const tp = f.type.indexOf("video") === 0 ? "video" : (f.type.indexOf("image") === 0 ? "imagem" : "documento");
+          await sb.from("advertencia_provas").insert({ advertencia_id: adv.id, caminho: caminho, tipo: tp, nome: f.name });
         }
       }
 
