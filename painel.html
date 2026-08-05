@@ -845,6 +845,7 @@
           <option value="selecionados">Moradores selecionados</option></select></div>
         <div class="campo" id="cm-unidades-wrap" style="display:none"><label>Unidades (segure Ctrl/Cmd para escolher várias)</label>
           <select id="cm-unidades" multiple size="6"></select></div>
+        <div id="cm-preview" class="ia-flog" style="margin:0 0 12px"></div>
         <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
           <input type="checkbox" id="cm-email" checked style="width:auto"> Também enviar por e-mail</label>
         <button class="acao" id="cm-add">Enviar comunicado</button>
@@ -860,6 +861,7 @@
         <div class="linha-form">
           <div class="campo"><label>Título</label><input id="ad-titulo" type="text" placeholder="Ex.: Ata da assembleia"></div>
           <div class="campo"><label>Categoria</label><select id="ad-categoria">
+            <option value="relatorio_financeiro">Relatório financeiro</option>
             <option value="comunicado">Comunicado</option><option value="ata">Ata</option>
             <option value="regimento">Regimento</option><option value="manual">Manual</option>
             <option value="planta">Planta</option><option value="garantia">Garantia</option>
@@ -876,6 +878,10 @@
           <select id="ad-unidades" multiple size="6"></select></div>
         <button class="acao" id="ad-add">Enviar documento</button>
         <p class="msg" id="ad-msg"></p>
+
+        <h2 style="font-size:17px;margin-top:24px">Documentos publicados</h2>
+        <div class="mon-tabwrap"><table id="tab-adm-docs"><tbody></tbody></table></div>
+        <div id="sem-adm-docs" class="vazio">Nenhum documento publicado.</div>
       </div>
     </div>
 
@@ -1039,9 +1045,12 @@
       <div class="cartao">
         <div class="linha-form">
           <div class="campo"><label>Tipo</label><select id="au-entidade">
-            <option value="">Todos</option><option value="encomenda">Encomendas</option>
-            <option value="reserva">Reservas</option><option value="chamado">Chamados</option>
-            <option value="cobranca">Cobranças</option><option value="advertencia">Advertências</option></select></div>
+            <option value="">Todos</option><option value="morador">Moradores</option>
+            <option value="funcionario">Funcionários</option><option value="area">Áreas</option>
+            <option value="reserva">Reservas</option><option value="encomenda">Encomendas</option>
+            <option value="visitante">Visitantes</option><option value="chamado">Chamados</option>
+            <option value="cobranca">Cobranças</option><option value="advertencia">Advertências</option>
+            <option value="documento">Documentos</option><option value="comunicado">Comunicados</option></select></div>
           <div class="campo"><label>Buscar</label><input id="au-busca" type="text" placeholder="ator, descrição…"></div>
         </div>
         <div class="mon-tabwrap"><table id="tab-au"><tbody></tbody></table></div>
@@ -1127,8 +1136,18 @@
           <div class="campo"><label>Morador (opcional)</label><select id="pt-morador"></select></div>
         </div>
         <div class="campo"><label>Foto do pacote (opcional)</label>
-          <input id="pt-foto" type="file" accept="image/*">
-          <button class="acao" id="pt-ler" style="background:var(--turq);padding:6px 14px;font-size:12.5px;margin-top:8px">🔍 Ler etiqueta com IA</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input id="pt-foto" type="file" accept="image/*" style="max-width:240px">
+            <button class="acao" id="pt-cam" style="background:var(--turq);padding:6px 12px;font-size:12.5px">📷 Câmera</button>
+            <button class="acao" id="pt-ler" style="background:var(--marinho);padding:6px 12px;font-size:12.5px">🔍 Ler etiqueta com IA</button>
+          </div>
+          <div id="pt-cam-wrap" style="display:none;margin-top:10px">
+            <video id="pt-cam-video" autoplay playsinline muted style="width:260px;max-width:100%;border-radius:8px;background:#000"></video>
+            <div style="margin-top:6px">
+              <button class="acao" id="pt-cam-tirar" style="padding:6px 12px;font-size:12.5px">Capturar</button>
+              <button class="acao" id="pt-cam-cancelar" style="padding:6px 12px;font-size:12.5px;background:var(--suave);margin-left:6px">Cancelar</button>
+            </div>
+          </div>
           <img id="pt-foto-prev" alt="" style="display:none;max-width:140px;border-radius:8px;margin-top:8px">
         </div>
         <div class="linha-form">
@@ -1423,7 +1442,9 @@
       tb.querySelectorAll("[data-del]").forEach(function (b) {
         b.addEventListener("click", async function () {
           if (!confirm("Remover este morador?")) return;
+          const mo = MORADORES_CAD[b.dataset.del];
           await sb.from("moradores").delete().eq("id", b.dataset.del);
+          registrarAuditoria("excluir", "morador", Number(b.dataset.del), mo ? mo.nome : "Morador removido");
           if (String(M_EDIT_ID) === String(b.dataset.del)) resetMoradorForm();
           carregarMoradores();
         });
@@ -1478,6 +1499,7 @@
         : await sb.from("moradores").insert(registro);
       this.disabled = false;
       if (res.error) { msg.textContent = "Erro ao salvar: " + res.error.message; msg.className = "msg err"; return; }
+      registrarAuditoria(M_EDIT_ID ? "atualizar" : "registrar", "morador", M_EDIT_ID || null, registro.nome + " (" + rotuloTipo(registro.tipo) + ")");
       msg.textContent = M_EDIT_ID ? "Alterações salvas." : "Adicionado."; msg.className = "msg ok";
       const voltarUnidade = registro.unidade_id;
       resetMoradorForm();
@@ -1542,6 +1564,7 @@
       $("dm-foto-salvar").disabled = false;
       if (error) { msg.textContent = "Erro ao salvar: " + error.message; msg.className = "msg err"; return; }
       DM_MORADOR.foto_url = caminho; DM_FOTO_PENDENTE = null;
+      registrarAuditoria("atualizar", "morador", DM_MORADOR.id, "Foto do morador " + DM_MORADOR.nome + " atualizada");
       msg.textContent = "Foto salva no cadastro."; msg.className = "msg ok";
     }
 
@@ -1758,6 +1781,7 @@
         b.addEventListener("click", async function () {
           if (!confirm("Remover este funcionário?")) return;
           await sb.from("funcionarios").delete().eq("id", b.dataset.delf);
+          registrarAuditoria("excluir", "funcionario", Number(b.dataset.delf), "Funcionário removido");
           carregarFuncionarios();
         });
       });
@@ -1775,6 +1799,7 @@
       const { error } = await sb.from("funcionarios").insert(registro);
       this.disabled = false;
       if (error) { msg.textContent = "Erro ao salvar: " + error.message; msg.className = "msg err"; return; }
+      registrarAuditoria("registrar", "funcionario", null, registro.nome + (registro.cargo ? " — " + registro.cargo : ""));
       msg.textContent = "Adicionado."; msg.className = "msg ok";
       $("f-nome").value = ""; $("f-cargo").value = ""; $("f-empresa").value = "";
       carregarFuncionarios();
@@ -2475,6 +2500,7 @@
           if (!confirm("Remover este documento?")) return;
           await sb.storage.from("documentos-portal").remove([b.dataset.cam]);
           await sb.from("documentos_portal").delete().eq("id", b.dataset.dpDel);
+          registrarAuditoria("excluir", "documento", Number(b.dataset.dpDel), "Documento do portal removido");
           carregarDocumentosPortal(DOCS_GESTOR);
         });
       });
@@ -3232,11 +3258,19 @@
         this.disabled = true; msg.textContent = "Enviando…";
         const reg = { area_id: a.id, unidade_id: PERFIL.unidade_id, data: $("rv-data").value,
           hora_inicio: ini, hora_fim: fim, valor: a.valor_reserva || null,
-          observacao: $("rv-obs").value.trim() || null, status: "solicitada", solicitado_por: PERFIL.id };
+          observacao: $("rv-obs").value.trim() || null, status: "solicitada", solicitado_por: PERFIL.id,
+          solicitante_nome: PERFIL.nome || null, solicitante_email: PERFIL.email || null };
         const { error } = await sb.from("reservas").insert(reg);
         this.disabled = false;
         if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
-        msg.textContent = "Reserva solicitada. Aguarde a confirmação da administração."; msg.className = "msg ok";
+        // Notifica a gestão/administradora e confirma ao morador.
+        const uniR = UNIDADES.find(function (x) { return String(x.id) === String(PERFIL.unidade_id); });
+        const horaR = ini ? ini + "–" + fim : "Dia inteiro";
+        api("/api/reserva/notificar", "POST", { evento: "solicitada", area: a.nome,
+          unidade: uniR ? uniR.identificador : "", data: dataBR($("rv-data").value), hora: horaR,
+          observacao: reg.observacao, solicitante_nome: PERFIL.nome, solicitante_email: PERFIL.email });
+        registrarAuditoria("registrar", "reserva", null, a.nome + " — " + dataBR($("rv-data").value) + " (" + horaR + ")");
+        msg.textContent = "Reserva solicitada. A administração vai aprovar e você recebe o retorno por e-mail."; msg.className = "msg ok";
         $("rv-obs").value = "";
         carregarMinhasReservas();
       };
@@ -3302,7 +3336,9 @@
       tb.querySelectorAll("[data-adel]").forEach(function (b) {
         b.addEventListener("click", async function () {
           if (!confirm("Remover esta área? As reservas dela também serão removidas.")) return;
+          const ar = AREAS.find(function (x) { return String(x.id) === String(b.dataset.adel); });
           await sb.from("areas_comuns").delete().eq("id", b.dataset.adel);
+          registrarAuditoria("excluir", "area", Number(b.dataset.adel), ar ? ar.nome : "Área removida");
           carregarAreasCadastro();
         });
       });
@@ -3364,6 +3400,7 @@
       else { ({ error } = await sb.from("areas_comuns").insert(reg)); }
       $("ac-add").disabled = false;
       if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      registrarAuditoria(AR_EDIT_ID ? "atualizar" : "registrar", "area", AR_EDIT_ID || null, reg.nome);
       msg.textContent = "Área salva."; msg.className = "msg ok";
       limparFormArea(); carregarAreasCadastro();
     }
@@ -3393,6 +3430,13 @@
         const acao = patch.status === "confirmada" ? "confirmar" : (patch.status === "recusada" ? "recusar" : "cancelar");
         const r = (data || []).find(function (x) { return String(x.id) === String(id); });
         registrarAuditoria(acao, "reserva", id, (r && r.areas_comuns ? r.areas_comuns.nome : "Reserva") + (r && r.unidades ? " — " + r.unidades.identificador : ""));
+        if (r && (patch.status === "confirmada" || patch.status === "recusada")) {
+          const horaR = r.hora_inicio ? hhmm(r.hora_inicio) + "–" + hhmm(r.hora_fim) : "Dia inteiro";
+          api("/api/reserva/notificar", "POST", { evento: patch.status,
+            area: r.areas_comuns ? r.areas_comuns.nome : "", unidade: r.unidades ? r.unidades.identificador : "",
+            data: dataBR(r.data), hora: horaR, solicitante_nome: r.solicitante_nome, solicitante_email: r.solicitante_email,
+            motivo: patch.motivo_resposta || null });
+        }
         carregarReservasGestao();
       };
       tb.querySelectorAll("[data-rvok]").forEach(function (b) { b.onclick = function () { upd(b.dataset.rvok, { status: "confirmada" }); }; });
@@ -3625,14 +3669,61 @@
       $("cm-unidades").innerHTML = opts; $("ad-unidades").innerHTML = opts;
       $("cm-alcance").addEventListener("change", function () {
         $("cm-unidades-wrap").style.display = this.value === "selecionados" ? "block" : "none";
+        atualizarPreviewComunicado();
       });
+      $("cm-unidades").addEventListener("change", atualizarPreviewComunicado);
       $("ad-alcance").addEventListener("change", function () {
         $("ad-unidades-wrap").style.display = this.value === "selecionados" ? "block" : "none";
       });
       $("cm-add").addEventListener("click", enviarComunicado);
       $("ad-add").addEventListener("click", enviarDocumentoAlcance);
       $("cm-ia").addEventListener("click", function () { redigirComIa("comunicado", "cm-corpo", "cm-ia"); });
+      atualizarPreviewComunicado();
       await carregarComunicadosEnviados();
+      await carregarDocsAdmin();
+    }
+    // Prévia legível do destino do comunicado (todas / síndico / lista de unidades).
+    function atualizarPreviewComunicado() {
+      const al = $("cm-alcance").value; let txt = "";
+      if (al === "todos") txt = "📣 Destino: TODOS os moradores.";
+      else if (al === "sindico") txt = "📣 Destino: apenas o SÍNDICO.";
+      else {
+        const ids = unidadesMarcadas("cm-unidades");
+        if (!ids.length) txt = "📣 Destino: selecione ao menos uma unidade.";
+        else {
+          const nomes = ids.map(function (id) { const u = UNIDADES.find(function (x) { return String(x.id) === String(id); }); return u ? u.identificador : id; });
+          txt = "📣 Destino: " + nomes.length + " unidade(s) — " + nomes.join(", ") + ".";
+        }
+      }
+      $("cm-preview").textContent = txt;
+    }
+    // Lista os documentos publicados no portal (a administradora vê/gerencia todos).
+    async function carregarDocsAdmin() {
+      if (!$("tab-adm-docs")) return;
+      const { data } = await sb.from("documentos_portal").select("*").order("criado_em", { ascending: false });
+      const tb = $("tab-adm-docs").querySelector("tbody");
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-adm-docs").style.display = "block"; return; }
+      $("sem-adm-docs").style.display = "none";
+      const rotAlc = { todos: "Todos", sindico: "Só síndico", selecionados: "Selecionados" };
+      const rotCat = { relatorio_financeiro: "Relatório financeiro", comunicado: "Comunicado", ata: "Ata",
+        regimento: "Regimento", manual: "Manual", planta: "Planta", garantia: "Garantia", outro: "Outro" };
+      tb.innerHTML = "<tr><th>Título</th><th>Categoria</th><th>Alcance</th><th>Data</th><th></th></tr>" + data.map(function (d) {
+        return "<tr><td>" + esc(d.titulo) + "</td><td>" + (rotCat[d.categoria] || esc(d.categoria)) + "</td><td>" + (rotAlc[d.alcance] || d.alcance || "Todos") +
+          "</td><td>" + dataBR(d.criado_em) + '</td><td style="white-space:nowrap"><button class="acao" style="padding:4px 10px;font-size:12px" data-admabrir="' + esc(d.caminho) + '">Abrir</button> ' +
+          '<button class="lixo" data-admdel="' + d.id + '" data-cam="' + esc(d.caminho) + '">&times;</button></td></tr>';
+      }).join("");
+      tb.querySelectorAll("[data-admabrir]").forEach(function (b) {
+        b.addEventListener("click", async function () { const { data: sig } = await sb.storage.from("documentos-portal").createSignedUrl(b.dataset.admabrir, 300); if (sig && sig.signedUrl) window.open(sig.signedUrl, "_blank"); });
+      });
+      tb.querySelectorAll("[data-admdel]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (!confirm("Remover este documento do portal?")) return;
+          await sb.storage.from("documentos-portal").remove([b.dataset.cam]);
+          await sb.from("documentos_portal").delete().eq("id", b.dataset.admdel);
+          registrarAuditoria("excluir", "documento", Number(b.dataset.admdel), "Documento do portal removido");
+          carregarDocsAdmin();
+        });
+      });
     }
     // Redator IA — pede os tópicos e preenche o textarea com a minuta gerada.
     async function redigirComIa(tipo, alvoId, botaoId) {
@@ -3666,6 +3757,7 @@
         sufixo = r.ok ? (r.dados.enviados != null ? " " + r.dados.enviados + " e-mail(s) enviado(s)." : " E-mails enviados.") : " (e-mail falhou: " + esc((r.dados && r.dados.erro) || "") + ")";
       }
       $("cm-add").disabled = false; msg.textContent = "Comunicado publicado." + sufixo; msg.className = "msg ok";
+      registrarAuditoria("registrar", "comunicado", com ? com.id : null, titulo + " (" + alcance + ")");
       $("cm-titulo").value = ""; $("cm-corpo").value = "";
       carregarComunicadosEnviados();
     }
@@ -3683,6 +3775,7 @@
         b.addEventListener("click", async function () {
           if (!confirm("Remover este comunicado?")) return;
           await sb.from("comunicados").delete().eq("id", b.dataset.cmdel);
+          registrarAuditoria("excluir", "comunicado", Number(b.dataset.cmdel), "Comunicado removido");
           carregarComunicadosEnviados();
         });
       });
@@ -3707,7 +3800,9 @@
         await sb.from("documento_portal_alvos").insert(ids.map(function (u) { return { documento_id: doc.id, unidade_id: u }; }));
       }
       $("ad-add").disabled = false; msg.textContent = "Documento enviado."; msg.className = "msg ok";
+      registrarAuditoria("registrar", "documento", doc ? doc.id : null, titulo + " (" + $("ad-categoria").value + ")");
       $("ad-titulo").value = ""; $("ad-arquivo").value = "";
+      if (typeof carregarDocsAdmin === "function") carregarDocsAdmin();
     }
 
     // ==================================================================
@@ -3906,6 +4001,9 @@
         $("pt-unidade").addEventListener("change", carregarMoradoresPortaria);
         $("pt-add").addEventListener("click", registrarEncomenda);
         $("pt-ler").addEventListener("click", lerEtiqueta);
+        $("pt-cam").addEventListener("click", iniciarWebcamEncomenda);
+        $("pt-cam-tirar").addEventListener("click", capturarEncomendaCam);
+        $("pt-cam-cancelar").addEventListener("click", pararWebcamEncomenda);
         $("pt-foto").addEventListener("change", function () {
           const f = this.files[0];
           if (f) { $("pt-foto-prev").src = URL.createObjectURL(f); $("pt-foto-prev").style.display = "block"; }
@@ -4011,6 +4109,34 @@
         $("pt-ler").disabled = false; iaMsg.textContent = "Falha ao processar a imagem.";
       }
     }
+    // Webcam da encomenda — captura a foto do pacote direto pela câmera (câmera
+    // traseira em celular), joga no input de arquivo e reusa o "Ler etiqueta com IA".
+    var PT_CAM_STREAM = null;
+    function iniciarWebcamEncomenda() {
+      const iaMsg = $("pt-ia-msg"); iaMsg.style.color = "var(--suave)"; iaMsg.textContent = "";
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { iaMsg.textContent = "Este navegador não permite câmera aqui."; iaMsg.style.color = "#c0392b"; return; }
+      $("pt-cam-wrap").style.display = "block";
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+        .then(function (s) { PT_CAM_STREAM = s; $("pt-cam-video").srcObject = s; })
+        .catch(function (e) { $("pt-cam-wrap").style.display = "none"; iaMsg.textContent = "Não foi possível acessar a câmera: " + (e.message || e); iaMsg.style.color = "#c0392b"; });
+    }
+    function pararWebcamEncomenda() {
+      if (PT_CAM_STREAM) { PT_CAM_STREAM.getTracks().forEach(function (t) { t.stop(); }); PT_CAM_STREAM = null; }
+      const w = $("pt-cam-wrap"); if (w) w.style.display = "none";
+    }
+    function capturarEncomendaCam() {
+      const v = $("pt-cam-video");
+      const c = document.createElement("canvas"); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) {
+        if (!blob) return;
+        const file = new File([blob], "encomenda-" + Date.now() + ".jpg", { type: "image/jpeg" });
+        try { const dt = new DataTransfer(); dt.items.add(file); $("pt-foto").files = dt.files; } catch (e) {}
+        $("pt-foto").dispatchEvent(new Event("change"));
+        pararWebcamEncomenda();
+      }, "image/jpeg", 0.85);
+    }
+
     // Normaliza nome (sem acento/pontuação) e casa o destinatário da etiqueta com um morador.
     function normNome(s) {
       return (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -4087,6 +4213,7 @@
       const { error } = await sb.from("visitantes").insert(reg);
       $("vt-add").disabled = false;
       if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      registrarAuditoria("registrar", "visitante", null, reg.nome + " (" + reg.tipo + ") — código " + codigo);
       msg.innerHTML = "Autorização criada. Código para a portaria: <strong>" + codigo + "</strong>"; msg.className = "msg ok";
       $("vt-nome").value = ""; $("vt-doc").value = ""; $("vt-obs").value = ""; $("vt-ate").value = "";
       carregarVisitantes();
@@ -4484,10 +4611,11 @@
       });
       if (!lista.length) { tb.innerHTML = ""; $("sem-au").style.display = "block"; return; }
       $("sem-au").style.display = "none";
-      const rotAcao = { registrar: "Registrou", baixar: "Deu baixa", confirmar: "Confirmou", recusar: "Recusou",
-        cancelar: "Cancelou", resolver: "Resolveu", atualizar: "Atualizou" };
+      const rotAcao = { registrar: "Cadastrou", baixar: "Deu baixa", confirmar: "Confirmou", recusar: "Recusou",
+        cancelar: "Cancelou", resolver: "Resolveu", atualizar: "Atualizou", excluir: "Excluiu" };
       const rotEnt = { encomenda: "Encomenda", reserva: "Reserva", chamado: "Chamado", cobranca: "Cobrança",
-        advertencia: "Advertência", visitante: "Visitante" };
+        advertencia: "Advertência", visitante: "Visitante", morador: "Morador", funcionario: "Funcionário",
+        area: "Área comum", documento: "Documento", comunicado: "Comunicado" };
       tb.innerHTML = "<tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Item</th></tr>" + lista.map(function (a) {
         const quando = a.criado_em ? dataBR(a.criado_em) + " " + String(a.criado_em).slice(11, 16) : "";
         const quem = esc(a.ator_nome || "—") + (a.papel ? " <span style='font-size:11px;color:var(--suave)'>(" + esc(a.papel) + ")</span>" : "");

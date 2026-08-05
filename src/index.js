@@ -1214,6 +1214,59 @@ async function tratarEncomendaLerEtiqueta(request, env) {
   }
 }
 
+// Notificações de reserva de área comum.
+//   solicitada -> avisa gestão (síndico/subsíndico/supervisor/administradora) p/ aprovar,
+//                 e confirma ao morador que a solicitação foi recebida.
+//   confirmada -> avisa o morador que foi aprovada.
+//   recusada   -> avisa o morador com o motivo.
+async function tratarReservaNotificar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const evento = ["solicitada", "confirmada", "recusada"].indexOf(b.evento) === -1 ? "solicitada" : b.evento;
+  const linha = function (rot, val) { return val ? "<p><strong>" + rot + ":</strong> " + escHtml(val) + "</p>" : ""; };
+  const detalhes = linha("Área", b.area) + linha("Unidade", b.unidade) + linha("Data", b.data) + linha("Horário", b.hora) +
+    linha("Solicitante", b.solicitante_nome);
+
+  if (evento === "solicitada") {
+    // 1) Gestão + administradora aprovam.
+    const gestores = Array.from(new Set(await emailsPorPapel(env, ["sindico", "subsindico", "supervisor", "administradora"])));
+    if (gestores.length) {
+      const htmlG = "<p>Uma nova <strong>solicitação de reserva</strong> aguarda aprovação:</p>" + detalhes +
+        (b.observacao ? "<p>" + escHtml(b.observacao) + "</p>" : "") +
+        "<p><a href='" + TENANT.site + "/painel.html'>Abrir o painel para aprovar/recusar</a></p><p>— " + escHtml(TENANT.nome) + "</p>";
+      await enviarEmail(env, gestores, "Nova solicitação de reserva — " + TENANT.nome, htmlG);
+    }
+    // 2) Confirmação ao morador.
+    if (b.solicitante_email) {
+      const htmlM = "<p>Olá " + escHtml(b.solicitante_nome || "morador") + ",</p>" +
+        "<p>Recebemos a sua <strong>solicitação de reserva</strong>. Ela será analisada pela administração e você receberá o retorno por e-mail.</p>" +
+        detalhes + "<p>— " + escHtml(TENANT.nome) + "</p>";
+      await enviarEmail(env, b.solicitante_email, "Solicitação de reserva recebida — " + TENANT.nome, htmlM);
+    }
+    return responderJson({ ok: true, gestores: gestores.length }, 200, origem);
+  }
+
+  // confirmada / recusada -> ao morador.
+  if (!b.solicitante_email) return responderJson({ ok: true, aviso: "solicitante sem e-mail" }, 200, origem);
+  let assunto, corpo;
+  if (evento === "confirmada") {
+    assunto = "Reserva aprovada — " + TENANT.nome;
+    corpo = "<p>Olá " + escHtml(b.solicitante_nome || "morador") + ",</p>" +
+      "<p>Sua <strong>reserva foi aprovada</strong>. ✅</p>" + detalhes + "<p>— " + escHtml(TENANT.nome) + "</p>";
+  } else {
+    assunto = "Reserva não aprovada — " + TENANT.nome;
+    corpo = "<p>Olá " + escHtml(b.solicitante_nome || "morador") + ",</p>" +
+      "<p>Sua <strong>reserva não foi aprovada</strong>.</p>" + detalhes +
+      (b.motivo ? "<p><strong>Motivo:</strong> " + escHtml(b.motivo) + "</p>" : "") +
+      "<p>Em caso de dúvida, fale com a administração pelo WhatsApp " + TENANT.whatsapp + ".</p><p>— " + escHtml(TENANT.nome) + "</p>";
+  }
+  const env_r = await enviarEmail(env, b.solicitante_email, assunto, corpo);
+  if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
+  return responderJson({ ok: true }, 200, origem);
+}
+
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
 async function tratarComunicadoEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || "*";
@@ -1759,6 +1812,11 @@ export default {
     if (url.pathname === "/api/comunicado/enviar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarComunicadoEnviar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/reserva/notificar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarReservaNotificar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/encomenda/notificar") {
