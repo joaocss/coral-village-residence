@@ -1133,6 +1133,52 @@ async function tratarEncomendaNotificar(request, env) {
   return responderJson({ ok: true }, 200, origem);
 }
 
+// Lê a etiqueta da encomenda por IA de visão e devolve rastreio/transportadora/
+// unidade sugerida — a portaria só confere. Diferencial sobre concorrentes.
+async function tratarEncomendaLerEtiqueta(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || "*";
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["portaria", "supervisor", "sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  let img = (b && b.imagem ? String(b.imagem) : "").trim();
+  if (!img) return responderJson({ erro: "imagem ausente" }, 400, origem);
+  if (img.indexOf("data:") !== 0) img = "data:image/jpeg;base64," + img;
+  const instrucao =
+    "Você lê etiquetas de encomendas/pacotes de um condomínio. Extraia da imagem e responda APENAS um JSON com as chaves: " +
+    "rastreio (código de rastreio, ex.: BR123456789BR — string vazia se não achar), " +
+    "transportadora (Correios, Mercado Livre, Amazon, Shopee, etc. — vazio se não souber), " +
+    "unidade (bloco e número do destinatário se aparecer, ex.: 'Bali 307' — vazio se não achar), " +
+    "descricao (breve, ex.: 'pacote pequeno'). Não invente; se não estiver legível, deixe vazio.";
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0, max_tokens: 300,
+        response_format: { type: "json_object" },
+        messages: [{ role: "system", content: instrucao },
+          { role: "user", content: [
+            { type: "text", text: "Leia esta etiqueta:" },
+            { type: "image_url", image_url: { url: img } }
+          ] }] })
+    });
+    if (!chat.ok) { const t = await chat.text(); throw new Error("chat " + chat.status + " " + t.slice(0, 200)); }
+    const cj = await chat.json();
+    let out = {};
+    try { out = JSON.parse(cj.choices[0].message.content); } catch (e) { out = {}; }
+    return responderJson({
+      rastreio: (out.rastreio ? String(out.rastreio) : "").slice(0, 60),
+      transportadora: (out.transportadora ? String(out.transportadora) : "").slice(0, 60),
+      unidade: (out.unidade ? String(out.unidade) : "").slice(0, 40),
+      descricao: (out.descricao ? String(out.descricao) : "").slice(0, 120)
+    }, 200, origem);
+  } catch (e) {
+    return responderJson({ erro: "falha ao ler a etiqueta", detalhe: String(e.message || e) }, 500, origem);
+  }
+}
+
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
 async function tratarComunicadoEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || "*";
@@ -1468,6 +1514,11 @@ export default {
     if (url.pathname === "/api/encomenda/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarEncomendaNotificar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+    }
+    if (url.pathname === "/api/encomenda/ler-etiqueta") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarEncomendaLerEtiqueta(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
     }
     if (url.pathname === "/api/contratos/ingerir") {

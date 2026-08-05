@@ -917,10 +917,17 @@
           <div class="campo"><label>Unidade</label><select id="pt-unidade"></select></div>
           <div class="campo"><label>Morador (opcional)</label><select id="pt-morador"></select></div>
         </div>
+        <div class="campo"><label>Foto do pacote (opcional)</label>
+          <input id="pt-foto" type="file" accept="image/*">
+          <button class="acao" id="pt-ler" style="background:var(--turq);padding:6px 14px;font-size:12.5px;margin-top:8px">🔍 Ler etiqueta com IA</button>
+          <img id="pt-foto-prev" alt="" style="display:none;max-width:140px;border-radius:8px;margin-top:8px">
+        </div>
         <div class="linha-form">
-          <div class="campo"><label>Descrição</label><input id="pt-desc" type="text" placeholder="Ex.: caixa média"></div>
+          <div class="campo"><label>Código de rastreio</label><input id="pt-rastreio" type="text" placeholder="Ex.: BR123456789BR"></div>
           <div class="campo"><label>Transportadora</label><input id="pt-transp" type="text" placeholder="Correios, Mercado Livre…"></div>
         </div>
+        <div class="campo"><label>Descrição</label><input id="pt-desc" type="text" placeholder="Ex.: caixa média"></div>
+        <p class="sub" id="pt-ia-msg" style="margin:0 0 8px"></p>
         <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
           <input type="checkbox" id="pt-notif" checked style="width:auto"> Avisar o morador por e-mail</label>
         <button class="acao" id="pt-add">Registrar encomenda</button>
@@ -3614,6 +3621,12 @@
         $("pt-unidade").innerHTML = optsUnidades("", true);
         $("pt-unidade").addEventListener("change", carregarMoradoresPortaria);
         $("pt-add").addEventListener("click", registrarEncomenda);
+        $("pt-ler").addEventListener("click", lerEtiqueta);
+        $("pt-foto").addEventListener("change", function () {
+          const f = this.files[0];
+          if (f) { $("pt-foto-prev").src = URL.createObjectURL(f); $("pt-foto-prev").style.display = "block"; }
+          else { $("pt-foto-prev").style.display = "none"; }
+        });
         $("vt-busca").addEventListener("input", renderVisitantes);
         carregarMoradoresPortaria();
       }
@@ -3635,9 +3648,18 @@
       if (!$("pt-unidade").value) { msg.textContent = "Escolha a unidade."; msg.className = "msg err"; return; }
       $("pt-add").disabled = true; msg.textContent = "Registrando…";
       const midv = $("pt-morador").value;
+      // Foto do pacote (opcional) → bucket público 'encomendas'.
+      let fotoUrl = null;
+      const foto = $("pt-foto").files[0];
+      if (foto) {
+        const caminho = "enc/" + Date.now() + "-" + foto.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const up = await sb.storage.from("encomendas").upload(caminho, foto, { upsert: true });
+        if (!up.error) fotoUrl = sb.storage.from("encomendas").getPublicUrl(caminho).data.publicUrl;
+      }
       const reg = { unidade_id: Number($("pt-unidade").value), morador_id: midv ? Number(midv) : null,
         descricao: $("pt-desc").value.trim() || null, transportadora: $("pt-transp").value.trim() || null,
-        status: "aguardando", registrado_por: PERFIL.id };
+        codigo_rastreio: $("pt-rastreio").value.trim() || null, foto_caminho: fotoUrl,
+        recebido_por: PERFIL.nome || null, status: "aguardando", registrado_por: PERFIL.id };
       const { error } = await sb.from("encomendas").insert(reg);
       if (error) { $("pt-add").disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
       let aviso = "Encomenda registrada.";
@@ -3651,8 +3673,40 @@
         } else { aviso += " (morador sem e-mail — não avisado)"; }
       }
       $("pt-add").disabled = false; msg.textContent = aviso; msg.className = "msg ok";
-      $("pt-desc").value = ""; $("pt-transp").value = "";
+      $("pt-desc").value = ""; $("pt-transp").value = ""; $("pt-rastreio").value = "";
+      $("pt-foto").value = ""; $("pt-foto-prev").style.display = "none"; $("pt-ia-msg").textContent = "";
       carregarEncomendas();
+    }
+    // Lê a etiqueta do pacote com IA e preenche rastreio/transportadora/descrição + sugere unidade.
+    async function lerEtiqueta() {
+      const f = $("pt-foto").files[0];
+      const iaMsg = $("pt-ia-msg"); iaMsg.style.color = "var(--suave)";
+      if (!f) { iaMsg.textContent = "Escolha a foto do pacote primeiro."; return; }
+      $("pt-ler").disabled = true; iaMsg.textContent = "Lendo a etiqueta…";
+      try {
+        const b64 = await new Promise(function (res, rej) {
+          const fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(f);
+        });
+        const r = await api("/api/encomenda/ler-etiqueta", "POST", { imagem: b64 });
+        $("pt-ler").disabled = false;
+        if (!r.ok) { iaMsg.textContent = "Não consegui ler: " + esc((r.dados && r.dados.erro) || "erro"); return; }
+        const d = r.dados;
+        if (d.rastreio && !$("pt-rastreio").value) $("pt-rastreio").value = d.rastreio;
+        if (d.transportadora && !$("pt-transp").value) $("pt-transp").value = d.transportadora;
+        if (d.descricao && !$("pt-desc").value) $("pt-desc").value = d.descricao;
+        // Tenta casar a unidade sugerida com o dropdown.
+        let casou = "";
+        if (d.unidade) {
+          const alvo = d.unidade.toLowerCase().replace(/\s+/g, " ").trim();
+          const u = UNIDADES.find(function (x) { return (x.identificador || "").toLowerCase() === alvo || (x.numero && alvo.indexOf(x.numero) > -1 && alvo.indexOf((x.bloco_nome || "").toLowerCase()) > -1); });
+          if (u) { $("pt-unidade").value = u.id; carregarMoradoresPortaria(); casou = " Unidade sugerida: " + u.identificador + "."; }
+          else casou = " Sugestão de unidade: " + d.unidade + " (confira).";
+        }
+        iaMsg.style.color = "var(--turq)";
+        iaMsg.textContent = "Etiqueta lida — confira os campos." + casou;
+      } catch (e) {
+        $("pt-ler").disabled = false; iaMsg.textContent = "Falha ao processar a imagem.";
+      }
     }
     async function carregarEncomendas() {
       let q = sb.from("encomendas").select("*, unidades(identificador), moradores(nome)").order("recebida_em", { ascending: false });
@@ -3662,12 +3716,17 @@
       if (!data || !data.length) { tb.innerHTML = ""; $("sem-pt").style.display = "block"; return; }
       $("sem-pt").style.display = "none";
       const colUni = PT_GESTAO ? "<th>Unidade</th>" : "";
-      tb.innerHTML = "<tr><th>Recebida</th>" + colUni + "<th>Descrição</th><th>Transp.</th><th>Status</th><th></th></tr>" + data.map(function (e) {
+      tb.innerHTML = "<tr><th></th><th>Recebida</th>" + colUni + "<th>Descrição</th><th>Transp.</th><th>Status</th><th></th></tr>" + data.map(function (e) {
+        const foto = e.foto_caminho
+          ? '<a href="' + esc(e.foto_caminho) + '" target="_blank" rel="noopener"><img src="' + esc(e.foto_caminho) + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px"></a>'
+          : '<span style="color:var(--linha)">—</span>';
         const uni = PT_GESTAO ? "<td>" + esc(e.unidades ? e.unidades.identificador : "—") + (e.moradores ? "<br><span style='font-size:11px;color:var(--suave)'>" + esc(e.moradores.nome) + "</span>" : "") + "</td>" : "";
+        const recebida = dataBR(e.recebida_em) + (e.recebido_por ? "<br><span style='font-size:11px;color:var(--suave)'>por " + esc(e.recebido_por) + "</span>" : "");
+        const descr = esc(e.descricao || "—") + (e.codigo_rastreio ? "<br><span style='font-size:11px;color:var(--suave)'>Rastreio: " + esc(e.codigo_rastreio) + "</span>" : "");
         let acao = "";
         if (PT_GESTAO && e.status === "aguardando") acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-ptret="' + e.id + '">Marcar retirada</button>';
         else if (e.status === "retirada" && e.retirado_por) acao = '<span style="font-size:11.5px;color:var(--suave)">por ' + esc(e.retirado_por) + "</span>";
-        return "<tr><td>" + dataBR(e.recebida_em) + "</td>" + uni + "<td>" + esc(e.descricao || "—") + "</td><td>" + esc(e.transportadora || "—") +
+        return "<tr><td>" + foto + "</td><td>" + recebida + "</td>" + uni + "<td>" + descr + "</td><td>" + esc(e.transportadora || "—") +
           "</td><td>" + chipEncomenda(e.status) + "</td><td>" + acao + "</td></tr>";
       }).join("");
       tb.querySelectorAll("[data-ptret]").forEach(function (b) {
