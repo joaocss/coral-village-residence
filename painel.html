@@ -802,6 +802,7 @@
         </div>
         <div class="mon-tabwrap"><table id="tab-ju"><tbody></tbody></table></div>
         <div id="sem-ju" class="vazio">Nenhuma solicitação.</div>
+        <div id="ju-provas-viewer" style="margin-top:8px"></div>
       </div>
     </div>
 
@@ -3090,11 +3091,19 @@
             acao += '<div style="margin-top:6px"><button class="acao" style="padding:4px 12px;font-size:12px;background:var(--marinho)" data-jprint="' + j.id + '">Imprimir</button></div>';
           }
         }
+        // Ver provas (anexos da advertência/multa) — jurídico e síndico.
+        if (j.advertencia_id) {
+          acao = '<div style="margin-bottom:6px"><button class="acao" style="padding:4px 10px;font-size:12px;background:var(--turq)" data-jprovas="' + j.id + '">Ver provas</button></div>' + acao;
+        }
         return "<tr><td>" + dataBR(j.criado_em) + "</td><td>" + tipoRot + "</td><td>" + esc(uni) + "</td><td>" + esc(j.titulo) +
           (j.descricao ? '<div style="font-size:12px;color:var(--suave)">' + esc(j.descricao) + "</div>" : "") +
           "</td><td>" + (j.valor ? brl(j.valor) : "—") + "</td><td>" + chipJuridico(j.status) + "</td><td>" + acao + "</td></tr>";
       }).join("");
 
+      // Ver provas do caso
+      tb.querySelectorAll("[data-jprovas]").forEach(function (b) {
+        b.addEventListener("click", function () { verProvasCaso(JU_MAP[b.dataset.jprovas]); });
+      });
       // Jurídico: salvar / devolver
       tb.querySelectorAll("[data-jsave]").forEach(function (b) {
         b.addEventListener("click", function () { salvarJuridico(b.dataset.jsave, tb, false, b); });
@@ -3111,6 +3120,27 @@
       });
     }
     var JU_MAP = {};
+    // Abre as provas (anexos) da advertência/multa vinculada ao caso jurídico.
+    async function verProvasCaso(j) {
+      const box = $("ju-provas-viewer");
+      if (!j || !j.advertencia_id) { box.innerHTML = ""; return; }
+      box.innerHTML = '<div class="ia-flog">Carregando provas…</div>';
+      const { data: provas, error } = await sb.from("advertencia_provas")
+        .select("caminho,tipo,nome").eq("advertencia_id", j.advertencia_id);
+      if (error) { box.innerHTML = '<div class="ia-flog err">Sem permissão para ver as provas.</div>'; return; }
+      if (!provas || !provas.length) { box.innerHTML = '<div class="ia-flog">Este caso não tem provas anexadas.</div>'; return; }
+      const itens = [];
+      for (let i = 0; i < provas.length; i++) {
+        const p = provas[i];
+        const { data: sig } = await sb.storage.from("provas").createSignedUrl(p.caminho, 300);
+        const nome = p.nome || p.caminho.split("/").pop();
+        const rot = { imagem: "🖼️", video: "🎬", documento: "📄" }[p.tipo] || "📎";
+        itens.push(sig && sig.signedUrl
+          ? '<a href="' + sig.signedUrl + '" target="_blank" rel="noopener" style="display:inline-block;margin:3px 8px 3px 0;color:var(--turq);font-weight:600">' + rot + " " + esc(nome) + "</a>"
+          : '<span style="color:#c0392b">' + esc(nome) + " (falhou)</span>");
+      }
+      box.innerHTML = '<div class="ia-flog"><strong>Provas de "' + esc(j.titulo) + '":</strong><br>' + itens.join("") + "</div>";
+    }
     async function salvarJuridico(id, tb, devolver, botao) {
       const patch = {
         titulo: (tb.querySelector('[data-jtit="' + id + '"]').value || "").trim() || JU_MAP[id].titulo,
