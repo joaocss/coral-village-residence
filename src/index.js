@@ -1148,9 +1148,11 @@ async function tratarEncomendaLerEtiqueta(request, env) {
   if (img.indexOf("data:") !== 0) img = "data:image/jpeg;base64," + img;
   const instrucao =
     "Você lê etiquetas de encomendas/pacotes de um condomínio. Extraia da imagem e responda APENAS um JSON com as chaves: " +
+    "destinatario (NOME da pessoa destinatária, como aparece na etiqueta — é o campo mais importante e quase sempre existe), " +
     "rastreio (código de rastreio, ex.: BR123456789BR — string vazia se não achar), " +
     "transportadora (Correios, Mercado Livre, Amazon, Shopee, etc. — vazio se não souber), " +
-    "unidade (bloco e número do destinatário se aparecer, ex.: 'Bali 307' — vazio se não achar), " +
+    "unidade (bloco e número SOMENTE se o endereço na etiqueta trouxer explicitamente o apartamento, ex.: 'Bali 307' — " +
+    "NÃO adivinhe a partir de códigos internos da transportadora como 'E-03', 'C 2/2', números de coleta; deixe vazio se não tiver certeza), " +
     "descricao (breve, ex.: 'pacote pequeno'). Não invente; se não estiver legível, deixe vazio.";
   try {
     const chat = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -1169,6 +1171,7 @@ async function tratarEncomendaLerEtiqueta(request, env) {
     let out = {};
     try { out = JSON.parse(cj.choices[0].message.content); } catch (e) { out = {}; }
     return responderJson({
+      destinatario: (out.destinatario ? String(out.destinatario) : "").slice(0, 120),
       rastreio: (out.rastreio ? String(out.rastreio) : "").slice(0, 60),
       transportadora: (out.transportadora ? String(out.transportadora) : "").slice(0, 60),
       unidade: (out.unidade ? String(out.unidade) : "").slice(0, 40),

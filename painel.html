@@ -3841,12 +3841,27 @@
         if (d.rastreio && !$("pt-rastreio").value) $("pt-rastreio").value = d.rastreio;
         if (d.transportadora && !$("pt-transp").value) $("pt-transp").value = d.transportadora;
         if (d.descricao && !$("pt-desc").value) $("pt-desc").value = d.descricao;
-        // Tenta casar a unidade sugerida com o dropdown.
+
+        // 1) Caminho confiável: casar o NOME do destinatário com o cadastro de moradores
+        //    (a etiqueta da transportadora quase nunca traz o bloco/apto).
         let casou = "";
-        if (d.unidade) {
+        if (d.destinatario) {
+          const mor = await acharMoradorPorNome(d.destinatario);
+          if (mor) {
+            $("pt-unidade").value = mor.unidade_id;
+            await carregarMoradoresPortaria();      // popula PT_MORADORES + o select de morador
+            $("pt-morador").value = mor.id;
+            const uni = UNIDADES.find(function (u) { return String(u.id) === String(mor.unidade_id); });
+            casou = " Destinatário: " + mor.nome + (uni ? " → " + uni.identificador : "") + " (confira).";
+          } else {
+            casou = ' Destinatário lido: "' + d.destinatario + '" — não encontrei no cadastro; selecione a unidade.';
+          }
+        }
+        // 2) Fallback: só se não casou por nome, tenta a unidade textual (se a etiqueta trouxe).
+        if (!casou && d.unidade) {
           const alvo = d.unidade.toLowerCase().replace(/\s+/g, " ").trim();
           const u = UNIDADES.find(function (x) { return (x.identificador || "").toLowerCase() === alvo || (x.numero && alvo.indexOf(x.numero) > -1 && alvo.indexOf((x.bloco_nome || "").toLowerCase()) > -1); });
-          if (u) { $("pt-unidade").value = u.id; carregarMoradoresPortaria(); casou = " Unidade sugerida: " + u.identificador + "."; }
+          if (u) { $("pt-unidade").value = u.id; await carregarMoradoresPortaria(); casou = " Unidade sugerida: " + u.identificador + "."; }
           else casou = " Sugestão de unidade: " + d.unidade + " (confira).";
         }
         iaMsg.style.color = "var(--turq)";
@@ -3854,6 +3869,27 @@
       } catch (e) {
         $("pt-ler").disabled = false; iaMsg.textContent = "Falha ao processar a imagem.";
       }
+    }
+    // Normaliza nome (sem acento/pontuação) e casa o destinatário da etiqueta com um morador.
+    function normNome(s) {
+      return (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+        .replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+    }
+    async function acharMoradorPorNome(nomeEtiqueta) {
+      const alvo = normNome(nomeEtiqueta).split(" ").filter(function (w) { return w.length >= 2; });
+      if (!alvo.length) return null;
+      const { data } = await sb.from("moradores").select("id,nome,email,unidade_id");
+      let melhor = null, melhorScore = 0;
+      (data || []).forEach(function (m) {
+        const palavras = normNome(m.nome).split(" ").filter(Boolean);
+        let score = 0;
+        alvo.forEach(function (w) { if (palavras.indexOf(w) > -1) score++; });
+        if (score > melhorScore) { melhorScore = score; melhor = m; }
+      });
+      if (!melhor) return null;
+      // Aceita se casou >=2 nomes, ou 1 nome quando o cadastro tem nome curto (evita falso positivo).
+      const nPal = normNome(melhor.nome).split(" ").filter(Boolean).length;
+      return (melhorScore >= 2 || (melhorScore >= 1 && nPal <= 2)) ? melhor : null;
     }
     async function carregarEncomendas() {
       let q = sb.from("encomendas").select("*, unidades(identificador), moradores(nome)").order("recebida_em", { ascending: false });
