@@ -127,7 +127,7 @@ function responderJson(dados, status, origem) {
 }
 
 function tratarOptions(env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   return new Response(null, {
     status: 204,
     headers: {
@@ -235,7 +235,7 @@ function lerPergunta(request) {
 }
 
 async function tratarChat(request, env, ctx) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
     return responderJson({ erro: "backend não configurado" }, 500, origem);
   }
@@ -309,7 +309,7 @@ async function embutirTrechos(env, trechos) {
 // gera os embeddings e regrava os trechos (nível 'contrato', contrato_id).
 // Automático ao salvar o contrato — o síndico não roda script nenhum.
 async function tratarContratosIngerir(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -352,7 +352,7 @@ async function tratarContratosIngerir(request, env) {
 // Chat dos CONTRATOS — restrito a síndico/subsíndico/gestão. Busca só o nível
 // 'contrato', que NUNCA é servido pelo chat público.
 async function tratarContratosChat(request, env, ctx) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -440,7 +440,7 @@ async function acharOuCriarDocumentoIa(env, titulo, categoria) {
 // POST /api/ia/ingerir — recebe o TEXTO já extraído no navegador + hash do arquivo.
 // Idempotente e incremental. Body: { titulo, categoria?, nome_arquivo, hash_arquivo, texto }.
 async function tratarIaIngerir(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!(await papelGestao(request, env))) return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
   if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
     return responderJson({ erro: "backend não configurado" }, 500, origem);
@@ -538,7 +538,7 @@ async function tratarIaIngerir(request, env) {
 
 // GET /api/ia/documentos — lista os documentos da base com status legível.
 async function tratarIaDocumentos(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!(await papelGestao(request, env))) return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
   try {
     const docs = await sbGet(env, "ia_documentos?select=id,titulo,categoria,id_versao_ativa,criado_em&excluido_em=is.null&order=titulo");
@@ -564,7 +564,7 @@ async function tratarIaDocumentos(request, env) {
 
 // POST /api/ia/excluir — exclusão lógica (P7): some do retrieval, fica auditável.
 async function tratarIaExcluir(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!(await papelGestao(request, env))) return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   const id = Number(b && b.documento_id);
@@ -583,7 +583,7 @@ async function tratarIaExcluir(request, env) {
 // POST /api/ia/chat — pergunta + histórico. Mantém o contexto da conversa.
 // Body: { pergunta, historico?: [{ papel:'user'|'assistant', texto }], documento_ids?: [] }.
 async function tratarIaChat(request, env, ctx) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   const papelU = u && u.id ? await papelDoUsuario(env, u.id) : null;
   if (["sindico", "subsindico", "gestao"].indexOf(papelU) === -1) return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
@@ -681,7 +681,7 @@ const TIPOS_REDACAO = {
   regra: "um comunicado de regra ou norma interna"
 };
 async function tratarIaRedigir(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -721,7 +721,7 @@ async function tratarIaRedigir(request, env) {
 // Qualquer autenticado pode pedir a triagem ao abrir um chamado.
 // ------------------------------------------------------------------
 async function tratarChamadosTriar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
@@ -826,7 +826,7 @@ function registrarPergunta(env, ctx, dados, resultado, erro) {
 
 // Registra um acesso ao sistema (chamado pelo painel, 1x por sessão do navegador).
 async function tratarMonitorAcesso(request, env, ctx) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -840,7 +840,7 @@ async function tratarMonitorAcesso(request, env, ctx) {
 // Agrega os dados do dashboard (só gestão). Chama a função monitor_resumo no
 // Postgres com a service key; filtros opcionais de intervalo, papel e canal.
 async function tratarMonitorDados(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!(await papelGestao(request, env))) return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return responderJson({ erro: "backend não configurado" }, 500, origem);
   const url = new URL(request.url);
@@ -909,7 +909,7 @@ function gerarSenha() {
 }
 
 async function tratarAdmin(request, env, url) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const gestor = await exigirAdmin(request, env);
   if (!gestor) return responderJson({ erro: "acesso restrito ao síndico/subsíndico" }, 403, origem);
 
@@ -1079,7 +1079,7 @@ async function enviarEmail(env, destinos, assunto, html) {
 //   retornado   -> o jurídico devolveu ao síndico
 //   disparado   -> o síndico enviou a notificação ao morador
 async function tratarJuridicoNotificar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -1129,7 +1129,7 @@ async function tratarJuridicoNotificar(request, env) {
 
 // Aviso ao morador quando chega uma encomenda (portaria/gestão dispara).
 async function tratarEncomendaNotificar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -1168,7 +1168,7 @@ async function tratarEncomendaNotificar(request, env) {
 // Lê a etiqueta da encomenda por IA de visão e devolve rastreio/transportadora/
 // unidade sugerida — a portaria só confere. Diferencial sobre concorrentes.
 async function tratarEncomendaLerEtiqueta(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -1220,7 +1220,7 @@ async function tratarEncomendaLerEtiqueta(request, env) {
 //   confirmada -> avisa o morador que foi aprovada.
 //   recusada   -> avisa o morador com o motivo.
 async function tratarReservaNotificar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
@@ -1269,7 +1269,7 @@ async function tratarReservaNotificar(request, env) {
 
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
 async function tratarComunicadoEnviar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -1311,7 +1311,7 @@ async function tratarComunicadoEnviar(request, env) {
 }
 
 async function tratarOcorrenciaNotificar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -1347,7 +1347,7 @@ async function tratarOcorrenciaNotificar(request, env) {
 // fluxo "esqueci minha senha" para dizer se há e-mail cadastrado. O envio do
 // link é feito no cliente (resetPasswordForEmail). Endpoint público.
 async function tratarSenhaExiste(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return responderJson({ erro: "backend não configurado" }, 500, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   const email = (b && b.email ? String(b.email) : "").trim();
@@ -1364,7 +1364,7 @@ async function tratarSenhaExiste(request, env) {
 // passo que faz o Meta ENTREGAR as mensagens recebidas ao callback. Diferente do
 // subscribed_apps (que é no nível da WABA). Usa o App Access Token (app_id|secret).
 async function tratarWhatsappAssinarCampo(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -1398,7 +1398,7 @@ async function tratarWhatsappAssinarCampo(request, env) {
 
 // Financeiro do condomínio — só para usuários autenticados (qualquer papel).
 async function tratarFinanceiro(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   return responderJson(FINANCEIRO, 200, origem);
@@ -1406,7 +1406,7 @@ async function tratarFinanceiro(request, env) {
 
 // Assistente financeiro em linguagem natural — responde sobre os dados de FINANCEIRO.
 async function tratarFinanceiroPerguntar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
@@ -1486,7 +1486,7 @@ async function papelCobranca(request, env) {
 // Ponto de conexão com o banco/PSP. Fica INERTE até existir a credencial
 // (secret PSP_API_KEY no Worker). Quando conectar, é aqui que se puxa saldo/baixas.
 async function tratarCobrancaSincronizar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!(await papelCobranca(request, env))) return responderJson({ erro: "sem permissão" }, 403, origem);
   if (!env.PSP_API_KEY) {
     return responderJson({ ok: true, configurado: false,
@@ -1501,7 +1501,7 @@ async function tratarCobrancaSincronizar(request, env) {
 
 // Régua de cobrança — gera a mensagem por IA (cordial e firme) para o inadimplente.
 async function tratarCobrancaRegua(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!(await papelCobranca(request, env))) return responderJson({ erro: "sem permissão" }, 403, origem);
   if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
@@ -1542,7 +1542,7 @@ async function tratarCobrancaRegua(request, env) {
 
 // Envia a mensagem de cobrança por e-mail ao morador (Resend).
 async function tratarCobrancaEnviar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!(await papelCobranca(request, env))) return responderJson({ erro: "sem permissão" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   if (!b.email) return responderJson({ erro: "morador sem e-mail" }, 400, origem);
@@ -1562,7 +1562,7 @@ async function tratarCobrancaEnviar(request, env) {
 // sincronizam os moradores (enviar/receber id de biometria) e/ou eventos de acesso.
 // ------------------------------------------------------------------
 async function tratarAcessoSincronizar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -1649,14 +1649,14 @@ async function processarWhatsapp(env, mensagens) {
     await registrarPergunta(env, null, { canal: "whatsapp", papel: null, usuario_id: null, pergunta: perguntaWpp }, resultado, erroTxt);
     if (!texto) texto = "Não encontrei essa informação nos documentos que consulto. Fale com a administração pelo WhatsApp " + TENANT.whatsapp + ".";
     const env_r = await enviarWhatsapp(env, m.from, texto);
-    console.log("[wpp] resposta para", m.from, "ok=", env_r.ok, "resp=", JSON.stringify(env_r.dados || env_r.erro || ""));
+    console.log("[wpp] resposta para", mascararTel(m.from), "ok=", env_r.ok);
   }
 }
 
 // Verifica/assina a WABA no app (subscribed_apps) usando o token do Worker —
 // evita ter que fazer isso no Graph API Explorer. Restrito a síndico/subsíndico.
 async function tratarWhatsappAssinar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -1674,8 +1674,30 @@ async function tratarWhatsappAssinar(request, env) {
   return responderJson({ ok: true, acao: acao, resultado: d }, 200, origem);
 }
 
+// Verifica o X-Hub-Signature-256 do webhook (HMAC-SHA256 do corpo cru com o APP_SECRET).
+async function assinaturaWhatsappValida(request, rawBody, env) {
+  if (!env.WHATSAPP_APP_SECRET) return null; // sem secret configurado: não há como verificar
+  const sig = request.headers.get("x-hub-signature-256") || "";
+  if (sig.indexOf("sha256=") !== 0) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.WHATSAPP_APP_SECRET),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody));
+  const hex = Array.prototype.map.call(new Uint8Array(mac), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  const esperado = "sha256=" + hex;
+  // comparação de tempo (quase) constante
+  if (esperado.length !== sig.length) return false;
+  let dif = 0; for (let i = 0; i < esperado.length; i++) dif |= esperado.charCodeAt(i) ^ sig.charCodeAt(i);
+  return dif === 0;
+}
+// Mascara telefone nos logs (mantém só os 4 últimos dígitos) — LGPD.
+function mascararTel(t) { t = String(t || ""); return t.length > 4 ? "***" + t.slice(-4) : "***"; }
+
 async function tratarWhatsappPost(request, env, ctx) {
-  let body; try { body = await request.json(); } catch (e) { return new Response("ok", { status: 200 }); }
+  const rawBody = await request.text();
+  // Rejeita payloads sem assinatura válida quando o APP_SECRET está configurado.
+  const valida = await assinaturaWhatsappValida(request, rawBody, env);
+  if (valida === false) return new Response("assinatura inválida", { status: 401 });
+  let body; try { body = JSON.parse(rawBody); } catch (e) { return new Response("ok", { status: 200 }); }
   const mensagens = [];
   const statuses = [];
   try {
@@ -1692,7 +1714,7 @@ async function tratarWhatsappPost(request, env, ctx) {
       });
     });
   } catch (e) {}
-  if (statuses.length) console.log("[wpp] status:", JSON.stringify(statuses));
+  if (statuses.length) console.log("[wpp] status:", statuses.map(function (s) { return s.status; }).join(","));
   console.log("[wpp] POST recebido; mensagens de texto:", mensagens.length);
   // responde 200 imediatamente ao Meta; processa a resposta em segundo plano
   if (mensagens.length) {
@@ -1704,7 +1726,7 @@ async function tratarWhatsappPost(request, env, ctx) {
 
 // Envio de teste (só síndico/subsíndico) — verifica o par token+phone_id.
 async function tratarWhatsappTestar(request, env) {
-  const origem = env.ORIGEM_PERMITIDA || "*";
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
@@ -1738,52 +1760,52 @@ export default {
     if (url.pathname === "/api/whatsapp/testar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarWhatsappTestar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/whatsapp/assinar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarWhatsappAssinar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/whatsapp/assinar-campo") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarWhatsappAssinarCampo(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/financeiro") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "GET") return tratarFinanceiro(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/financeiro/perguntar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarFinanceiroPerguntar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/cobranca/sincronizar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarCobrancaSincronizar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/cobranca/regua") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarCobrancaRegua(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/cobranca/enviar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarCobrancaEnviar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/acesso/sincronizar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarAcessoSincronizar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/senha/existe") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarSenhaExiste(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname.startsWith("/api/admin/")) {
       if (request.method === "OPTIONS") return tratarOptions(env);
@@ -1792,87 +1814,87 @@ export default {
     if (url.pathname === "/api/ocorrencia/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarOcorrenciaNotificar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/juridico/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarJuridicoNotificar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/ia/redigir") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarIaRedigir(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/chamados/triar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarChamadosTriar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/comunicado/enviar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarComunicadoEnviar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/reserva/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarReservaNotificar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/encomenda/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarEncomendaNotificar(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/encomenda/ler-etiqueta") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarEncomendaLerEtiqueta(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/contratos/ingerir") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarContratosIngerir(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/contratos/chat") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarContratosChat(request, env, ctx);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/monitor/acesso") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarMonitorAcesso(request, env, ctx);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/monitor/dados") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "GET") return tratarMonitorDados(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/ia/ingerir") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarIaIngerir(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/ia/documentos") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "GET") return tratarIaDocumentos(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/ia/excluir") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarIaExcluir(request, env);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/ia/chat") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarIaChat(request, env, ctx);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/chat") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarChat(request, env, ctx);
-      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || "*");
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     // Arquivos antigos de documentos/ agora ficam na área do morador (bucket privado):
     // em vez de 404, direciona ao aviso de login que explica como acessar.
