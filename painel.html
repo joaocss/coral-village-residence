@@ -192,6 +192,25 @@
           <div class="campo"><label>Telefone</label><input id="m-tel" type="text"></div>
           <div class="campo"><label>Unidade (vincular / mover)</label><select id="m-unidade-dest"></select></div>
         </div>
+        <!-- Foto do morador (upload ou câmera) direto no cadastro -->
+        <div style="display:flex;gap:14px;align-items:flex-start;margin:8px 0 14px;padding:12px;border:1px solid var(--linha);border-radius:12px;background:#f7fbfa">
+          <img id="mf-foto-img" alt="sem foto" style="width:84px;height:84px;object-fit:cover;border-radius:10px;background:#eef1f0;border:1px solid var(--linha)">
+          <div style="flex:1">
+            <label style="margin-bottom:6px">Foto do morador (opcional)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <input id="mf-foto-file" type="file" accept="image/*" style="max-width:220px">
+              <button type="button" class="acao" id="mf-foto-cam" style="padding:6px 12px;font-size:12.5px;background:var(--turq)">📷 Usar câmera</button>
+            </div>
+            <div id="mf-cam-wrap" style="display:none;margin-top:10px">
+              <video id="mf-cam-video" autoplay playsinline muted style="width:220px;max-width:100%;border-radius:8px;background:#000"></video>
+              <div style="margin-top:6px">
+                <button type="button" class="acao" id="mf-cam-tirar" style="padding:6px 12px;font-size:12.5px">Capturar</button>
+                <button type="button" class="acao" id="mf-cam-cancelar" style="padding:6px 12px;font-size:12.5px;background:var(--suave);margin-left:6px">Cancelar</button>
+              </div>
+            </div>
+            <p class="sub" style="margin:6px 0 0;font-size:12px">A foto é anexada ao salvar. Pode carregar um arquivo ou tirar na hora.</p>
+          </div>
+        </div>
         <button class="acao" id="m-add">Adicionar à unidade</button>
         <button class="acao" id="m-cancelar" style="display:none;background:var(--suave);margin-left:8px">Cancelar</button>
         <p class="msg" id="m-msg"></p>
@@ -838,7 +857,11 @@
     <!-- Administradora (comunicados + documentos por alcance) -->
     <div id="bloco-administradora" class="secao">
       <h2>Administradora</h2>
-      <p class="sub">Envie comunicados e disponibilize documentos por alcance (todos, apenas o síndico, ou moradores selecionados).</p>
+      <p class="sub">Painel de gestão do condomínio — indicadores, comunicados e documentos.</p>
+
+      <!-- Dashboard de indicadores -->
+      <div class="mon-kpis" id="adm-kpis" style="margin-bottom:6px"></div>
+      <p class="sub" id="adm-dash-nota" style="margin:0 0 16px;font-size:12px"></p>
 
       <div class="cartao" style="margin-bottom:16px">
         <h2 style="font-size:17px;margin:0 0 8px">Novo comunicado</h2>
@@ -912,7 +935,7 @@
       </div>
 
       <!-- ENQUETES -->
-      <div class="cartao" style="margin-bottom:16px">
+      <div class="cartao" id="card-enquetes" style="margin-bottom:16px">
         <h2 style="font-size:17px;margin:0 0 8px">Enquetes</h2>
         <div id="lista-enquetes"></div>
         <div id="sem-enquetes" class="vazio">Nenhuma enquete no momento.</div>
@@ -1470,6 +1493,15 @@
       $("m-add").textContent = "Salvar alterações";
       $("m-cancelar").style.display = "inline-block";
       $("m-msg").textContent = "";
+      // Carrega a foto atual (URL assinada) no formulário.
+      limparFotoFormMorador();
+      (async function () {
+        const { data } = await sb.from("moradores").select("foto_url").eq("id", m.id).maybeSingle();
+        if (data && data.foto_url) {
+          const { data: sig } = await sb.storage.from("moradores-fotos").createSignedUrl(data.foto_url, 600);
+          if (sig && sig.signedUrl) $("mf-foto-img").src = sig.signedUrl;
+        }
+      })();
       $("m-nome").focus();
     }
 
@@ -1481,6 +1513,7 @@
       $("m-form-titulo").textContent = "Adicionar pessoa";
       $("m-add").textContent = "Adicionar à unidade";
       $("m-cancelar").style.display = "none";
+      limparFotoFormMorador();
     }
 
     $("m-cancelar").addEventListener("click", function (e) {
@@ -1501,11 +1534,20 @@
       };
       this.disabled = true;
       const res = M_EDIT_ID
-        ? await sb.from("moradores").update(registro).eq("id", M_EDIT_ID)
-        : await sb.from("moradores").insert(registro);
+        ? await sb.from("moradores").update(registro).eq("id", M_EDIT_ID).select("id").single()
+        : await sb.from("moradores").insert(registro).select("id").single();
+      if (res.error) { this.disabled = false; msg.textContent = "Erro ao salvar: " + res.error.message; msg.className = "msg err"; return; }
+      const moradorId = (res.data && res.data.id) || M_EDIT_ID;
+      // Foto (upload ou câmera) — anexa ao morador salvo.
+      if (MF_FOTO_PENDENTE && moradorId) {
+        const ext = (MF_FOTO_PENDENTE.type && MF_FOTO_PENDENTE.type.indexOf("png") > -1) ? "png" : "jpg";
+        const caminho = registro.unidade_id + "/" + moradorId + "-" + Date.now() + "." + ext;
+        const up = await sb.storage.from("moradores-fotos").upload(caminho, MF_FOTO_PENDENTE, { upsert: true, contentType: MF_FOTO_PENDENTE.type || "image/jpeg" });
+        if (!up.error) await sb.from("moradores").update({ foto_url: caminho }).eq("id", moradorId);
+        MF_FOTO_PENDENTE = null;
+      }
       this.disabled = false;
-      if (res.error) { msg.textContent = "Erro ao salvar: " + res.error.message; msg.className = "msg err"; return; }
-      registrarAuditoria(M_EDIT_ID ? "atualizar" : "registrar", "morador", M_EDIT_ID || null, registro.nome + " (" + rotuloTipo(registro.tipo) + ")");
+      registrarAuditoria(M_EDIT_ID ? "atualizar" : "registrar", "morador", moradorId || null, registro.nome + " (" + rotuloTipo(registro.tipo) + ")");
       msg.textContent = M_EDIT_ID ? "Alterações salvas." : "Adicionado."; msg.className = "msg ok";
       const voltarUnidade = registro.unidade_id;
       resetMoradorForm();
@@ -1534,6 +1576,36 @@
       $("dm-cam-tirar").addEventListener("click", capturarWebcamMorador);
       $("dm-cam-cancelar").addEventListener("click", pararWebcamMorador);
       $("dm-foto-salvar").addEventListener("click", salvarFotoMorador);
+      // Foto no FORMULÁRIO de cadastro (upload + câmera)
+      $("mf-foto-file").addEventListener("change", function () {
+        const f = this.files[0]; if (f) { MF_FOTO_PENDENTE = f; $("mf-foto-img").src = URL.createObjectURL(f); }
+      });
+      $("mf-foto-cam").addEventListener("click", iniciarCamMoradorForm);
+      $("mf-cam-tirar").addEventListener("click", capturarMoradorForm);
+      $("mf-cam-cancelar").addEventListener("click", pararCamMoradorForm);
+    }
+    var MF_FOTO_PENDENTE = null, MF_STREAM = null;
+    function iniciarCamMoradorForm() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert("Este navegador não permite câmera aqui."); return; }
+      $("mf-cam-wrap").style.display = "block";
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+        .then(function (s) { MF_STREAM = s; $("mf-cam-video").srcObject = s; })
+        .catch(function (e) { $("mf-cam-wrap").style.display = "none"; alert("Não foi possível acessar a câmera: " + (e.message || e)); });
+    }
+    function pararCamMoradorForm() {
+      if (MF_STREAM) { MF_STREAM.getTracks().forEach(function (t) { t.stop(); }); MF_STREAM = null; }
+      const w = $("mf-cam-wrap"); if (w) w.style.display = "none";
+    }
+    function capturarMoradorForm() {
+      const v = $("mf-cam-video");
+      const c = document.createElement("canvas"); c.width = v.videoWidth || 320; c.height = v.videoHeight || 240;
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) { if (!blob) return; MF_FOTO_PENDENTE = blob; $("mf-foto-img").src = URL.createObjectURL(blob); pararCamMoradorForm(); }, "image/jpeg", 0.85);
+    }
+    function limparFotoFormMorador() {
+      MF_FOTO_PENDENTE = null; pararCamMoradorForm();
+      if ($("mf-foto-file")) $("mf-foto-file").value = "";
+      if ($("mf-foto-img")) $("mf-foto-img").src = "";
     }
     var DM_FOTO_PENDENTE = null, DM_STREAM = null;
     function iniciarWebcamMorador() {
@@ -3699,8 +3771,40 @@
       $("ad-add").addEventListener("click", enviarDocumentoAlcance);
       $("cm-ia").addEventListener("click", function () { redigirComIa("comunicado", "cm-corpo", "cm-ia"); });
       atualizarPreviewComunicado();
+      await carregarDashboardAdmin();
       await carregarComunicadosEnviados();
       await carregarDocsAdmin();
+    }
+    // Dashboard da administradora — indicadores de gestão do condomínio.
+    async function carregarDashboardAdmin() {
+      const box = $("adm-kpis"); if (!box) return;
+      const hoje = new Date().toISOString().slice(0, 10);
+      const cont = function (tabela, filtro) {
+        let q = sb.from(tabela).select("id", { count: "exact", head: true });
+        if (filtro) q = filtro(q);
+        return q.then(function (r) { return r.count || 0; }).catch(function () { return null; });
+      };
+      const [nUni, nMor, nResPend, nChamAb, cobr, nCom, nDoc] = await Promise.all([
+        cont("unidades"),
+        cont("moradores"),
+        cont("reservas", function (q) { return q.eq("status", "solicitada"); }),
+        cont("chamados", function (q) { return q.in("status", ["aberto", "em_andamento"]); }),
+        sb.from("cobrancas").select("valor,status,vencimento").eq("status", "aberta").then(function (r) { return r.data || []; }).catch(function () { return []; }),
+        cont("comunicados"),
+        cont("documentos_portal")
+      ]);
+      const venc = cobr.filter(function (c) { return c.vencimento && c.vencimento < hoje; });
+      const somaVe = venc.reduce(function (s, c) { return s + Number(c.valor || 0); }, 0);
+      const kpi = function (n, r, cls) { return n == null ? "" : '<div class="kpi ' + (cls || "") + '"><div class="n">' + n + '</div><div class="r">' + r + "</div></div>"; };
+      box.innerHTML =
+        kpi(nUni, "Unidades", "") +
+        kpi(nMor, "Moradores", "turq") +
+        kpi(nResPend, "Reservas pendentes", "coral") +
+        kpi(nChamAb, "Chamados abertos", "coral") +
+        kpi(venc.length + " · " + brl(somaVe), "Cobranças vencidas", "coral") +
+        kpi(nCom, "Comunicados", "") +
+        kpi(nDoc, "Documentos", "turq");
+      $("adm-dash-nota").textContent = "Indicadores em tempo real do condomínio (somente leitura).";
     }
     // Prévia legível do destino do comunicado (todas / síndico / lista de unidades).
     function atualizarPreviewComunicado() {
@@ -4297,14 +4401,22 @@
     // COMUNIDADE — mural + enquetes + achados e perdidos
     // ==================================================================
     var CO_GERIR = false, CO_OBJETOS = false;
+    var ENQ_VER = false, ENQ_VOTAR = false;
     async function iniciarComunidade(podeGerir, podeObjetos) {
       CO_GERIR = !!podeGerir; CO_OBJETOS = !!podeObjetos;
+      // Enquetes: só MORADOR vota; resultado só síndico/subsíndico/administradora.
+      ENQ_VER = ["sindico", "subsindico", "administradora"].indexOf(PERFIL.papel) > -1;
+      ENQ_VOTAR = PERFIL.papel === "morador";
       $("mu-form-wrap").style.display = podeGerir ? "block" : "none";
-      $("en-form-wrap").style.display = podeGerir ? "block" : "none";
+      $("en-form-wrap").style.display = ENQ_VER ? "block" : "none";
       $("ob-form-wrap").style.display = podeObjetos ? "block" : "none";
-      if (podeGerir) { $("mu-add").addEventListener("click", publicarMural); $("en-add").addEventListener("click", criarEnquete); }
+      if ($("card-enquetes")) $("card-enquetes").style.display = (ENQ_VER || ENQ_VOTAR) ? "block" : "none";
+      if (podeGerir) $("mu-add").addEventListener("click", publicarMural);
+      if (ENQ_VER) $("en-add").addEventListener("click", criarEnquete);
       if (podeObjetos) $("ob-add").addEventListener("click", registrarObjeto);
-      await carregarMural(); await carregarEnquetes(); await carregarObjetos();
+      await carregarMural();
+      if (ENQ_VER || ENQ_VOTAR) await carregarEnquetes();
+      await carregarObjetos();
     }
     async function carregarMural() {
       const { data } = await sb.from("mural_posts").select("*").order("fixado", { ascending: false }).order("criado_em", { ascending: false });
@@ -4342,25 +4454,37 @@
       $("sem-enquetes").style.display = "none";
       box.innerHTML = data.map(function (e) {
         const votos = e.enquete_votos || [];
-        const total = votos.length;
         const meuVoto = votos.find(function (v) { return v.usuario_id === PERFIL.id; });
         const opcoes = (e.enquete_opcoes || []).slice().sort(function (a, b) { return a.id - b.id; });
-        const linhas = opcoes.map(function (o) {
-          const qtd = votos.filter(function (v) { return v.opcao_id === o.id; }).length;
-          const pct = total ? Math.round(qtd * 100 / total) : 0;
-          const votar = (!meuVoto && !e.encerrada) ? '<button class="acao" style="padding:3px 10px;font-size:12px" data-voto="' + e.id + ":" + o.id + '">Votar</button>' : "";
-          const marca = (meuVoto && meuVoto.opcao_id === o.id) ? " ✓" : "";
-          return '<div class="mon-bar-row" style="grid-template-columns:140px 1fr 90px"><span>' + esc(o.texto) + marca + '</span>' +
-            '<span class="trilho"><i style="width:' + pct + '%;background:var(--turq)"></i></span>' +
-            '<span style="text-align:right;font-size:12px">' + qtd + " (" + pct + "%) " + votar + "</span></div>";
-        }).join("");
-        const admin = CO_GERIR ? '<div style="margin-top:8px">' +
+        let linhas, rodape;
+        if (ENQ_VER) {
+          // Síndico/administradora: apuração completa (o RLS entrega todos os votos).
+          const total = votos.length;
+          linhas = opcoes.map(function (o) {
+            const qtd = votos.filter(function (v) { return v.opcao_id === o.id; }).length;
+            const pct = total ? Math.round(qtd * 100 / total) : 0;
+            return '<div class="mon-bar-row" style="grid-template-columns:160px 1fr 74px"><span>' + esc(o.texto) + "</span>" +
+              '<span class="trilho"><i style="width:' + pct + '%;background:var(--turq)"></i></span>' +
+              '<span style="text-align:right;font-size:12px">' + qtd + " (" + pct + "%)</span></div>";
+          }).join("");
+          rodape = '<div style="font-size:11.5px;color:var(--suave);margin-top:4px">' + total + " voto(s)</div>";
+        } else {
+          // Morador: vota, sem ver a apuração (voto secreto — RLS só devolve o próprio voto).
+          linhas = opcoes.map(function (o) {
+            const votar = (!meuVoto && !e.encerrada) ? '<button class="acao" style="padding:3px 10px;font-size:12px" data-voto="' + e.id + ":" + o.id + '">Votar</button>' : "";
+            const marca = (meuVoto && meuVoto.opcao_id === o.id) ? ' <span style="color:var(--turq);font-weight:600">✓ seu voto</span>' : "";
+            return '<div style="display:flex;justify-content:space-between;align-items:center;margin:5px 0;font-size:14px"><span>' + esc(o.texto) + marca + "</span>" + votar + "</div>";
+          }).join("");
+          rodape = meuVoto ? '<div style="font-size:11.5px;color:var(--turq);margin-top:4px">✓ Você já votou. O resultado é apurado pela administração.</div>'
+            : (e.encerrada ? '<div style="font-size:11.5px;color:var(--suave);margin-top:4px">Enquete encerrada.</div>' : '<div style="font-size:11.5px;color:var(--suave);margin-top:4px">Escolha uma opção para votar.</div>');
+        }
+        const admin = ENQ_VER ? '<div style="margin-top:8px">' +
           (e.encerrada ? "" : '<button class="acao" style="padding:3px 10px;font-size:12px;background:var(--suave)" data-enfim="' + e.id + '">Encerrar</button> ') +
           '<button class="lixo" data-endel="' + e.id + '">&times;</button></div>' : "";
         return '<div class="ia-flog" style="margin-bottom:12px"><div style="font-weight:600;color:var(--marinho)">' + esc(e.titulo) +
           (e.encerrada ? ' <span class="tag" style="background:#eef1f0;color:var(--suave)">Encerrada</span>' : "") + "</div>" +
           (e.descricao ? '<div style="font-size:12.5px;color:var(--suave);margin-bottom:6px">' + esc(e.descricao) + "</div>" : "") +
-          linhas + '<div style="font-size:11.5px;color:var(--suave);margin-top:4px">' + total + " voto(s)" + (meuVoto ? " · você já votou" : "") + "</div>" + admin + "</div>";
+          linhas + rodape + admin + "</div>";
       }).join("");
       box.querySelectorAll("[data-voto]").forEach(function (b) {
         b.addEventListener("click", async function () {
