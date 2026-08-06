@@ -100,11 +100,13 @@ MENU = [
         ("normas.html", "Normas de convivência", "Silêncio, obras, pets e garagem"),
         ("reservas.html", "Reservas de áreas", "Prazos, taxas e como reservar"),
         ("guia.html", "Guia do morador", "Cartilha, telefones e dúvidas"),
+        ("manual-morador.html", "Manual do morador", "Como usar o portal e o app"),
     ]),
     ("Gestão", None, [
         ("governanca.html", "Governança", "Síndico, subsíndico e conselhos"),
         ("transparencia.html", "Transparência", "Orçamento, despesas e contratos"),
         ("portais.html", "Portais & links úteis", "Boletos, chamados e serviços"),
+        ("manual-gestao.html", "Manual da gestão", "Guia do painel administrativo"),
     ]),
     ("Contato", "contato.html", None),
 ]
@@ -117,9 +119,11 @@ PAGINAS_MENU = {  # arquivo -> rotulo do grupo que deve ficar ativo
     "normas.html": "Convivência",
     "reservas.html": "Convivência",
     "guia.html": "Convivência",
+    "manual-morador.html": "Convivência",
     "governanca.html": "Gestão",
     "transparencia.html": "Gestão",
     "portais.html": "Gestão",
+    "manual-gestao.html": "Gestão",
     "contato.html": "Contato",
     "coral-assist.html": "",
     "area-morador.html": "",
@@ -226,7 +230,7 @@ RODAPE = """</main>
         <a href="normas.html">Normas</a>
         <a href="reservas.html">Reservas</a>
         <a href="guia.html">Guia do morador</a>
-        <a href="portais.html">Portais &amp; links</a>
+        <a href="manual-morador.html">Manual do morador</a>
       </div>
       <div>
         <h4>Gestão</h4>

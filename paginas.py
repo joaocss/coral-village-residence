@@ -4,6 +4,7 @@ import pag_a
 import pag_b
 import pag_c
 import pag_lgpd
+import pag_manuais
 
 PAGINAS = {
     "index.html": (
@@ -75,5 +76,15 @@ PAGINAS = {
         "Política de Privacidade — Coral Village Residence",
         "Como o Coral Village Residence trata os seus dados pessoais conforme a LGPD (Lei nº 13.709/2018): dados coletados, finalidades, direitos do titular e canal do Encarregado (DPO).",
         pag_lgpd.PRIVACIDADE,
+    ),
+    "manual-morador.html": (
+        "Manual do Morador — Coral Village Residence",
+        "Como usar o portal do Coral Village Residence: entrar, instalar o app, reservar áreas, votar em enquetes, abrir chamados, encomendas e 2ª via de cobrança.",
+        pag_manuais.MANUAL_MORADOR,
+    ),
+    "manual-gestao.html": (
+        "Manual da Gestão — Coral Village Residence",
+        "Guia do painel administrativo do Coral Village Residence para síndico, conselho, portaria e administradora: cadastros, reservas, comunicados, cobranças, jurídico e auditoria.",
+        pag_manuais.MANUAL_GESTAO,
     ),
 }
