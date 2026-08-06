@@ -234,10 +234,30 @@ async function responderRag(env, pergunta, niveis, instrucao, historico) {
   return { resposta: texto, fonte: fonte };
 }
 
-function lerPergunta(request) {
+// Lê o corpo do /api/chat. Devolve { pergunta, turnstileToken } ou null se inválido.
+function lerCorpoChat(request) {
   return request.json().then(function (corpo) {
-    return (corpo && corpo.pergunta ? String(corpo.pergunta) : "").trim();
+    if (!corpo) return { pergunta: "", turnstileToken: "" };
+    return {
+      pergunta: (corpo.pergunta ? String(corpo.pergunta) : "").trim(),
+      turnstileToken: corpo.turnstileToken ? String(corpo.turnstileToken) : ""
+    };
   }).catch(function () { return null; });
+}
+
+// Verifica o token do Cloudflare Turnstile. INERTE: sem TURNSTILE_SECRET_KEY, libera.
+async function verificarTurnstile(env, token, ip) {
+  if (!env.TURNSTILE_SECRET_KEY) return true;   // não configurado => não bloqueia
+  if (!token) return false;
+  try {
+    const form = new URLSearchParams();
+    form.set("secret", env.TURNSTILE_SECRET_KEY);
+    form.set("response", token);
+    if (ip) form.set("remoteip", ip);
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+    const d = await r.json();
+    return !!(d && d.success);
+  } catch (e) { return false; }
 }
 
 async function tratarChat(request, env, ctx) {
@@ -245,8 +265,9 @@ async function tratarChat(request, env, ctx) {
   if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
     return responderJson({ erro: "backend não configurado" }, 500, origem);
   }
-  let pergunta = await lerPergunta(request);
-  if (pergunta === null) return responderJson({ erro: "requisição inválida" }, 400, origem);
+  const corpo = await lerCorpoChat(request);
+  if (corpo === null) return responderJson({ erro: "requisição inválida" }, 400, origem);
+  let pergunta = corpo.pergunta;
   if (!pergunta) return responderJson({ erro: "pergunta vazia" }, 400, origem);
   if (pergunta.length > MAX_CARACTERES_PERGUNTA) pergunta = pergunta.slice(0, MAX_CARACTERES_PERGUNTA);
   // Sessao valida (qualquer papel) libera o conteudo financeiro (nivel 'morador').
@@ -259,6 +280,14 @@ async function tratarChat(request, env, ctx) {
     if (u && u.id) {
       niveis = ["publico", "morador"]; instrucao = INSTRUCAO_SISTEMA;
       usuarioId = u.id; papel = await papelDoUsuario(env, u.id);
+    }
+  }
+  // Anti-bot: anônimo (sem login) precisa passar no Turnstile, se configurado.
+  if (!usuarioId && env.TURNSTILE_SECRET_KEY) {
+    const ok = await verificarTurnstile(env, corpo.turnstileToken, request.headers.get("cf-connecting-ip"));
+    if (!ok) {
+      return responderJson({ erro: "turnstile", turnstile: true,
+        mensagem: "Não consegui validar que você não é um robô. Recarregue a página e tente de novo." }, 403, origem);
     }
   }
   // Rate limit: 20 perguntas/min para MORADOR e ANÔNIMO; gestão/portaria/staff sem limite.
@@ -1897,6 +1926,11 @@ function tratarPushChave(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   return responderJson({ chave: env.VAPID_PUBLIC_KEY || null, ativo: pushConfigurado(env) }, 200, origem);
 }
+// Site key (pública) do Turnstile — o navegador usa para renderizar o widget.
+function tratarTurnstileSite(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  return responderJson({ chave: env.TURNSTILE_SITE_KEY || null }, 200, origem);
+}
 async function tratarPushInscrever(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
@@ -2030,6 +2064,11 @@ export default {
     if (url.pathname === "/api/push/chave") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "GET") return tratarPushChave(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/turnstile/site") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "GET") return tratarTurnstileSite(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/push/inscrever") {

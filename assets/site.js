@@ -459,6 +459,53 @@
     } catch (e) { return ""; }
   }
 
+  // ---- Turnstile (anti-bot só para anônimo; inerte se não configurado) ----
+  var TS_SITEKEY;                       // undefined=não buscado, null=off, string=ativo
+  var TS_WIDGET_ID = null, TS_RESOLVE = null;
+  function carregarScriptTurnstile() {
+    return new Promise(function (res, rej) {
+      if (window.turnstile) return res();
+      var s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+      s.async = true; s.defer = true;
+      s.onload = function () { res(); };
+      s.onerror = function () { rej(new Error("turnstile")); };
+      document.head.appendChild(s);
+    });
+  }
+  function siteKeyTurnstile() {
+    if (TS_SITEKEY !== undefined) return Promise.resolve(TS_SITEKEY);
+    return fetch("/api/turnstile/site").then(function (r) { return r.json(); })
+      .then(function (d) { TS_SITEKEY = (d && d.chave) || null; return TS_SITEKEY; })
+      .catch(function () { TS_SITEKEY = null; return null; });
+  }
+  function obterTokenTurnstile() {
+    if (temSessaoValida()) return Promise.resolve("");   // logado não precisa
+    return siteKeyTurnstile().then(function (key) {
+      if (!key || !window.crypto) return "";
+      return carregarScriptTurnstile().then(function () {
+        var cont = document.getElementById("ts-container");
+        if (!cont) { cont = document.createElement("div"); cont.id = "ts-container"; document.body.appendChild(cont); }
+        return new Promise(function (resolve) {
+          TS_RESOLVE = resolve;
+          try {
+            if (TS_WIDGET_ID === null) {
+              TS_WIDGET_ID = window.turnstile.render(cont, {
+                sitekey: key, execution: "execute", appearance: "interaction-only",
+                callback: function (t) { var f = TS_RESOLVE; TS_RESOLVE = null; if (f) f(t); },
+                "error-callback": function () { var f = TS_RESOLVE; TS_RESOLVE = null; if (f) f(""); },
+                "timeout-callback": function () { var f = TS_RESOLVE; TS_RESOLVE = null; if (f) f(""); }
+              });
+            } else {
+              window.turnstile.reset(TS_WIDGET_ID);
+            }
+            window.turnstile.execute(TS_WIDGET_ID);
+          } catch (e) { TS_RESOLVE = null; resolve(""); }
+        });
+      }).catch(function () { return ""; });
+    });
+  }
+
   function obterResposta(pergunta) {
     if (!API_CHAT) {
       return new Promise(function (resolve) {
@@ -469,15 +516,22 @@
     var cabecalhos = { "Content-Type": "application/json" };
     var tk = tokenSessao();
     if (tk) cabecalhos["Authorization"] = "Bearer " + tk;
-    return fetch(API_CHAT, {
-      method: "POST",
-      headers: cabecalhos,
-      body: JSON.stringify({ pergunta: pergunta })
+    return obterTokenTurnstile().then(function (tsToken) {
+      var corpo = { pergunta: pergunta };
+      if (tsToken) corpo.turnstileToken = tsToken;
+      return fetch(API_CHAT, { method: "POST", headers: cabecalhos, body: JSON.stringify(corpo) });
     }).then(function (r) {
       // 429 = limite de perguntas: mostra a mensagem educada (não cai na base local).
       if (r.status === 429) {
         return r.json().then(function (d) {
           return { limite: true, resposta: "<p>" + limparHtml((d && d.mensagem) || "Muitas perguntas em pouco tempo. Aguarde alguns minutos.") + "</p>", fonte: "" };
+        });
+      }
+      // 403 turnstile = falhou a verificação anti-robô.
+      if (r.status === 403) {
+        return r.json().then(function (d) {
+          if (d && d.turnstile) return { limite: true, resposta: "<p>" + limparHtml(d.mensagem || "Verificação de segurança falhou. Recarregue a página.") + "</p>", fonte: "" };
+          throw new Error("http 403");
         });
       }
       if (!r.ok) throw new Error("http " + r.status);
