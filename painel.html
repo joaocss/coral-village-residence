@@ -129,6 +129,18 @@
 
   <div id="carregando" class="aviso">Carregando…</div>
 
+  <!-- Verificação em duas etapas no acesso (aparece só para quem tem 2FA ativa) -->
+  <div id="mfa-gate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center">
+    <div style="background:#fff;border-radius:14px;padding:24px;max-width:340px;width:90%;text-align:left">
+      <h2 style="margin:0 0 6px;font-size:19px">Verificação em duas etapas</h2>
+      <p class="sub" style="margin:0 0 12px">Digite o código de 6 dígitos do seu aplicativo autenticador.</p>
+      <input id="mfa-gate-codigo" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%;padding:10px;font-size:18px;text-align:center;letter-spacing:4px;border:1px solid var(--linha);border-radius:8px;box-sizing:border-box">
+      <button class="acao" id="mfa-gate-ok" style="margin-top:12px;width:100%">Entrar</button>
+      <button class="acao" id="mfa-gate-sair" style="margin-top:8px;width:100%;background:var(--suave)">Sair</button>
+      <p class="msg" id="mfa-gate-msg"></p>
+    </div>
+  </div>
+
   <div id="app" class="wrap">
 
     <!-- Ações comuns a todos os portais (aparece logado, em qualquer papel) -->
@@ -1076,6 +1088,32 @@
       </div>
     </div>
 
+    <!-- Segurança da conta: verificação em duas etapas (MFA/TOTP) -->
+    <div id="bloco-seguranca" class="secao">
+      <h2>Segurança da conta</h2>
+      <p class="sub">Verificação em duas etapas (2FA) com aplicativo autenticador.</p>
+      <div class="cartao">
+        <h2 style="font-size:17px;margin:0 0 8px">Verificação em duas etapas</h2>
+        <p class="sub" style="margin:0 0 10px">Recomendada para contas de gestão. Ao ativar, além da senha você informará um código de 6 dígitos do app (Google Authenticator, Authy, Microsoft Authenticator…) a cada novo acesso.</p>
+        <p id="mfa-status" class="msg"></p>
+        <div id="mfa-inativo">
+          <button class="acao" id="mfa-ativar">Ativar verificação em duas etapas</button>
+        </div>
+        <div id="mfa-enroll" style="display:none;margin-top:12px">
+          <p class="sub" style="margin:0 0 8px">1) Escaneie o QR no seu app autenticador (ou use o código manual). 2) Digite o código gerado para confirmar.</p>
+          <div id="mfa-qr" style="max-width:200px"></div>
+          <p class="sub" style="font-size:12px;word-break:break-all;margin-top:6px">Código manual: <code id="mfa-secret"></code></p>
+          <div class="campo" style="max-width:200px"><label>Código de 6 dígitos</label><input id="mfa-codigo" type="text" inputmode="numeric" maxlength="6" placeholder="000000"></div>
+          <button class="acao" id="mfa-confirmar">Confirmar e ativar</button>
+          <button class="acao" id="mfa-cancelar" style="background:var(--suave);margin-left:8px">Cancelar</button>
+          <p class="msg" id="mfa-enroll-msg"></p>
+        </div>
+        <div id="mfa-ativo" style="display:none;margin-top:8px">
+          <button class="acao" id="mfa-remover" style="background:var(--suave)">Desativar verificação em duas etapas</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Auditoria (só síndico) -->
     <div id="bloco-auditoria" class="secao">
       <h2>Auditoria</h2>
@@ -1343,6 +1381,8 @@
         }
         $("nome").textContent = PERFIL.nome || session.user.email;
         $("papel").textContent = PERFIL.papel;
+        // Verificação em duas etapas: se a conta tem 2FA ativa, exige o código antes de abrir.
+        await exigirMfaSeNecessario();
         $("carregando").style.display = "none";
         $("app").style.display = "block";
 
@@ -1395,7 +1435,8 @@
           { id: "bloco-monitor",       rotulo: "Monitoramento",            mod: "monitoramento",  visivel: ehGestor || ehGestao },
           { id: "bloco-logins",        rotulo: "Logins & papéis",          mod: null,             visivel: ehGestor },
           { id: "bloco-auditoria",     rotulo: "Auditoria",                mod: "auditoria",      visivel: ehGestor },
-          { id: "bloco-integracoes",   rotulo: "Integrações",              mod: "integracoes",    visivel: ehGestor }
+          { id: "bloco-integracoes",   rotulo: "Integrações",              mod: "integracoes",    visivel: ehGestor },
+          { id: "bloco-seguranca",     rotulo: "Segurança",                mod: null,             visivel: ehGestor || ehAdministradora || papel === "supervisor" }
         ].map(function (s) { return { id: s.id, rotulo: s.rotulo, visivel: s.visivel && modOn(s.mod) }; });
         montarAbas(SECOES);
         registrarAcesso();
@@ -1420,6 +1461,7 @@
         if (mostrar("bloco-cobranca")) iniciarCobranca(admin);
         if (mostrar("bloco-auditoria")) iniciarAuditoria();
         if (mostrar("bloco-integracoes")) iniciarIntegracoes();
+        if (mostrar("bloco-seguranca")) iniciarSeguranca();
         if (podeContratos) { carregarContratos(); carregarLicencas(); iniciarBaseIa(); }
         if (papel === "subsindico") iniciarWhatsapp();
         if (ehGestor || ehGestao) iniciarMonitoramento();
@@ -3118,6 +3160,99 @@
         sessionStorage.setItem("cv_acesso_logado", "1");
         await api("/api/monitor/acesso", "POST", { nome: (PERFIL && PERFIL.nome) || null });
       } catch (e) { /* silencioso: monitoramento nunca atrapalha o painel */ }
+    }
+
+    // ---- MFA (verificação em duas etapas / TOTP via Supabase Auth) ----
+    // Step-up no acesso: se a conta tem fator verificado e a sessão está em aal1, pede o código.
+    async function exigirMfaSeNecessario() {
+      try {
+        const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (error || !data) return true;
+        if (!(data.nextLevel === "aal2" && data.currentLevel !== "aal2")) return true;
+        return await new Promise(function (resolve) {
+          const gate = $("mfa-gate"), inp = $("mfa-gate-codigo"), msg = $("mfa-gate-msg");
+          gate.style.display = "flex"; inp.value = ""; msg.textContent = ""; setTimeout(function () { inp.focus(); }, 50);
+          async function tentar() {
+            const code = (inp.value || "").replace(/\D/g, "");
+            if (code.length !== 6) { msg.textContent = "Digite os 6 dígitos."; msg.className = "msg err"; return; }
+            $("mfa-gate-ok").disabled = true; msg.textContent = "Verificando…"; msg.className = "msg";
+            try {
+              const fs = await sb.auth.mfa.listFactors();
+              const totp = fs.data && fs.data.totp && fs.data.totp[0];
+              if (!totp) { gate.style.display = "none"; resolve(true); return; }
+              const ch = await sb.auth.mfa.challenge({ factorId: totp.id });
+              if (ch.error) throw ch.error;
+              const vr = await sb.auth.mfa.verify({ factorId: totp.id, challengeId: ch.data.id, code: code });
+              if (vr.error) { msg.textContent = "Código inválido. Tente de novo."; msg.className = "msg err"; $("mfa-gate-ok").disabled = false; return; }
+              gate.style.display = "none"; resolve(true);
+            } catch (e) { msg.textContent = "Erro: " + (e.message || e); msg.className = "msg err"; $("mfa-gate-ok").disabled = false; }
+          }
+          $("mfa-gate-ok").onclick = tentar;
+          inp.onkeydown = function (e) { if (e.key === "Enter") tentar(); };
+          $("mfa-gate-sair").onclick = async function () { try { await sb.auth.signOut(); } catch (e) {} location.replace("entrar.html"); };
+        });
+      } catch (e) { return true; }
+    }
+    var MFA_ENROLL_ID = null;
+    async function mfaAtualizarStatus() {
+      try {
+        const fs = await sb.auth.mfa.listFactors();
+        const totp = (fs.data && fs.data.totp) || [];
+        const ativo = totp.some(function (f) { return f.status === "verified"; });
+        $("mfa-status").textContent = ativo ? "✅ Verificação em duas etapas ativada nesta conta." : "Não ativada.";
+        $("mfa-status").className = "msg " + (ativo ? "ok" : "");
+        $("mfa-inativo").style.display = ativo ? "none" : "block";
+        $("mfa-ativo").style.display = ativo ? "block" : "none";
+        $("mfa-enroll").style.display = "none";
+      } catch (e) { $("mfa-status").textContent = "Não foi possível ler o status do 2FA."; }
+    }
+    async function iniciarSeguranca() {
+      await mfaAtualizarStatus();
+      $("mfa-ativar").addEventListener("click", async function () {
+        this.disabled = true;
+        try {
+          const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Coral " + Date.now() });
+          if (error) throw error;
+          MFA_ENROLL_ID = data.id;
+          const qr = data.totp && data.totp.qr_code ? data.totp.qr_code : "";
+          const src = qr.indexOf("<svg") === 0 ? "data:image/svg+xml;utf8," + encodeURIComponent(qr) : qr;
+          $("mfa-qr").innerHTML = src ? '<img alt="QR code do 2FA" style="width:100%" src="' + src + '">' : "";
+          $("mfa-secret").textContent = (data.totp && data.totp.secret) || "";
+          $("mfa-enroll").style.display = "block"; $("mfa-inativo").style.display = "none";
+        } catch (e) { alert("Erro ao iniciar: " + (e.message || e)); }
+        this.disabled = false;
+      });
+      $("mfa-cancelar").addEventListener("click", async function () {
+        if (MFA_ENROLL_ID) { try { await sb.auth.mfa.unenroll({ factorId: MFA_ENROLL_ID }); } catch (e) {} MFA_ENROLL_ID = null; }
+        mfaAtualizarStatus();
+      });
+      $("mfa-confirmar").addEventListener("click", async function () {
+        const msg = $("mfa-enroll-msg"); msg.className = "msg"; msg.textContent = "";
+        const code = ($("mfa-codigo").value || "").replace(/\D/g, "");
+        if (code.length !== 6) { msg.textContent = "Digite os 6 dígitos."; msg.className = "msg err"; return; }
+        if (!MFA_ENROLL_ID) return;
+        this.disabled = true;
+        try {
+          const ch = await sb.auth.mfa.challenge({ factorId: MFA_ENROLL_ID });
+          if (ch.error) throw ch.error;
+          const vr = await sb.auth.mfa.verify({ factorId: MFA_ENROLL_ID, challengeId: ch.data.id, code: code });
+          if (vr.error) throw vr.error;
+          MFA_ENROLL_ID = null; $("mfa-codigo").value = "";
+          registrarAuditoria("atualizar", "seguranca", null, "Ativou a verificação em duas etapas");
+          await mfaAtualizarStatus();
+        } catch (e) { msg.textContent = "Código inválido ou erro: " + (e.message || e); msg.className = "msg err"; }
+        this.disabled = false;
+      });
+      $("mfa-remover").addEventListener("click", async function () {
+        if (!confirm("Desativar a verificação em duas etapas desta conta?")) return;
+        try {
+          const fs = await sb.auth.mfa.listFactors();
+          const totp = (fs.data && fs.data.totp) || [];
+          for (var i = 0; i < totp.length; i++) { await sb.auth.mfa.unenroll({ factorId: totp[i].id }); }
+          registrarAuditoria("atualizar", "seguranca", null, "Desativou a verificação em duas etapas");
+          await mfaAtualizarStatus();
+        } catch (e) { alert("Erro ao remover: " + (e.message || e)); }
+      });
     }
 
     // ---- PUSH (PWA etapa 2) — botão "Ativar avisos" ----
