@@ -3,6 +3,7 @@
 import pag_a
 import pag_b
 import pag_c
+import pag_lgpd
 
 PAGINAS = {
     "index.html": (
@@ -69,5 +70,10 @@ PAGINAS = {
         "Área do Morador — Coral Village Residence",
         "Espaço reservado aos moradores cadastrados do Coral Village Residence: financeiro detalhado, documentos e comunicados.",
         pag_c.AREA_MORADOR,
+    ),
+    "privacidade.html": (
+        "Política de Privacidade — Coral Village Residence",
+        "Como o Coral Village Residence trata os seus dados pessoais conforme a LGPD (Lei nº 13.709/2018): dados coletados, finalidades, direitos do titular e canal do Encarregado (DPO).",
+        pag_lgpd.PRIVACIDADE,
     ),
 }

@@ -1,0 +1,126 @@
+# -*- coding: utf-8 -*-
+"""Página: Política de Privacidade (LGPD) e canal do titular de dados."""
+from build import ic, topo_pagina
+from tenant import TENANT
+
+_ENC = TENANT["encarregado"]
+_EMAILP = TENANT["email_privacidade"]
+_WPP_ADMIN = TENANT["whatsapp_admin"]
+_VER = TENANT["politica_versao"]
+_DATA = TENANT["politica_data"]
+
+
+def _li(titulo, texto):
+    return f'<li><strong>{titulo}</strong> {texto}</li>'
+
+
+PRIVACIDADE = topo_pagina(
+    "Política de Privacidade",
+    "Como o condomínio trata os seus dados pessoais, conforme a Lei Geral de "
+    "Proteção de Dados (Lei nº 13.709/2018).",
+    "Privacidade") + f"""
+<section class="secao">
+  <div class="container" style="max-width:860px">
+    <div class="nota">
+      <strong>Versão {_VER} · {_DATA}.</strong> Este portal e o sistema de gestão do
+      condomínio são operados em nome do <strong>{TENANT['nome']}</strong>
+      (CNPJ 63.656.388/0001-01), controlador dos dados aqui descritos. Esta política
+      explica o que coletamos, por quê, com quem compartilhamos e como você exerce
+      os seus direitos.
+    </div>
+
+    <span class="olho mt-40">1. Quais dados tratamos</span>
+    <h2>Dados pessoais coletados</h2>
+    <p class="sub">Tratamos apenas o necessário para administrar o condomínio e prestar
+    os serviços do portal.</p>
+    <ul class="regra-lista mt-8">
+      {_li('Cadastro do morador:', 'nome, unidade, tipo de vínculo (proprietário/inquilino/dependente), CPF, e-mail e telefone.')}
+      {_li('Acesso ao sistema:', 'e-mail de login, papel de acesso e registros de uso (auditoria) das ações realizadas no painel.')}
+      {_li('Financeiro:', 'taxas, cobranças, situação de pagamento e 2ª via — restritos ao próprio morador e à gestão/administradora.')}
+      {_li('Portaria:', 'encomendas (destinatário, transportadora, foto da etiqueta) e visitantes pré-autorizados.')}
+      {_li('Imagem:', 'foto do morador, quando cadastrada, usada para identificação na portaria e controle de acesso.')}
+      {_li('Dado biométrico (facial):', 'quando o condomínio adota reconhecimento facial no controle de acesso. É dado pessoal SENSÍVEL (art. 11 da LGPD) e só é tratado mediante CONSENTIMENTO ESPECÍFICO E DESTACADO do titular.')}
+      {_li('Comunicação:', 'mensagens enviadas ao assistente Coral Assist e aos canais de atendimento.')}
+    </ul>
+
+    <span class="olho mt-40">2. Por que tratamos (finalidade e base legal)</span>
+    <h2>Finalidades e bases legais</h2>
+    <ul class="regra-lista mt-8">
+      {_li('Administração do condomínio:', 'cumprimento de obrigação legal e da convenção condominial (arts. 7º, II e 7º, V da LGPD).')}
+      {_li('Segurança e controle de acesso:', 'legítimo interesse na segurança de moradores e do patrimônio (art. 7º, IX).')}
+      {_li('Biometria facial:', 'consentimento específico do titular (art. 11, I). A recusa não impede o acesso — há alternativa não biométrica (chave/tag/portaria).')}
+      {_li('Cobrança e financeiro:', 'execução de obrigações do condômino e exercício regular de direitos (arts. 7º, VI e 7º, II).')}
+      {_li('Comunicados e atendimento:', 'legítimo interesse na comunicação com os moradores (art. 7º, IX).')}
+    </ul>
+
+    <span class="olho mt-40">3. Com quem compartilhamos</span>
+    <h2>Compartilhamento e operadores</h2>
+    <p class="sub">Não vendemos dados. Compartilhamos o mínimo, com quem opera serviços
+    para o condomínio, sob contrato e dever de sigilo.</p>
+    <ul class="regra-lista mt-8">
+      {_li('Administradora do condomínio:', 'na qualidade de OPERADORA, para gestão de comunicados, documentos e indicadores.')}
+      {_li('Garantidora / meios de cobrança:', 'para emissão e conciliação de boletos e cobranças, quando aplicável.')}
+      {_li('Provedores de tecnologia:', 'infraestrutura de hospedagem, banco de dados, envio de e-mails e o modelo de IA do assistente — todos como operadores, tratando dados só sob instrução do condomínio.')}
+      {_li('Autoridades:', 'quando houver obrigação legal ou requisição de autoridade competente.')}
+    </ul>
+
+    <span class="olho mt-40">4. Por quanto tempo guardamos</span>
+    <h2>Retenção e descarte</h2>
+    <p>Mantemos os dados enquanto durar o vínculo do morador com o condomínio e pelos
+    prazos legais aplicáveis (fiscais, contábeis e de prescrição). Encerrado o vínculo
+    e os prazos, os dados são eliminados ou anonimizados. Registros biométricos são
+    excluídos ao término do vínculo ou à revogação do consentimento, o que ocorrer antes.</p>
+
+    <span class="olho mt-40">5. Seus direitos</span>
+    <h2>Direitos do titular (art. 18 da LGPD)</h2>
+    <p class="sub">Você pode, a qualquer tempo e gratuitamente, solicitar:</p>
+    <ul class="regra-lista mt-8">
+      <li>Confirmação de que tratamos seus dados e acesso a eles;</li>
+      <li>Correção de dados incompletos, inexatos ou desatualizados;</li>
+      <li>Anonimização, bloqueio ou eliminação de dados desnecessários ou tratados em desconformidade;</li>
+      <li>Portabilidade e informação sobre com quem compartilhamos;</li>
+      <li>Eliminação dos dados tratados com base no seu consentimento;</li>
+      <li>Revogação do consentimento — em especial o da biometria facial — a qualquer momento.</li>
+    </ul>
+
+    <span class="olho mt-40">6. Fale com o Encarregado</span>
+    <h2>Canal de privacidade (DPO)</h2>
+    <div class="grade g2 mt-24">
+      <div class="card">
+        <span class="icone-caixa">__I_ESC__</span>
+        <h3>Encarregado pelo Tratamento de Dados</h3>
+        <p>{_ENC}</p>
+      </div>
+      <div class="card">
+        <span class="icone-caixa turq">__I_MAIL__</span>
+        <h3>Como solicitar</h3>
+        <p>E-mail: <a href="mailto:{_EMAILP}?subject=LGPD%20-%20Direitos%20do%20titular">{_EMAILP}</a><br>
+        WhatsApp da administração: <a href="https://wa.me/{_WPP_ADMIN}" target="_blank" rel="noopener">falar agora</a></p>
+      </div>
+    </div>
+    <div class="nota mt-24">Respondemos os pedidos nos prazos da LGPD. Se entender que
+    seus direitos não foram atendidos, você pode acionar a Autoridade Nacional de
+    Proteção de Dados (ANPD).</div>
+
+    <span class="olho mt-40">7. Segurança e cookies</span>
+    <h2>Como protegemos</h2>
+    <p>Adotamos controle de acesso por papel, isolamento por unidade, criptografia em
+    trânsito, armazenamento restrito de documentos e imagens (acesso por link assinado)
+    e registro de auditoria das ações. O portal usa apenas armazenamento técnico no seu
+    navegador (sessão de login) — <strong>não usamos cookies de rastreamento ou
+    publicidade</strong>.</p>
+
+    <span class="olho mt-40">8. Menores e atualizações</span>
+    <h2>Dependentes e mudanças nesta política</h2>
+    <p>Dados de dependentes menores são tratados no interesse do morador responsável e
+    limitados à finalidade condominial. Podemos atualizar esta política; a versão vigente
+    é sempre a publicada nesta página, com data e número de versão no topo.</p>
+
+    <p class="sub mt-40" style="text-align:center">Dúvidas? Fale com o Encarregado pelo
+    canal acima ou pela página de <a href="contato.html">Contato</a>.</p>
+  </div>
+</section>
+"""
+
+PRIVACIDADE = (PRIVACIDADE.replace("__I_ESC__", ic("escudo"))
+               .replace("__I_MAIL__", ic("email")))

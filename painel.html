@@ -209,6 +209,10 @@
               </div>
             </div>
             <p class="sub" style="margin:6px 0 0;font-size:12px">A foto é anexada ao salvar. Pode carregar um arquivo ou tirar na hora.</p>
+            <label id="mf-consent-wrap" style="display:none;margin-top:8px;font-size:12px;color:var(--marinho);align-items:flex-start;gap:7px">
+              <input type="checkbox" id="mf-consent" style="margin-top:2px">
+              <span>Confirmo que o morador <strong>autorizou o uso da imagem</strong> para identificação/controle de acesso, conforme a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> (LGPD, art. 11). O consentimento fica registrado.</span>
+            </label>
           </div>
         </div>
         <button class="acao" id="m-add">Adicionar à unidade</button>
@@ -237,6 +241,10 @@
                 <button class="acao" id="dm-cam-cancelar" style="padding:6px 12px;font-size:12.5px;background:var(--suave);margin-left:6px">Cancelar</button>
               </div>
             </div>
+            <label style="display:flex;margin-top:10px;font-size:12px;color:var(--marinho);align-items:flex-start;gap:7px">
+              <input type="checkbox" id="dm-consent" style="margin-top:2px">
+              <span>Confirmo que o morador <strong>autorizou o uso da imagem</strong> para identificação/controle de acesso (LGPD, art. 11 — <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>). O consentimento fica registrado.</span>
+            </label>
             <button class="acao" id="dm-foto-salvar" style="margin-top:10px;padding:8px 16px;font-size:13px">Salvar foto</button>
             <p class="msg" id="dm-foto-msg"></p>
           </div>
@@ -1532,6 +1540,10 @@
         email: $("m-email").value.trim() || null,
         telefone: $("m-tel").value.trim() || null
       };
+      // LGPD: a foto (imagem/facial) só é anexada com consentimento do morador.
+      if (MF_FOTO_PENDENTE && !$("mf-consent").checked) {
+        msg.textContent = "Para anexar a foto, confirme o consentimento do morador (LGPD)."; msg.className = "msg err"; return;
+      }
       this.disabled = true;
       const res = M_EDIT_ID
         ? await sb.from("moradores").update(registro).eq("id", M_EDIT_ID).select("id").single()
@@ -1543,7 +1555,11 @@
         const ext = (MF_FOTO_PENDENTE.type && MF_FOTO_PENDENTE.type.indexOf("png") > -1) ? "png" : "jpg";
         const caminho = registro.unidade_id + "/" + moradorId + "-" + Date.now() + "." + ext;
         const up = await sb.storage.from("moradores-fotos").upload(caminho, MF_FOTO_PENDENTE, { upsert: true, contentType: MF_FOTO_PENDENTE.type || "image/jpeg" });
-        if (!up.error) await sb.from("moradores").update({ foto_url: caminho }).eq("id", moradorId);
+        if (!up.error) {
+          await sb.from("moradores").update({ foto_url: caminho }).eq("id", moradorId);
+          // Registro do consentimento (LGPD) — fire-and-forget; não quebra se a migração ainda não rodou.
+          sb.from("consentimentos").insert({ morador_id: moradorId, unidade_id: registro.unidade_id, finalidade: "imagem_identificacao", texto_versao: "1.0", concedido: true }).then(function () {}, function () {});
+        }
         MF_FOTO_PENDENTE = null;
       }
       this.disabled = false;
@@ -1578,7 +1594,7 @@
       $("dm-foto-salvar").addEventListener("click", salvarFotoMorador);
       // Foto no FORMULÁRIO de cadastro (upload + câmera)
       $("mf-foto-file").addEventListener("change", function () {
-        const f = this.files[0]; if (f) { MF_FOTO_PENDENTE = f; $("mf-foto-img").src = URL.createObjectURL(f); }
+        const f = this.files[0]; if (f) { MF_FOTO_PENDENTE = f; $("mf-foto-img").src = URL.createObjectURL(f); mostrarConsentFoto(); }
       });
       $("mf-foto-cam").addEventListener("click", iniciarCamMoradorForm);
       $("mf-cam-tirar").addEventListener("click", capturarMoradorForm);
@@ -1600,12 +1616,17 @@
       const v = $("mf-cam-video");
       const c = document.createElement("canvas"); c.width = v.videoWidth || 320; c.height = v.videoHeight || 240;
       c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-      c.toBlob(function (blob) { if (!blob) return; MF_FOTO_PENDENTE = blob; $("mf-foto-img").src = URL.createObjectURL(blob); pararCamMoradorForm(); }, "image/jpeg", 0.85);
+      c.toBlob(function (blob) { if (!blob) return; MF_FOTO_PENDENTE = blob; $("mf-foto-img").src = URL.createObjectURL(blob); mostrarConsentFoto(); pararCamMoradorForm(); }, "image/jpeg", 0.85);
+    }
+    function mostrarConsentFoto() {
+      const w = $("mf-consent-wrap"); if (w) w.style.display = "flex";
     }
     function limparFotoFormMorador() {
       MF_FOTO_PENDENTE = null; pararCamMoradorForm();
       if ($("mf-foto-file")) $("mf-foto-file").value = "";
       if ($("mf-foto-img")) $("mf-foto-img").src = "";
+      if ($("mf-consent")) $("mf-consent").checked = false;
+      if ($("mf-consent-wrap")) $("mf-consent-wrap").style.display = "none";
     }
     var DM_FOTO_PENDENTE = null, DM_STREAM = null;
     function iniciarWebcamMorador() {
@@ -1633,6 +1654,7 @@
       const msg = $("dm-foto-msg"); msg.className = "msg"; msg.textContent = "";
       if (!DM_MORADOR) return;
       if (!DM_FOTO_PENDENTE) { msg.textContent = "Escolha um arquivo ou capture pela webcam."; msg.className = "msg err"; return; }
+      if (!$("dm-consent").checked) { msg.textContent = "Confirme o consentimento do morador para usar a imagem (LGPD)."; msg.className = "msg err"; return; }
       $("dm-foto-salvar").disabled = true; msg.textContent = "Salvando…";
       const ext = (DM_FOTO_PENDENTE.type && DM_FOTO_PENDENTE.type.indexOf("png") > -1) ? "png" : "jpg";
       const caminho = DM_MORADOR.unidade_id + "/" + DM_MORADOR.id + "-" + Date.now() + "." + ext;
@@ -1642,7 +1664,9 @@
       $("dm-foto-salvar").disabled = false;
       if (error) { msg.textContent = "Erro ao salvar: " + error.message; msg.className = "msg err"; return; }
       DM_MORADOR.foto_url = caminho; DM_FOTO_PENDENTE = null;
+      sb.from("consentimentos").insert({ morador_id: DM_MORADOR.id, unidade_id: DM_MORADOR.unidade_id, finalidade: "imagem_identificacao", texto_versao: "1.0", concedido: true }).then(function () {}, function () {});
       registrarAuditoria("atualizar", "morador", DM_MORADOR.id, "Foto do morador " + DM_MORADOR.nome + " atualizada");
+      $("dm-consent").checked = false;
       msg.textContent = "Foto salva no cadastro."; msg.className = "msg ok";
     }
 
