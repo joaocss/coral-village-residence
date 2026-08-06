@@ -3152,8 +3152,11 @@
               if (perm !== "granted") { alert("Permissão de notificações negada no navegador."); btn.disabled = false; return; }
               var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveB64ParaUint8(chave) });
               var r2 = await api("/api/push/inscrever", "POST", { subscription: sub.toJSON() });
-              if (!r2.ok) { alert("Não foi possível ativar os avisos agora."); try { await sub.unsubscribe(); } catch (e) {} }
-              else inscricao = sub;
+              if (!r2.ok) {
+                var det = (r2.dados && (r2.dados.detalhe || r2.dados.erro)) || "erro desconhecido";
+                alert("Não foi possível ativar os avisos: " + det);
+                try { await sub.unsubscribe(); } catch (e) {}
+              } else inscricao = sub;
             }
           } catch (e) { alert("Erro ao configurar avisos: " + (e.message || e)); }
           btn.disabled = false; pinta();
