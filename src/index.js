@@ -1256,6 +1256,9 @@ async function tratarReservaNotificar(request, env) {
         "<p><a href='" + TENANT.site + "/painel.html'>Abrir o painel para aprovar/recusar</a></p><p>— " + escHtml(TENANT.nome) + "</p>";
       await enviarEmail(env, gestores, "Nova solicitação de reserva — " + TENANT.nome, htmlG);
     }
+    // Push (PWA) para a gestão inscrita.
+    await enviarPushParaPapeis(env, ["sindico", "subsindico", "supervisor", "administradora"],
+      { title: "Nova reserva para aprovar", body: (b.area || "Reserva") + " · " + (b.unidade || ""), url: "/painel.html", tag: "reserva" });
     // 2) Confirmação ao morador.
     if (b.solicitante_email) {
       const htmlM = "<p>Olá " + escHtml(b.solicitante_nome || "morador") + ",</p>" +
@@ -1324,6 +1327,10 @@ async function tratarComunicadoEnviar(request, env) {
   for (let i = 0; i < destinos.length; i++) {
     const env_r = await enviarEmail(env, destinos[i], "Comunicado — Coral Village Residence", html);
     if (env_r.ok) enviados++; else falhas++;
+  }
+  // Push (PWA): avisa os moradores inscritos quando o comunicado é para todos.
+  if (alcance === "todos") {
+    await enviarPushParaPapeis(env, ["morador"], { title: "Novo comunicado", body: titulo, url: "/painel.html", tag: "comunicado" });
   }
   return responderJson({ ok: true, enviados: enviados, falhas: falhas }, 200, origem);
 }
@@ -1759,6 +1766,166 @@ async function tratarWhatsappTestar(request, env) {
   return responderJson({ ok: true }, 200, origem);
 }
 
+// ============================================================
+// PUSH (Web Push / PWA etapa 2) — RFC 8291 (aes128gcm) + VAPID (ES256).
+// INERTE até definir os secrets VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (e, opcional,
+// VAPID_SUBJECT = "mailto:..."). Gere o par com:  npx web-push generate-vapid-keys
+// Guarda as inscrições em push_inscricoes (db/push-subscriptions.sql, RLS => só
+// service key). O service worker (sw.js) já tem os handlers 'push'/'notificationclick'.
+// ============================================================
+function pushConfigurado(env) {
+  return !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.SUPABASE_URL && env.SUPABASE_SERVICE_KEY);
+}
+function b64urlParaBytes(s) {
+  s = String(s).replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function bytesParaB64url(bytes) {
+  const b = new Uint8Array(bytes);
+  let bin = "";
+  for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function concatBytes() {
+  let total = 0;
+  for (let i = 0; i < arguments.length; i++) total += arguments[i].length;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (let i = 0; i < arguments.length; i++) { out.set(arguments[i], off); off += arguments[i].length; }
+  return out;
+}
+async function hmacSha256(chaveBytes, dadosBytes) {
+  const k = await crypto.subtle.importKey("raw", chaveBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, dadosBytes));
+}
+// HKDF com saída <= 32 bytes (um bloco), suficiente para Web Push.
+async function hkdf(salt, ikm, info, tam) {
+  const prk = await hmacSha256(salt, ikm);
+  const t = await hmacSha256(prk, concatBytes(info, new Uint8Array([1])));
+  return t.slice(0, tam);
+}
+function emailDoFrom() {
+  const m = /<([^>]+)>/.exec(TENANT.emailFrom);
+  return m ? m[1] : TENANT.emailFrom;
+}
+async function importarChaveVapid(env) {
+  const pub = b64urlParaBytes(env.VAPID_PUBLIC_KEY);   // 65 bytes: 0x04 || x(32) || y(32)
+  const jwk = {
+    kty: "EC", crv: "P-256",
+    x: bytesParaB64url(pub.slice(1, 33)),
+    y: bytesParaB64url(pub.slice(33, 65)),
+    d: env.VAPID_PRIVATE_KEY, ext: true
+  };
+  return crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+}
+async function gerarJwtVapid(env, aud) {
+  const enc = new TextEncoder();
+  const header = bytesParaB64url(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const payload = bytesParaB64url(enc.encode(JSON.stringify({
+    aud: aud,
+    exp: Math.floor(Date.now() / 1000) + 12 * 3600,
+    sub: env.VAPID_SUBJECT || ("mailto:" + emailDoFrom())
+  })));
+  const chave = await importarChaveVapid(env);
+  const assinatura = new Uint8Array(await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, chave, enc.encode(header + "." + payload)));
+  return header + "." + payload + "." + bytesParaB64url(assinatura);
+}
+// Cifra o payload conforme RFC 8291/8188 (aes128gcm). Devolve o corpo pronto.
+async function cifrarWebPush(payloadBytes, p256dhB64, authB64) {
+  const enc = new TextEncoder();
+  const clientePub = b64urlParaBytes(p256dhB64);   // 65 bytes
+  const authSecret = b64urlParaBytes(authB64);     // 16 bytes
+  const par = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const servidorPub = new Uint8Array(await crypto.subtle.exportKey("raw", par.publicKey)); // 65 bytes
+  const clienteChave = await crypto.subtle.importKey("raw", clientePub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: clienteChave }, par.privateKey, 256));
+  const infoKey = concatBytes(enc.encode("WebPush: info\0"), clientePub, servidorPub);
+  const ikm = await hkdf(authSecret, ecdh, infoKey, 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const registro = concatBytes(payloadBytes, new Uint8Array([2])); // delimitador do último registro
+  const chaveAes = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["encrypt"]);
+  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, chaveAes, registro));
+  // cabeçalho aes128gcm: salt(16) || rs(4, big-endian=4096) || idlen(1) || keyid(servidorPub)
+  const rs = new Uint8Array([0, 0, 16, 0]);
+  const idlen = new Uint8Array([servidorPub.length]);
+  return concatBytes(salt, rs, idlen, servidorPub, cifrado);
+}
+async function enviarPush(env, sub, payloadObj) {
+  const aud = new URL(sub.endpoint).origin;
+  const jwt = await gerarJwtVapid(env, aud);
+  const corpo = await cifrarWebPush(new TextEncoder().encode(JSON.stringify(payloadObj)), sub.p256dh, sub.auth);
+  const r = await fetch(sub.endpoint, {
+    method: "POST",
+    headers: {
+      "Authorization": "vapid t=" + jwt + ", k=" + env.VAPID_PUBLIC_KEY,
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream",
+      "TTL": "86400"
+    },
+    body: corpo
+  });
+  if (r.status === 404 || r.status === 410) {
+    await fetch(env.SUPABASE_URL + "/rest/v1/push_inscricoes?endpoint=eq." + encodeURIComponent(sub.endpoint),
+      { method: "DELETE", headers: cabecalhoServico(env) });
+  }
+  return r.ok;
+}
+// Dispara push para todos os inscritos com um dos papéis. Fire-and-forget seguro:
+// se o VAPID não estiver configurado, sai sem erro. Nunca lança para o chamador.
+async function enviarPushParaPapeis(env, papeis, payloadObj) {
+  try {
+    if (!pushConfigurado(env)) return 0;
+    const lista = "(" + papeis.join(",") + ")";
+    const r = await fetch(env.SUPABASE_URL +
+      "/rest/v1/push_inscricoes?select=endpoint,p256dh,auth&papel=in." + encodeURIComponent(lista),
+      { headers: cabecalhoServico(env) });
+    if (!r.ok) return 0;
+    const subs = await r.json();
+    let n = 0;
+    for (let i = 0; i < subs.length; i++) { try { if (await enviarPush(env, subs[i], payloadObj)) n++; } catch (e) {} }
+    return n;
+  } catch (e) { return 0; }
+}
+function tratarPushChave(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  return responderJson({ chave: env.VAPID_PUBLIC_KEY || null, ativo: pushConfigurado(env) }, 200, origem);
+}
+async function tratarPushInscrever(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const sub = b && b.subscription ? b.subscription : b;
+  if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth)
+    return responderJson({ erro: "inscrição inválida" }, 400, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  const linha = { usuario_id: u.id, papel: papel, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth };
+  const r = await fetch(env.SUPABASE_URL + "/rest/v1/push_inscricoes?on_conflict=endpoint", {
+    method: "POST",
+    headers: Object.assign({}, cabecalhoServico(env), { Prefer: "resolution=merge-duplicates,return=minimal" }),
+    body: JSON.stringify(linha)
+  });
+  if (!r.ok) return responderJson({ erro: "falha ao salvar", detalhe: (await r.text()).slice(0, 200) }, 500, origem);
+  return responderJson({ ok: true }, 200, origem);
+}
+async function tratarPushCancelar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  if (!b || !b.endpoint) return responderJson({ erro: "endpoint ausente" }, 400, origem);
+  await fetch(env.SUPABASE_URL + "/rest/v1/push_inscricoes?endpoint=eq." + encodeURIComponent(b.endpoint),
+    { method: "DELETE", headers: cabecalhoServico(env) });
+  return responderJson({ ok: true }, 200, origem);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -1858,6 +2025,21 @@ export default {
     if (url.pathname === "/api/reserva/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarReservaNotificar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/push/chave") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "GET") return tratarPushChave(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/push/inscrever") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarPushInscrever(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/push/cancelar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarPushCancelar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/encomenda/notificar") {

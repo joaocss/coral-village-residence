@@ -123,6 +123,7 @@
     <img src="logo-simbolo-branco.svg" alt="">
     <b>Painel administrativo</b>
     <div class="quem"><span id="nome"></span><br><span class="papel" id="papel"></span></div>
+    <button id="btn-notif" style="display:none;margin-right:8px" title="Receber avisos no aparelho">🔔 Ativar avisos</button>
     <button id="sair">Sair</button>
   </div>
 
@@ -1398,6 +1399,7 @@
         ].map(function (s) { return { id: s.id, rotulo: s.rotulo, visivel: s.visivel && modOn(s.mod) }; });
         montarAbas(SECOES);
         registrarAcesso();
+        pushInit();
 
         const mostrar = function (id) { const s = SECOES.find(function (x) { return x.id === id; }); return s && s.visivel; };
 
@@ -3116,6 +3118,47 @@
         sessionStorage.setItem("cv_acesso_logado", "1");
         await api("/api/monitor/acesso", "POST", { nome: (PERFIL && PERFIL.nome) || null });
       } catch (e) { /* silencioso: monitoramento nunca atrapalha o painel */ }
+    }
+
+    // ---- PUSH (PWA etapa 2) — botão "Ativar avisos" ----
+    function chaveB64ParaUint8(base64) {
+      var pad = "=".repeat((4 - base64.length % 4) % 4);
+      var b64 = (base64 + pad).replace(/-/g, "+").replace(/_/g, "/");
+      var raw = atob(b64), out = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
+    async function pushInit() {
+      try {
+        var btn = $("btn-notif");
+        if (!btn || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+        var res = await api("/api/push/chave", "GET");
+        if (!res.ok || !res.dados || !res.dados.ativo || !res.dados.chave) return; // push não configurado no servidor
+        var chave = res.dados.chave;
+        var reg = await navigator.serviceWorker.ready;
+        var inscricao = await reg.pushManager.getSubscription();
+        function pinta() { btn.style.display = ""; btn.textContent = inscricao ? "🔔 Avisos ativos" : "🔔 Ativar avisos"; }
+        pinta();
+        btn.onclick = async function () {
+          btn.disabled = true;
+          try {
+            if (inscricao) {
+              var ep = inscricao.endpoint;
+              try { await inscricao.unsubscribe(); } catch (e) {}
+              await api("/api/push/cancelar", "POST", { endpoint: ep });
+              inscricao = null;
+            } else {
+              var perm = await Notification.requestPermission();
+              if (perm !== "granted") { alert("Permissão de notificações negada no navegador."); btn.disabled = false; return; }
+              var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveB64ParaUint8(chave) });
+              var r2 = await api("/api/push/inscrever", "POST", { subscription: sub.toJSON() });
+              if (!r2.ok) { alert("Não foi possível ativar os avisos agora."); try { await sub.unsubscribe(); } catch (e) {} }
+              else inscricao = sub;
+            }
+          } catch (e) { alert("Erro ao configurar avisos: " + (e.message || e)); }
+          btn.disabled = false; pinta();
+        };
+      } catch (e) { /* silencioso */ }
     }
 
     var MON_DADOS = null;
