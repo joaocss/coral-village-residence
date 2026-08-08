@@ -32,6 +32,10 @@ const TENANT = {
   assinatura: "Administração — Coral Village Residence"
 };
 
+// Links wa.me clicaveis derivados dos numeros do TENANT (clone-safe: mude so o TENANT).
+const WA_ADMIN = "https://wa.me/55" + TENANT.whatsapp.replace(/\D/g, "");
+const WA_PORTARIA = "https://wa.me/55" + TENANT.portaria.replace(/\D/g, "");
+
 const INSTRUCAO_SISTEMA = [
   "Você é o Coral Assist, assistente do condomínio Coral Village Residence.",
   "Responda SOMENTE com base nos TRECHOS fornecidos abaixo.",
@@ -57,7 +61,10 @@ const INSTRUCAO_SISTEMA = [
   "acrescente que é obrigatório apresentar ART (Anotação de Responsabilidade Técnica)",
   "ou RRT (Registro de Responsabilidade Técnica) para essa instalação, além das",
   "demais orientações da resposta.",
-  "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li> e <strong>."
+  "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li>, <strong> e <a>.",
+  "Ao orientar o contato com a administração ou a portaria, SEMPRE inclua o WhatsApp como LINK CLICÁVEL: " +
+    "administração <a href=\"" + WA_ADMIN + "\">" + TENANT.whatsapp + "</a> e " +
+    "portaria <a href=\"" + WA_PORTARIA + "\">" + TENANT.portaria + "</a>."
 ].join(" ");
 
 // Instrução extra do chat PÚBLICO (sem login): não informar valores financeiros.
