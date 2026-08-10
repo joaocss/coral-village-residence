@@ -513,7 +513,7 @@ ASSIST = topo_pagina(
             <input type="text" id="assistEntradaFull" placeholder="Ex.: posso fazer obra no sábado?" autocomplete="off">
             <button type="submit" aria-label="Enviar">__I_ENV__</button>
           </form>
-          <p class="assist-aviso">Protótipo com base de demonstração. Em produção, as respostas virão do RAG conectado aos documentos oficiais.</p>
+          <p class="assist-aviso">As respostas são geradas a partir dos documentos oficiais do condomínio (convenção, regimento, manuais) e sempre indicam a fonte. Em caso de dúvida, confirme com a administração.</p>
         </div>
       </div>
 
@@ -563,7 +563,7 @@ ASSIST = topo_pagina(
       <div class="card"><span class="icone-caixa turq">__I_CHAT2__</span><h3>4. Resposta</h3><p>O modelo redige a resposta usando apenas esses trechos, e cita a fonte.</p></div>
     </div>
     <div class="nota mt-40">
-      <strong>Estado atual:</strong> esta página é um protótipo funcional com base de demonstração, cobrindo as perguntas mais comuns. A conexão ao acervo completo (cerca de 1 GB de plantas, manual, regimento, convenção e demais arquivos) é a próxima etapa do projeto.
+      <strong>Como funciona:</strong> o Coral Assist responde a partir do acervo oficial do condomínio — convenção, regimento interno, manuais, atas e comunicados — indexado e pesquisado por trecho. Cada resposta cita o documento de origem e, quando não encontra a informação, orienta procurar a administração em vez de arriscar. Moradores logados enxergam também conteúdos restritos.
     </div>
   </div>
 </section>

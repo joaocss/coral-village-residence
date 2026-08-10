@@ -61,6 +61,13 @@ const INSTRUCAO_SISTEMA = [
   "acrescente que é obrigatório apresentar ART (Anotação de Responsabilidade Técnica)",
   "ou RRT (Registro de Responsabilidade Técnica) para essa instalação, além das",
   "demais orientações da resposta.",
+  "(c) SEGUNDA VIA DE BOLETO: a emissão da 2ª via NÃO é com a administradora, e sim",
+  "com a garantidora DSC. Deixe isso claro e, quando os trechos trouxerem os canais",
+  "da DSC, forneça o SITE da DSC e o WhatsApp da DSC como LINKS CLICÁVEIS.",
+  "(d) RESERVAS de áreas comuns são feitas pelo aplicativo GRUVI, não pelo portal do",
+  "site; oriente o morador a usar o GRUVI.",
+  "Sempre que um trecho trouxer um site oficial (URL) ou um número de WhatsApp,",
+  "apresente-o como LINK CLICÁVEL (<a href=\"...\">). Para WhatsApp, use https://wa.me/<DDI><numero>.",
   "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li>, <strong> e <a>.",
   "Ao orientar o contato com a administração ou a portaria, SEMPRE inclua o WhatsApp como LINK CLICÁVEL: " +
     "administração <a href=\"" + WA_ADMIN + "\">" + TENANT.whatsapp + "</a> e " +
@@ -155,7 +162,21 @@ function tratarOptions(env) {
 // Núcleo do RAG: embedding -> busca pgvector (restrita aos `niveis`) -> resposta.
 // Reutilizado pelo chat público (niveis=['publico']) e pelo chat de contratos
 // (niveis=['contrato'], só gestão). Retorna { resposta, fonte } ou { resposta:null }.
-async function responderRag(env, pergunta, niveis, instrucao, historico) {
+// Saneia o histórico vindo do cliente (fronteira de confiança): só pares
+// user/assistant, últimas ~6 mensagens, cada texto truncado.
+function sanitizarHistorico(historico) {
+  if (!Array.isArray(historico)) return [];
+  return historico
+    .filter(function (m) { return m && (m.papel === "user" || m.papel === "assistant") && m.texto; })
+    .slice(-6)
+    .map(function (m) { return { papel: m.papel, texto: String(m.texto).slice(0, MAX_CARACTERES_PERGUNTA) }; });
+}
+
+// Passo 1 do RAG: embedding (enriquecido pelo histórico) -> busca pgvector ->
+// contexto + fontes. Sem trecho relevante retorna null (o chamador responde
+// "não sei", nunca inventa). `fontes` traz os rótulos distintos no nível de
+// artigo (até 4); `fonte` é o rótulo-base agregado (compat de log).
+async function prepararRag(env, pergunta, niveis, historico) {
   historico = Array.isArray(historico) ? historico : [];
   // Para follow-ups ("e o prazo dele?"), enriquece a consulta com a última
   // pergunta do usuário — melhora a recuperação sem depender só do pronome.
@@ -163,7 +184,6 @@ async function responderRag(env, pergunta, niveis, instrucao, historico) {
   for (let i = historico.length - 1; i >= 0; i--) {
     if (historico[i].papel === "user") { consulta = historico[i].texto + " " + pergunta; break; }
   }
-  // 1) Embedding da pergunta (enriquecida com o contexto da conversa)
   const emb = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
     headers: {
@@ -178,7 +198,6 @@ async function responderRag(env, pergunta, niveis, instrucao, historico) {
   if (!emb.ok) throw new Error("embedding " + emb.status);
   const vetor = (await emb.json()).data[0].embedding;
 
-  // 2) Busca dos trechos no Supabase (função pgvector buscar_documentos)
   const busca = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/buscar_documentos", {
     method: "POST",
     headers: {
@@ -195,22 +214,45 @@ async function responderRag(env, pergunta, niveis, instrucao, historico) {
   });
   if (!busca.ok) throw new Error("supabase " + busca.status);
   const trechos = await busca.json();
-  if (!Array.isArray(trechos) || trechos.length === 0) return { resposta: null };
+  if (!Array.isArray(trechos) || trechos.length === 0) return null;
 
-  // 3) Contexto e fontes distintas
   const contexto = trechos
     .map(function (t, i) {
       return "[" + (i + 1) + "] (" + (t.fonte || "documento") + ")\n" + t.conteudo;
     })
     .join("\n\n");
+  // Fontes ricas: rótulos distintos no nível de artigo (até 4), preservando "§/Art.".
   const fontes = [];
   trechos.forEach(function (t) {
-    const base = (t.fonte || "documento").split(" · Art")[0].trim();
-    if (base && fontes.indexOf(base) === -1) fontes.push(base);
+    const f = (t.fonte || "documento").trim();
+    if (f && fontes.indexOf(f) === -1) fontes.push(f);
   });
-  const fonte = fontes.slice(0, 2).join(" · ");
+  // Rótulo-base agregado (sem "· Art"), até 2 — usado no log/registro.
+  const bases = [];
+  trechos.forEach(function (t) {
+    const b = (t.fonte || "documento").split(" · Art")[0].trim();
+    if (b && bases.indexOf(b) === -1) bases.push(b);
+  });
+  return { contexto: contexto, fonte: bases.slice(0, 2).join(" · "), fontes: fontes.slice(0, 4) };
+}
 
-  // 4) Geração da resposta
+// Passo 2: monta as mensagens do chat (system + histórico + TRECHOS/pergunta).
+// Compartilhado entre a resposta normal e a streaming.
+function mensagensChat(instrucao, historico, pergunta, contexto) {
+  historico = Array.isArray(historico) ? historico : [];
+  return [{ role: "system", content: instrucao }]
+    .concat(historico.map(function (m) {
+      return { role: m.papel === "assistant" ? "assistant" : "user",
+        content: String(m.texto || "").slice(0, MAX_CARACTERES_PERGUNTA) };
+    }))
+    .concat([{ role: "user", content: "TRECHOS:\n" + contexto + "\n\nPERGUNTA: " + pergunta }]);
+}
+
+// RAG não-streaming (usado por contratos e como fallback). Retorna
+// { resposta, fonte, fontes } ou { resposta: null }.
+async function responderRag(env, pergunta, niveis, instrucao, historico) {
+  const prep = await prepararRag(env, pergunta, niveis, historico);
+  if (!prep) return { resposta: null };
   const chat = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -221,12 +263,7 @@ async function responderRag(env, pergunta, niveis, instrucao, historico) {
       model: env.MODELO_CHAT || MODELO_CHAT_PADRAO,
       temperature: 0.2,
       max_tokens: 600,
-      messages: [{ role: "system", content: instrucao }]
-        .concat(historico.map(function (m) {
-          return { role: m.papel === "assistant" ? "assistant" : "user",
-            content: String(m.texto || "").slice(0, MAX_CARACTERES_PERGUNTA) };
-        }))
-        .concat([{ role: "user", content: "TRECHOS:\n" + contexto + "\n\nPERGUNTA: " + pergunta }])
+      messages: mensagensChat(instrucao, historico, pergunta, prep.contexto)
     })
   });
   if (!chat.ok) throw new Error("chat " + chat.status);
@@ -238,16 +275,91 @@ async function responderRag(env, pergunta, niveis, instrucao, historico) {
     ? chatJson.choices[0].message.content
     : "").trim();
   if (!texto) return { resposta: null };
-  return { resposta: texto, fonte: fonte };
+  return { resposta: texto, fonte: prep.fonte, fontes: prep.fontes };
+}
+
+// RAG streaming (NDJSON): emite {d: "delta"} por token e, no fim,
+// {done:true, fonte, fontes}. Sem trecho relevante emite {done:true, resposta:null}.
+// Registra a pergunta no monitor ao encerrar (com o texto acumulado).
+function responderRagStream(env, ctx, meta, pergunta, niveis, instrucao, historico, origem) {
+  const headers = {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Access-Control-Allow-Origin": origem,
+    "Cache-Control": "no-store"
+  };
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      function send(obj) { controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n")); }
+      let full = "";
+      let prep = null;
+      let erro = null;
+      try {
+        prep = await prepararRag(env, pergunta, niveis, historico);
+        if (!prep) {
+          send({ done: true, resposta: null });
+        } else {
+          const upstream = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + env.OPENAI_API_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: env.MODELO_CHAT || MODELO_CHAT_PADRAO,
+              temperature: 0.2,
+              max_tokens: 600,
+              stream: true,
+              messages: mensagensChat(instrucao, historico, pergunta, prep.contexto)
+            })
+          });
+          if (!upstream.ok || !upstream.body) throw new Error("chat " + upstream.status);
+          const reader = upstream.body.getReader();
+          let buffer = "";
+          for (;;) {
+            const r = await reader.read();
+            if (r.done) break;
+            buffer += decoder.decode(r.value, { stream: true });
+            let idx;
+            while ((idx = buffer.indexOf("\n")) >= 0) {
+              let linha = buffer.slice(0, idx); buffer = buffer.slice(idx + 1);
+              linha = linha.trim();
+              if (!linha || linha.indexOf("data:") !== 0) continue;
+              const dado = linha.slice(5).trim();
+              if (dado === "[DONE]") continue;
+              try {
+                const j = JSON.parse(dado);
+                const d = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+                if (d) { full += d; send({ d: d }); }
+              } catch (e) { /* linha parcial/keep-alive: ignora */ }
+            }
+          }
+          send({ done: true, fonte: prep.fonte, fontes: prep.fontes });
+        }
+      } catch (e) {
+        erro = (e && e.message) ? e.message : String(e);
+        // Fecha com o que houver; se nada foi enviado, o front cai no fallback.
+        send({ done: true, fonte: prep && prep.fonte, fontes: prep && prep.fontes, erro: true });
+      } finally {
+        registrarPergunta(env, ctx, meta,
+          { resposta: full || null, fonte: prep && prep.fonte, fontes: prep && prep.fontes }, erro);
+        try { controller.close(); } catch (e) { /* já fechado */ }
+      }
+    }
+  });
+  return new Response(stream, { headers });
 }
 
 // Lê o corpo do /api/chat. Devolve { pergunta, turnstileToken } ou null se inválido.
 function lerCorpoChat(request) {
   return request.json().then(function (corpo) {
-    if (!corpo) return { pergunta: "", turnstileToken: "" };
+    if (!corpo) return { pergunta: "", turnstileToken: "", historico: [], stream: false };
     return {
       pergunta: (corpo.pergunta ? String(corpo.pergunta) : "").trim(),
-      turnstileToken: corpo.turnstileToken ? String(corpo.turnstileToken) : ""
+      turnstileToken: corpo.turnstileToken ? String(corpo.turnstileToken) : "",
+      historico: sanitizarHistorico(corpo.historico),
+      stream: !!corpo.stream
     };
   }).catch(function () { return null; });
 }
@@ -309,9 +421,14 @@ async function tratarChat(request, env, ctx) {
       }
     } catch (e) { /* se o limitador falhar, não bloqueia o serviço */ }
   }
+  const historico = corpo.historico || [];
   const meta = { canal: "publico", papel: papel, usuario_id: usuarioId, pergunta: pergunta };
+  // Streaming (NDJSON): o próprio responderRagStream registra a pergunta ao fim.
+  if (corpo.stream) {
+    return responderRagStream(env, ctx, meta, pergunta, niveis, instrucao, historico, origem);
+  }
   try {
-    const r = await responderRag(env, pergunta, niveis, instrucao);
+    const r = await responderRag(env, pergunta, niveis, instrucao, historico);
     registrarPergunta(env, ctx, meta, r, null);
     return responderJson(r, 200, origem);
   } catch (e) {

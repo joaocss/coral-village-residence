@@ -248,8 +248,9 @@
   }
 
   /* ============================================================
-     CORAL ASSIST — base de demonstração
-     Em produção, esta função dá lugar à chamada do serviço de RAG.
+     CORAL ASSIST — base de respostas OFFLINE (fallback)
+     O assistente responde pelo RAG real (/api/chat). Esta base local só
+     é usada quando a rede falha, e a resposta é marcada como "modo offline".
      ============================================================ */
   var BASE = [
     {
@@ -385,9 +386,9 @@
 
   var SEM_RESPOSTA = "<p>Não encontrei essa informação nos documentos que consulto hoje.</p><p>Sugiro falar com a administração pelo WhatsApp <strong>(79) 98149-4415</strong> ou com a portaria pelo <strong>(79) 99105-8273</strong>. Prefiro dizer que não sei a arriscar uma resposta errada.</p>";
 
-  // Endpoint do backend do Coral Assist (Worker Cloudflare).
-  // Vazio = modo protótipo (base local). "/api/chat" = RAG real (Supabase+OpenAI).
-  // Em falha de rede, o site cai para a base local — nunca inventa resposta.
+  // Endpoint do backend do Coral Assist (Worker Cloudflare) — RAG real
+  // (Supabase + OpenAI), com streaming e memória de conversa. Em falha de rede,
+  // o site cai para a base local (marcada como "modo offline") — nunca inventa.
   var API_CHAT = "/api/chat";
 
   function normalizar(texto) {
@@ -444,6 +445,34 @@
       });
     })(raiz);
     return raiz.innerHTML;
+  }
+
+  // Texto puro a partir de HTML (para o preview enquanto a resposta faz streaming
+  // — evita mostrar tags/parciais quebradas) e para guardar no histórico.
+  function textoDeHtml(html) {
+    var d = document.createElement("div");
+    d.innerHTML = String(html || "");
+    return (d.textContent || d.innerText || "").trim();
+  }
+  function escaparTexto(t) {
+    return String(t == null ? "" : t).replace(/[&<>]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c];
+    });
+  }
+
+  // Selo de fontes: lista os documentos/artigos citados (reusa o estilo .fonte).
+  // `fontes` é o array rico (nível de artigo); cai para `fonte` (string) quando
+  // vier da base local. `offline` sinaliza resposta do fallback sem rede.
+  function montarFontes(fontes, fonte, offline) {
+    var itens = (fontes && fontes.length) ? fontes : (fonte ? [fonte] : []);
+    var selo = "";
+    if (itens.length) {
+      selo += '<span class="fonte">' + ICONE_FONTE + itens.map(escaparTexto).join(" · ") + "</span>";
+    }
+    if (offline) {
+      selo += '<span class="fonte" style="opacity:.7">modo offline — confirme com a administração</span>';
+    }
+    return selo;
   }
 
   // Decide a origem da resposta: backend RAG (se configurado) ou base local.
@@ -506,45 +535,78 @@
     });
   }
 
-  function obterResposta(pergunta) {
+  function obterResposta(pergunta, historico, onDelta) {
+    historico = historico || [];
     if (!API_CHAT) {
       return new Promise(function (resolve) {
-        setTimeout(function () { resolve(buscarResposta(pergunta)); },
-          620 + Math.min(pergunta.length * 12, 700));
+        setTimeout(function () {
+          var achado = buscarResposta(pergunta);
+          resolve(achado ? { resposta: achado.resposta, fonte: achado.fonte, offline: true } : null);
+        }, 500 + Math.min(pergunta.length * 12, 700));
       });
     }
     var cabecalhos = { "Content-Type": "application/json" };
     var tk = tokenSessao();
     if (tk) cabecalhos["Authorization"] = "Bearer " + tk;
     return obterTokenTurnstile().then(function (tsToken) {
-      var corpo = { pergunta: pergunta };
+      var corpo = { pergunta: pergunta, historico: historico, stream: true };
       if (tsToken) corpo.turnstileToken = tsToken;
       return fetch(API_CHAT, { method: "POST", headers: cabecalhos, body: JSON.stringify(corpo) });
     }).then(function (r) {
       // 429 = limite de perguntas: mostra a mensagem educada (não cai na base local).
       if (r.status === 429) {
         return r.json().then(function (d) {
-          return { limite: true, resposta: "<p>" + limparHtml((d && d.mensagem) || "Muitas perguntas em pouco tempo. Aguarde alguns minutos.") + "</p>", fonte: "" };
+          return { limite: true, resposta: "<p>" + limparHtml((d && d.mensagem) || "Muitas perguntas em pouco tempo. Aguarde alguns minutos.") + "</p>", fontes: [] };
         });
       }
       // 403 turnstile = falhou a verificação anti-robô.
       if (r.status === 403) {
         return r.json().then(function (d) {
-          if (d && d.turnstile) return { limite: true, resposta: "<p>" + limparHtml(d.mensagem || "Verificação de segurança falhou. Recarregue a página.") + "</p>", fonte: "" };
+          if (d && d.turnstile) return { limite: true, resposta: "<p>" + limparHtml(d.mensagem || "Verificação de segurança falhou. Recarregue a página.") + "</p>", fontes: [] };
           throw new Error("http 403");
         });
       }
       if (!r.ok) throw new Error("http " + r.status);
-      return r.json();
-    }).then(function (dados) {
-      if (dados && dados.limite) return dados;
-      if (dados && dados.resposta) {
-        return { resposta: limparHtml(dados.resposta), fonte: dados.fonte || "" };
-      }
-      return null;
+      // Streaming (NDJSON) quando o navegador suporta; senão, cai no JSON único.
+      if (r.body && r.body.getReader) return lerFluxo(r, onDelta);
+      return r.json().then(function (d) {
+        if (d && d.resposta) return { resposta: limparHtml(d.resposta), fontes: d.fontes || [], fonte: d.fonte || "" };
+        return null;
+      });
     }).catch(function () {
-      return buscarResposta(pergunta);
+      var achado = buscarResposta(pergunta);
+      return achado ? { resposta: achado.resposta, fonte: achado.fonte, offline: true } : null;
     });
+  }
+
+  // Lê o fluxo NDJSON do backend: {d:"delta"}* seguido de {done:true, fonte, fontes}.
+  // Chama onDelta(textoParcialPuro) enquanto cresce; resolve com o HTML final
+  // sanitizado + fontes. Sem conteúdo ("não sei"), resolve null.
+  function lerFluxo(r, onDelta) {
+    var reader = r.body.getReader();
+    var dec = new TextDecoder();
+    var buffer = "", full = "", meta = {};
+    function passo() {
+      return reader.read().then(function (res) {
+        if (res.done) return finalizar();
+        buffer += dec.decode(res.value, { stream: true });
+        var idx;
+        while ((idx = buffer.indexOf("\n")) >= 0) {
+          var linha = buffer.slice(0, idx); buffer = buffer.slice(idx + 1);
+          linha = linha.trim();
+          if (!linha) continue;
+          var j; try { j = JSON.parse(linha); } catch (e) { continue; }
+          if (j.d) { full += j.d; if (onDelta) onDelta(textoDeHtml(full)); }
+          if (j.done) meta = j;
+        }
+        return passo();
+      });
+    }
+    function finalizar() {
+      if (!full) return null;
+      return { resposta: limparHtml(full), fontes: meta.fontes || [], fonte: meta.fonte || "" };
+    }
+    return passo();
   }
 
   var ICONE_FONTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h8L19 8v13.5H6V2.5Z"/><path d="M14 2.5V8h5"/></svg>';
@@ -570,6 +632,8 @@
       return balao;
     }
 
+    var historico = [];
+
     function responder(pergunta) {
       adicionar("eu", pergunta.replace(/</g, "&lt;"));
 
@@ -579,16 +643,30 @@
       corpo.appendChild(espera);
       rolar();
 
-      obterResposta(pergunta).then(function (achado) {
-        espera.remove();
-        if (achado && achado.resposta) {
-          var selo = achado.fonte
-            ? '<span class="fonte">' + ICONE_FONTE + achado.fonte + "</span>"
-            : "";
-          adicionar("bot", achado.resposta + selo);
+      // Trocas anteriores (sem a pergunta atual) para o follow-up funcionar.
+      var envio = historico.slice(-6);
+      var bolha = null;
+      function aoDelta(textoParcial) {
+        if (espera.parentNode) espera.remove();
+        if (!bolha) bolha = adicionar("bot", "");
+        bolha.innerHTML = escaparTexto(textoParcial) + '<span class="cursor" aria-hidden="true">▍</span>';
+        rolar();
+      }
+
+      obterResposta(pergunta, envio, aoDelta).then(function (achado) {
+        if (espera.parentNode) espera.remove();
+        if (!bolha) bolha = adicionar("bot", "");
+        if (achado && achado.limite) {
+          bolha.innerHTML = achado.resposta;
+        } else if (achado && achado.resposta) {
+          bolha.innerHTML = achado.resposta + montarFontes(achado.fontes, achado.fonte, achado.offline);
+          historico.push({ papel: "user", texto: pergunta });
+          historico.push({ papel: "assistant", texto: textoDeHtml(achado.resposta) });
+          if (historico.length > 12) historico = historico.slice(-12);
         } else {
-          adicionar("bot", SEM_RESPOSTA);
+          bolha.innerHTML = SEM_RESPOSTA;
         }
+        rolar();
       });
     }
 
