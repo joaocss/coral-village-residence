@@ -2093,14 +2093,17 @@ async function rodarAlertasVencimento(env) {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return;
   const agora = new Date();
   const hojeIso = agora.toISOString().slice(0, 10);
-  const limite = new Date(agora.getTime() + 7 * 86400000).toISOString().slice(0, 10);
+  function limiteIso(dias) { return new Date(agora.getTime() + dias * 86400000).toISOString().slice(0, 10); }
   let manut = [], lic = [];
-  try { manut = await sbGet(env, "manutencao_itens?select=sistema,acao,proximo_vencimento,responsavel_designado&ativo=eq.true&proximo_vencimento=not.is.null&proximo_vencimento=lte." + limite + "&order=proximo_vencimento"); } catch (e) {}
-  try { lic = await sbGet(env, "licencas?select=nome,vencimento,status&vencimento=lte." + limite + "&order=vencimento"); } catch (e) {}
+  try { manut = await sbGet(env, "manutencao_itens?select=sistema,acao,proximo_vencimento,responsavel_designado,alerta_dias&ativo=eq.true&proximo_vencimento=not.is.null&order=proximo_vencimento"); } catch (e) {}
+  try { lic = await sbGet(env, "licencas?select=nome,vencimento,status,alerta_dias&vencimento=not.is.null&order=vencimento"); } catch (e) {}
+  // Cada item é avisado dentro do SEU prazo de antecedência (default: manutenção 7, licença 30).
+  manut = manut.filter(function (m) { var d = Number(m.alerta_dias); if (!(d >= 0)) d = 7; return String(m.proximo_vencimento).slice(0, 10) <= limiteIso(d); });
+  lic = lic.filter(function (l) { var d = Number(l.alerta_dias); if (!(d >= 0)) d = 30; return String(l.vencimento).slice(0, 10) <= limiteIso(d); });
   if (!manut.length && !lic.length) return;
   function fmt(d) { try { const p = String(d).slice(0, 10).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; } catch (e) { return d; } }
   function sit(d) { return String(d).slice(0, 10) < hojeIso ? "VENCIDO" : "vence em breve"; }
-  let html = "<p>Itens que vencem em até 7 dias (ou já vencidos):</p>";
+  let html = "<p>Itens dentro do prazo de aviso configurado (ou já vencidos):</p>";
   if (manut.length) {
     html += "<h3>Manutenções preventivas</h3><ul>";
     manut.forEach(function (m) { html += "<li><b>" + escHtml(m.sistema) + "</b> — " + escHtml(m.acao || "") + " · " + fmt(m.proximo_vencimento) + " (" + sit(m.proximo_vencimento) + ")" + (m.responsavel_designado ? " · " + escHtml(m.responsavel_designado) : "") + "</li>"; });

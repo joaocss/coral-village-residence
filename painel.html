@@ -834,6 +834,7 @@
           <div class="campo"><label>Periodicidade (dias)</label><input id="mt-novo-dias" type="number" placeholder="Ex.: 180 (semestral)"></div>
           <div class="campo"><label>Responsável</label><input id="mt-novo-resp" type="text" placeholder="Equipe / Empresa"></div>
           <div class="campo"><label>Norma (opcional)</label><input id="mt-novo-norma" type="text" placeholder="NBR…"></div>
+          <div class="campo"><label>Avisar quantos dias antes</label><input id="mt-novo-alerta" type="number" min="0" value="7" placeholder="7"></div>
         </div>
         <button class="acao" id="mt-add">Cadastrar preventiva</button>
       </div>
@@ -999,6 +1000,7 @@
             <option value="vencida">Vencida</option><option value="dispensada">Dispensada</option></select></div>
           <div class="campo"><label>Emissão</label><input id="lc-emissao" type="date"></div>
           <div class="campo"><label>Vencimento</label><input id="lc-vencimento" type="date"></div>
+          <div class="campo"><label>Avisar quantos dias antes</label><input id="lc-alerta" type="number" min="0" value="30" placeholder="30"></div>
         </div>
         <div class="campo"><label>Observação</label><textarea id="lc-obs" placeholder="Opcional"></textarea></div>
         <div class="campo"><label>Arquivo (PDF)</label><input id="lc-arquivo" type="file"></div>
@@ -3261,7 +3263,8 @@
         if (!it.proximo_vencimento) return "nunca";
         var d = new Date(String(it.proximo_vencimento).slice(0, 10) + "T00:00:00");
         var dias = Math.round((d - hoje) / 86400000);
-        if (dias < 0) return "venc"; if (dias <= 7) return "prox"; return "ok";
+        var aviso = Number(it.alerta_dias); if (!(aviso >= 0)) aviso = 7;
+        if (dias < 0) return "venc"; if (dias <= aviso) return "prox"; return "ok";
       }
       function badge(st) {
         var map = { venc: ["mt-b-venc", "Vencida"], prox: ["mt-b-prox", "Vence em breve"], ok: ["mt-b-ok", "Em dia"], nunca: ["mt-b-nunca", "Nunca feita"] };
@@ -3349,7 +3352,7 @@
         var okc = ativos.filter(function (i) { return statusItem(i) === "ok"; }).length;
         elKpis.innerHTML =
           '<div class="mt-kpi"><div class="v" style="color:#c0392b">' + venc + '</div><div class="l">Vencidas</div></div>' +
-          '<div class="mt-kpi"><div class="v" style="color:#c99700">' + prox + '</div><div class="l">Vencem em 7 dias</div></div>' +
+          '<div class="mt-kpi"><div class="v" style="color:#c99700">' + prox + '</div><div class="l">Vencem em breve</div></div>' +
           '<div class="mt-kpi"><div class="v" style="color:#1e824c">' + okc + '</div><div class="l">No prazo</div></div>' +
           '<div class="mt-kpi"><div class="v" style="color:var(--marinho)">' + ativos.length + '</div><div class="l">Itens ativos</div></div>';
       }
@@ -3375,7 +3378,17 @@
             '<div><b>' + esc(it.sistema) + '</b> ' + (it.ativo ? badge(st) : '<span class="mt-badge mt-b-nunca">Desativada</span>') +
             '<div class="mt-meta">' + esc(it.acao) + '</div>' +
             '<div class="mt-meta">' + (it.periodicidade_rotulo ? esc(it.periodicidade_rotulo) + ' · ' : '') + (it.responsavel ? esc(it.responsavel) : '') + (it.norma ? ' · ' + esc(it.norma) : '') + '</div>' +
-            '<div class="mt-meta">Última: ' + fmt(it.ultima_execucao) + ' · Próxima: <b>' + fmt(it.proximo_vencimento) + '</b>' + (it.responsavel_designado ? ' · ' + esc(it.responsavel_designado) : '') + '</div></div>';
+            '<div class="mt-meta">Última: ' + fmt(it.ultima_execucao) + ' · Próxima: <b>' + fmt(it.proximo_vencimento) + '</b>' + (it.responsavel_designado ? ' · ' + esc(it.responsavel_designado) : '') + '</div>' +
+            (it.ativo ? '<div class="mt-meta">Avisar <input type="number" min="0" class="mt-alerta" value="' + (it.alerta_dias != null ? it.alerta_dias : 7) + '" style="width:64px;padding:2px 6px"> dias antes do vencimento (e-mail)</div>' : '') +
+            '</div>';
+          var alertaInp = row.querySelector(".mt-alerta");
+          if (alertaInp) alertaInp.addEventListener("change", async function () {
+            var v = Math.max(0, parseInt(alertaInp.value, 10) || 0);
+            alertaInp.value = v; alertaInp.disabled = true;
+            try { await sb.from("manutencao_itens").update({ alerta_dias: v }).eq("id", it.id); it.alerta_dias = v; renderKpis(); }
+            catch (e) { alert("Não consegui salvar o prazo de aviso."); }
+            alertaInp.disabled = false;
+          });
           var acoes = document.createElement("div"); acoes.className = "mt-acoes";
           if (it.ativo) {
             var bFeita = document.createElement("button"); bFeita.className = "acao"; bFeita.textContent = "Marcar como feita";
@@ -3465,10 +3478,12 @@
         var dias = parseInt(document.getElementById("mt-novo-dias").value, 10);
         var resp = document.getElementById("mt-novo-resp").value.trim();
         var norma = document.getElementById("mt-novo-norma").value.trim();
+        var alerta = Math.max(0, parseInt(document.getElementById("mt-novo-alerta").value, 10) || 7);
         if (!sistema || !acao || !(dias > 0)) { alert("Preencha sistema, ação e periodicidade (dias)."); return; }
-        try { await sb.from("manutencao_itens").insert({ sistema: sistema, acao: acao, periodicidade_dias: dias, periodicidade_rotulo: "A cada " + dias + " dias", responsavel: resp || null, norma: norma || null, ativo: true }); }
+        try { await sb.from("manutencao_itens").insert({ sistema: sistema, acao: acao, periodicidade_dias: dias, periodicidade_rotulo: "A cada " + dias + " dias", responsavel: resp || null, norma: norma || null, alerta_dias: alerta, ativo: true }); }
         catch (e) { alert("Não consegui salvar: " + (e && e.message ? e.message : e)); return; }
         ["mt-novo-sistema", "mt-novo-acao", "mt-novo-dias", "mt-novo-resp", "mt-novo-norma"].forEach(function (id) { document.getElementById(id).value = ""; });
+        document.getElementById("mt-novo-alerta").value = "7";
         carregar();
       });
 
@@ -4329,8 +4344,9 @@
         const orgao = l.orgao ? '<br><span class="vazio" style="font-size:12px">' + esc(l.orgao) + "</span>" : "";
         const venc = l.status !== "dispensada" ? " " + badgeVenc(l.vencimento) : "";
         const arq = l.caminho ? '<button class="acao" style="padding:4px 10px;font-size:12px" data-lc-abrir="' + esc(l.caminho) + '">Abrir</button>' : '<span class="vazio">—</span>';
+        const aviso = (l.status !== "dispensada" && l.vencimento) ? '<br><span class="vazio" style="font-size:11px">avisa ' + (l.alerta_dias != null ? l.alerta_dias : 30) + ' dias antes</span>' : "";
         return "<tr><td><strong>" + esc(l.nome) + "</strong>" + orgao + "</td><td>" + esc(l.numero || "—") +
-          "</td><td>" + fmtData(l.vencimento) + venc + "</td><td>" + chip + "</td><td>" + arq +
+          "</td><td>" + fmtData(l.vencimento) + venc + aviso + "</td><td>" + chip + "</td><td>" + arq +
           '</td><td><button class="acao" style="padding:4px 10px;font-size:12px" data-lc-edit="' + l.id + '">Editar</button> ' +
           '<button class="lixo" data-lc-del="' + l.id + '" data-cam="' + esc(l.caminho || "") + '" title="Remover">&times;</button></td></tr>';
       }).join("");
@@ -4355,7 +4371,7 @@
       LC_EDIT = l.id;
       $("lc-nome").value = l.nome || ""; $("lc-orgao").value = l.orgao || ""; $("lc-numero").value = l.numero || "";
       $("lc-status").value = l.status || "vigente"; $("lc-emissao").value = l.emissao || ""; $("lc-vencimento").value = l.vencimento || "";
-      $("lc-obs").value = l.observacao || ""; $("lc-arquivo").value = "";
+      $("lc-obs").value = l.observacao || ""; $("lc-arquivo").value = ""; $("lc-alerta").value = (l.alerta_dias != null ? l.alerta_dias : 30);
       $("lc-form-titulo").textContent = "Editar licença";
       $("lc-add").textContent = "Salvar alterações";
       $("lc-cancelar").style.display = "inline-block";
@@ -4364,7 +4380,7 @@
     function resetLicencaForm() {
       LC_EDIT = null;
       ["lc-nome", "lc-orgao", "lc-numero", "lc-emissao", "lc-vencimento", "lc-obs", "lc-arquivo"].forEach(function (id) { $(id).value = ""; });
-      $("lc-status").value = "vigente";
+      $("lc-status").value = "vigente"; $("lc-alerta").value = "30";
       $("lc-form-titulo").textContent = "Adicionar licença";
       $("lc-add").textContent = "Salvar licença";
       $("lc-cancelar").style.display = "none";
@@ -4379,7 +4395,8 @@
       const reg = {
         nome: nome, orgao: $("lc-orgao").value.trim() || null, numero: $("lc-numero").value.trim() || null,
         status: $("lc-status").value, emissao: $("lc-emissao").value || null, vencimento: $("lc-vencimento").value || null,
-        observacao: $("lc-obs").value.trim() || null
+        observacao: $("lc-obs").value.trim() || null,
+        alerta_dias: Math.max(0, parseInt($("lc-alerta").value, 10) || 30)
       };
       const arq = $("lc-arquivo").files[0];
       if (arq) { const cam = await subirArquivoContratos(arq, "licenca"); if (cam) reg.caminho = cam; }
