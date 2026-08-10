@@ -680,6 +680,13 @@
     </div>
 
     <!-- Gastos & comparativos (financeiro estruturado + dashboards) -->
+    <!-- Financeiro do condomínio (visão do morador — só o que o síndico liberar) -->
+    <div id="bloco-financeiro-morador" class="secao">
+      <h2>Financeiro do condomínio</h2>
+      <p class="sub">Transparência dos gastos que a administração disponibilizou aos moradores.</p>
+      <div class="cartao"><div id="fmor-conteudo"></div></div>
+    </div>
+
     <!-- Manutenções preventivas (quadro NBR) -->
     <div id="bloco-manutencao" class="secao">
       <style>
@@ -1633,6 +1640,7 @@
           { id: "bloco-licencas",      rotulo: "Licenças",                 mod: "licencas",       visivel: podeContratos || ehEngenheiro },
           { id: "bloco-financeiro",    rotulo: "Financeiro",               mod: "financeiro",     visivel: !ehPortaria && papel !== "supervisor" },
           { id: "bloco-cobranca",      rotulo: "Cobrança",                 mod: "cobranca",       visivel: admin || ehMoradorComum },
+          { id: "bloco-financeiro-morador", rotulo: "Financeiro do condomínio", mod: "financeiro", visivel: ehMoradorComum },
           { id: "bloco-func",          rotulo: "Funcionários",             mod: null,             visivel: admin },
           { id: "bloco-docs",          rotulo: "Documentos",               mod: "documentos",     visivel: true },
           { id: "bloco-whatsapp",      rotulo: "WhatsApp",                 mod: "whatsapp",       visivel: papel === "subsindico" },
@@ -1650,6 +1658,7 @@
 
         if (admin) { carregarUnidades(); carregarFuncionarios(); iniciarMoradoresPlus(); }
         if (mostrar("bloco-cadastros")) iniciarCadastros();
+        if (mostrar("bloco-financeiro-morador")) iniciarFinanceiroMorador();
         if (mostrar("bloco-manutencao")) iniciarManutencao();
         if (mostrar("bloco-fin-dash")) iniciarFinDash();
         if (mostrar("bloco-adv")) { iniciarAdvertencias(); }
@@ -3061,6 +3070,41 @@
 
     const LC_STATUS = { vigente: ["ok2", "Vigente"], em_renovacao: ["prox", "Em renovação"], vencida: ["venc", "Vencida"], dispensada: ["", "Dispensada"] };
     let LICENCAS = [], LC_CACHE = {}, LC_EDIT = null;
+
+    // ---- Financeiro do condomínio: visão do morador (read-only) ----
+    // A RLS já devolve só as categorias que o síndico liberou; se vier vazio,
+    // significa que nada foi disponibilizado aos moradores.
+    async function iniciarFinanceiroMorador() {
+      var el = document.getElementById("fmor-conteudo");
+      if (!el) return;
+      var MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+      function moeda(v) { return "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 }); }
+      function rmes(iso) { var p = iso.split("-"); return MES[parseInt(p[1], 10) - 1] + "/" + p[0].slice(2); }
+      var lanc = [], cats = [];
+      try { var r = await sb.from("financeiro_lancamentos").select("competencia,segmento,categoria,valor").order("competencia"); lanc = r.data || []; } catch (e) {}
+      try { var r2 = await sb.from("financeiro_categorias").select("chave,rotulo"); cats = r2.data || []; } catch (e) {}
+      if (!lanc.length) { el.innerHTML = '<p class="sub">A administração ainda não disponibilizou dashboards financeiros para os moradores.</p>'; return; }
+      var rot = {}; cats.forEach(function (c) { rot[c.chave] = c.rotulo; });
+      var map = {}; lanc.forEach(function (l) { var m = String(l.competencia).slice(0, 7); map[m] = map[m] || { fixo: 0, extra: 0 }; map[m][l.segmento] += Number(l.valor) || 0; });
+      var meses = Object.keys(map).sort();
+      var max = 0; meses.forEach(function (m) { max = Math.max(max, map[m].fixo, map[m].extra); }); max = max || 1;
+      var W = Math.max(320, meses.length * 94 + 40), H = 200, base = H - 24, topo = 12, bw = 22, gap = 6, grupo = bw * 2 + gap;
+      var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto"><line x1="34" y1="' + base + '" x2="' + (W - 8) + '" y2="' + base + '" stroke="#d9d9e3"/>';
+      meses.forEach(function (m, i) {
+        var d = map[m]; var x = 40 + i * (grupo + 22); var hf = (d.fixo / max) * (base - topo), he = (d.extra / max) * (base - topo);
+        svg += '<rect x="' + x + '" y="' + (base - hf) + '" width="' + bw + '" height="' + hf + '" rx="3" fill="#1f6f8b"><title>Fixo ' + moeda(d.fixo) + '</title></rect>';
+        svg += '<rect x="' + (x + bw + gap) + '" y="' + (base - he) + '" width="' + bw + '" height="' + he + '" rx="3" fill="#e8604c"><title>Extra ' + moeda(d.extra) + '</title></rect>';
+        svg += '<text x="' + (x + grupo / 2) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="10" fill="#556">' + rmes(m) + '</text>';
+      });
+      svg += '</svg>';
+      var um = meses[meses.length - 1]; var porCat = {}; lanc.forEach(function (l) { if (String(l.competencia).slice(0, 7) === um) { porCat[l.categoria] = (porCat[l.categoria] || 0) + (Number(l.valor) || 0); } });
+      var linhas = Object.keys(porCat).sort(function (a, b) { return porCat[b] - porCat[a]; }).map(function (k) { return '<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">' + esc(rot[k] || k) + '</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right">' + moeda(porCat[k]) + '</td></tr>'; }).join("");
+      el.innerHTML =
+        '<div style="margin-bottom:6px;font-weight:600">Gastos fixos × extras por mês</div>' + svg +
+        '<div style="display:flex;gap:14px;font-size:12px;color:#556;margin:6px 0 14px"><span><span style="display:inline-block;width:10px;height:10px;background:#1f6f8b;border-radius:2px"></span> Fixos</span><span><span style="display:inline-block;width:10px;height:10px;background:#e8604c;border-radius:2px"></span> Extras</span></div>' +
+        '<div style="font-weight:600;margin-bottom:4px">Por categoria — ' + rmes(um) + '</div>' +
+        '<table style="width:100%;border-collapse:collapse"><tbody>' + linhas + '</tbody></table>';
+    }
 
     // ---- Manutenções preventivas (quadro NBR) ----
     async function iniciarManutencao() {
