@@ -8,6 +8,8 @@
 
 alter table manutencao_docs        add column if not exists arquivo_caminho text;   -- caminho no bucket manutencao-docs
 alter table manutencao_docs        add column if not exists mime           text;
+alter table manutencao_docs        add column if not exists resumo         text;    -- resumo gerado pela IA
+alter table manutencao_docs        add column if not exists campos         jsonb;   -- campos-chave extraídos pela IA [{rotulo,valor}]
 alter table manutencao_doc_trechos add column if not exists pagina         int;     -- página/folha de origem do trecho
 
 -- Acrescenta 'planta' (planta baixa) aos tipos aceitos.
@@ -26,6 +28,8 @@ begin
 end $$;
 
 -- Busca vetorial agora devolve página + metadados do documento (para citar e baixar).
+-- A função já existe (manutencao-docs.sql) com outro retorno; é preciso dropar antes.
+drop function if exists buscar_manutencao_docs(vector, int, float);
 create or replace function buscar_manutencao_docs(
   consulta_embedding vector(1536), qtd int default 5, limite float default 0.2
 ) returns table (doc_id bigint, titulo text, conteudo text, pagina int, tipo text, arquivo_caminho text, mime text, similaridade float)

@@ -586,6 +586,53 @@
       </div>
     </div>
 
+    <!-- Documentos técnicos com IA (engenheiro + síndico/subsíndico + supervisor) -->
+    <div id="bloco-eng-docs" class="secao">
+      <style>
+        #bloco-eng-docs .ed-row { border:1px solid #eceef4; border-radius:12px; padding:12px 14px; margin:8px 0; }
+        #bloco-eng-docs .ed-badge { display:inline-block; font-size:11px; font-weight:700; padding:2px 9px; border-radius:100px; color:#fff; background:#1f6f8b; }
+        #bloco-eng-docs .ed-meta { font-size:12px; color:#6b7280; margin-top:3px; }
+        #bloco-eng-docs .ed-campos { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:6px 14px; margin-top:8px; }
+        #bloco-eng-docs .ed-campo { font-size:13px; }
+        #bloco-eng-docs .ed-campo .r { color:#6b7280; font-size:11px; text-transform:uppercase; letter-spacing:.02em; }
+        #bloco-eng-docs .ed-acoes { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+        #bloco-eng-docs #ed-conversa { max-height:380px; overflow-y:auto; display:flex; flex-direction:column; }
+        #bloco-eng-docs .ed-msg { max-width:92%; padding:10px 13px; border-radius:12px; margin:6px 0; font-size:14px; line-height:1.5; }
+        #bloco-eng-docs .ed-eu { background:var(--coral); color:#fff; margin-left:auto; border-radius:12px 12px 2px 12px; }
+        #bloco-eng-docs .ed-bot { background:#f3f5fa; color:var(--marinho); border-radius:12px 12px 12px 2px; }
+        #bloco-eng-docs .ed-bot p { margin:0 0 6px; }
+        #bloco-eng-docs .ed-fonte { margin:8px 0; background:#fff; border:1px solid #edeef4; border-radius:10px; padding:8px; }
+        #bloco-eng-docs .ed-fonte table { width:100%; border-collapse:collapse; }
+        #bloco-eng-docs .ed-fonte th, #bloco-eng-docs .ed-fonte td { text-align:left; padding:6px 8px; border-bottom:1px solid #eee; font-size:13px; }
+      </style>
+      <h2>Documentos técnicos</h2>
+      <p class="sub">Anexe qualquer documento técnico (contrato, licença, manual, planta baixa, laudo, ART/RRT…). A IA identifica o tipo, preenche os dados importantes e vetoriza — depois você pergunta e ela responde citando o documento, a página e mostrando a imagem do trecho.</p>
+
+      <div class="cartao">
+        <h2 style="font-size:17px">Anexar documento</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Arquivo</label><input id="ed-file" type="file" accept=".pdf,.txt,.md,.csv,.xlsx,.jpg,.jpeg,.png,.webp"></div>
+          <div class="campo"><label>Sistema / área (opcional)</label><input id="ed-sistema" type="text" placeholder="Ex.: Elevadores, Incêndio, Estrutura…"></div>
+        </div>
+        <button class="acao" id="ed-analisar" style="background:#1f6f8b">✨ Analisar com IA</button>
+        <div id="ed-status" class="sub" style="margin-top:8px"></div>
+        <div id="ed-preview" style="margin-top:12px"></div>
+      </div>
+
+      <div class="cartao" style="margin-top:14px">
+        <h2 style="font-size:17px">Perguntar sobre os documentos</h2>
+        <p class="sub">Pergunte qualquer coisa — a resposta vem com a fonte (documento, página e imagem do trecho) para você validar.</p>
+        <div id="ed-conversa"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="ed-pergunta" type="text" placeholder="Ex.: qual a validade do AVCB? o que o manual do elevador exige na inspeção mensal?" style="flex:1">
+          <button class="acao" id="ed-enviar">Enviar</button>
+        </div>
+      </div>
+
+      <h3 style="font-size:15px;margin:18px 0 6px">Documentos anexados</h3>
+      <div id="ed-lista"><p class="sub">Carregando…</p></div>
+    </div>
+
     <!-- Contratos (só síndico + gestão) -->
     <div id="bloco-contratos" class="secao">
       <h2>Contratos</h2>
@@ -1695,7 +1742,8 @@
           { id: "bloco-cobranca",      rotulo: "Cobrança",                 mod: "cobranca",       visivel: admin || ehMoradorComum },
           { id: "bloco-financeiro-morador", rotulo: "Financeiro do condomínio", mod: "financeiro", visivel: ehMoradorComum },
           { id: "bloco-func",          rotulo: "Funcionários",             mod: null,             visivel: admin },
-          { id: "bloco-docs",          rotulo: "Documentos",               mod: "documentos",     visivel: true },
+          { id: "bloco-eng-docs",      rotulo: "Documentos técnicos",      mod: null,             visivel: ehEngenheiro || ehGestor || papel === "supervisor" || ehGestao },
+          { id: "bloco-docs",          rotulo: "Documentos",               mod: "documentos",     visivel: !ehEngenheiro },
           { id: "bloco-whatsapp",      rotulo: "WhatsApp",                 mod: "whatsapp",       visivel: papel === "subsindico" },
           { id: "bloco-monitor",       rotulo: "Monitoramento",            mod: "monitoramento",  visivel: ehGestor || ehGestao },
           { id: "bloco-logins",        rotulo: "Logins & papéis",          mod: null,             visivel: ehGestor },
@@ -1713,6 +1761,7 @@
         if (mostrar("bloco-cadastros")) iniciarCadastros();
         if (mostrar("bloco-financeiro-morador")) iniciarFinanceiroMorador();
         if (mostrar("bloco-manutencao")) iniciarManutencao();
+        if (mostrar("bloco-eng-docs")) iniciarEngDocs();
         if (mostrar("bloco-fin-dash")) iniciarFinDash();
         if (mostrar("bloco-adv")) { iniciarAdvertencias(); }
         if (ehGestor) carregarLogins();
@@ -3647,6 +3696,225 @@
 
       carregar();
       renderDocsLista();
+    }
+
+    // ---- Documentos técnicos com IA (engenheiro/gestão) ----
+    async function iniciarEngDocs() {
+      var elFile = document.getElementById("ed-file");
+      if (!elFile) return;
+      var elSistema = document.getElementById("ed-sistema");
+      var elStatus = document.getElementById("ed-status");
+      var elPreview = document.getElementById("ed-preview");
+      var elLista = document.getElementById("ed-lista");
+      var conversa = document.getElementById("ed-conversa");
+      var inputP = document.getElementById("ed-pergunta");
+      var btnEnv = document.getElementById("ed-enviar");
+      var TIPO = { contrato: "Contrato", licenca: "Licença", manual: "Manual", laudo: "Laudo", planta: "Planta baixa", outro: "Documento" };
+      function fmtD(d) { if (!d) return "—"; var p = String(d).slice(0, 10).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+      function b64(file) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(file); }); }
+      function nomeSeg(n) { return String(n || "arquivo").replace(/[^\w.\-]+/g, "_").slice(0, 80); }
+      async function urlAssinada(caminho, seg) { try { var s = await sb.storage.from("manutencao-docs").createSignedUrl(caminho, seg || 600); return s && s.data ? s.data.signedUrl : null; } catch (e) { return null; } }
+
+      // Extrai o conteúdo do arquivo conforme o tipo (páginas p/ PDF, base64 p/ imagem, texto p/ resto).
+      async function lerConteudo(file) {
+        var ehImg = /\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name) || (file.type || "").indexOf("image") === 0;
+        var ehPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+        if (ehPdf) { var pgs = await extrairPaginasPdf(file); return { paginas: pgs, texto: pgs.map(function (p) { return p.texto; }).join("\n") }; }
+        if (ehImg) { return { imagemBase64: await b64(file), texto: "" }; }
+        return { texto: await extrairTextoArquivoIa(file) };
+      }
+
+      var CLASSIF = null; // resultado da análise aguardando confirmação
+      var btnAna = document.getElementById("ed-analisar");
+      if (btnAna) btnAna.addEventListener("click", async function () {
+        var f = elFile.files[0];
+        if (!f) { elStatus.textContent = "Anexe o arquivo primeiro."; return; }
+        btnAna.disabled = true; elPreview.innerHTML = "";
+        try {
+          elStatus.textContent = "Lendo o documento…";
+          var cont = await lerConteudo(f);
+          elStatus.textContent = "A IA está identificando o tipo e os dados…";
+          var r = await api("/api/manutencao/doc-classificar", "POST", { texto: (cont.texto || "").slice(0, 20000), imagemBase64: cont.imagemBase64 || null, mime: f.type || null });
+          if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha na análise");
+          var d = r.dados || {};
+          CLASSIF = { tipo: d.tipo || "outro", titulo: d.titulo || f.name.replace(/\.[^.]+$/, ""), resumo: d.resumo || "", campos: d.campos || [], conteudo: cont };
+          elStatus.textContent = "✓ Identificado. Revise e salve.";
+          renderPreview();
+        } catch (e) { elStatus.textContent = "Erro: " + (e && e.message ? e.message : e); }
+        finally { btnAna.disabled = false; }
+      });
+
+      function renderPreview() {
+        if (!CLASSIF) { elPreview.innerHTML = ""; return; }
+        var campos = CLASSIF.campos.map(function (c, i) {
+          return '<div class="ed-campo"><div class="r">' + esc(c.rotulo) + '</div><input data-i="' + i + '" class="ed-cv" type="text" value="' + esc(c.valor).replace(/"/g, "&quot;") + '" style="width:100%"></div>';
+        }).join("");
+        elPreview.innerHTML =
+          '<div class="cartao" style="background:#f6f9fb">' +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+          '<span class="ed-badge">' + esc(TIPO[CLASSIF.tipo] || CLASSIF.tipo) + '</span>' +
+          '<select id="ed-tipo-sel" style="max-width:220px"><option value="contrato">Contrato</option><option value="licenca">Licença</option><option value="manual">Manual</option><option value="planta">Planta baixa</option><option value="laudo">Laudo</option><option value="outro">Outro</option></select>' +
+          '</div>' +
+          '<div class="campo" style="margin-top:8px"><label>Título</label><input id="ed-tit" type="text" value="' + esc(CLASSIF.titulo).replace(/"/g, "&quot;") + '"></div>' +
+          (CLASSIF.resumo ? '<p class="sub" style="margin:4px 0"><b>Resumo:</b> ' + esc(CLASSIF.resumo) + '</p>' : '') +
+          (campos ? '<div class="ed-campos">' + campos + '</div>' : '<p class="sub">A IA não extraiu campos específicos — você pode salvar mesmo assim.</p>') +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+          '<button class="acao" id="ed-salvar">Salvar e vetorizar</button>' +
+          (CLASSIF.tipo === "manual" ? '<button class="acao" id="ed-plano" style="background:#1f6f8b">✨ Sugerir manutenções preventivas</button>' : '') +
+          '</div><div id="ed-plano-out" style="margin-top:10px"></div></div>';
+        document.getElementById("ed-tipo-sel").value = CLASSIF.tipo;
+        document.getElementById("ed-salvar").addEventListener("click", salvarDoc);
+        var bp = document.getElementById("ed-plano");
+        if (bp) bp.addEventListener("click", sugerirPlano);
+      }
+
+      async function subir(file) {
+        var caminho = Date.now() + "-" + Math.random().toString(36).slice(2, 7) + "-" + nomeSeg(file.name);
+        var up = await sb.storage.from("manutencao-docs").upload(caminho, file, { upsert: true, contentType: file.type || undefined });
+        if (up.error) throw new Error("upload falhou: " + up.error.message);
+        return { caminho: caminho, mime: file.type || null };
+      }
+
+      async function salvarDoc() {
+        var f = elFile.files[0];
+        if (!f || !CLASSIF) { elStatus.textContent = "Analise um documento primeiro."; return; }
+        var btn = document.getElementById("ed-salvar"); btn.disabled = true;
+        try {
+          var tipo = document.getElementById("ed-tipo-sel").value;
+          var titulo = document.getElementById("ed-tit").value.trim() || CLASSIF.titulo;
+          var campos = Array.prototype.slice.call(document.querySelectorAll(".ed-cv")).map(function (inp) { return { rotulo: CLASSIF.campos[parseInt(inp.getAttribute("data-i"), 10)].rotulo, valor: inp.value.trim() }; }).filter(function (c) { return c.valor; });
+          elStatus.textContent = "Enviando o arquivo e vetorizando…";
+          var arq = await subir(f);
+          var body = { tipo: tipo, titulo: titulo, sistema: elSistema.value.trim() || null, arquivoCaminho: arq.caminho, mime: arq.mime, resumo: CLASSIF.resumo || null, campos: campos };
+          if (CLASSIF.conteudo.paginas && CLASSIF.conteudo.paginas.length) body.paginas = CLASSIF.conteudo.paginas;
+          else if (CLASSIF.conteudo.imagemBase64) body.imagemBase64 = CLASSIF.conteudo.imagemBase64;
+          else body.texto = CLASSIF.conteudo.texto;
+          var r = await api("/api/manutencao/doc-ingerir", "POST", body);
+          if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha ao vetorizar");
+          elStatus.textContent = "✓ Documento salvo e vetorizado (" + (r.dados.trechos || 0) + " trechos). Já dá pra baixar e perguntar sobre ele.";
+          elPreview.innerHTML = ""; CLASSIF = null; elFile.value = "";
+          renderLista();
+        } catch (e) { elStatus.textContent = "Erro: " + (e && e.message ? e.message : e); btn.disabled = false; }
+      }
+
+      async function sugerirPlano() {
+        var out = document.getElementById("ed-plano-out");
+        var bp = document.getElementById("ed-plano"); bp.disabled = true;
+        try {
+          out.innerHTML = '<p class="sub">A IA está sugerindo manutenções…</p>';
+          var r = await api("/api/manutencao/doc-extrair-plano", "POST", { texto: (CLASSIF.conteudo.texto || "").slice(0, 24000), sistema: elSistema.value.trim() });
+          if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha");
+          var manut = (r.dados && r.dados.manutencoes) || [];
+          if (!manut.length) { out.innerHTML = '<p class="sub">O manual não trouxe manutenções/frequências explícitas.</p>'; return; }
+          out.innerHTML = '<p class="sub">Marque as que quer adicionar ao catálogo de manutenções:</p>' +
+            manut.map(function (m, i) { var rot = m.frequencia_dias === 30 ? "mensal" : m.frequencia_dias === 90 ? "trimestral" : m.frequencia_dias === 180 ? "semestral" : m.frequencia_dias === 365 ? "anual" : m.frequencia_dias === 7 ? "semanal" : ("a cada " + m.frequencia_dias + " dias"); return '<label style="display:flex;gap:8px;margin:5px 0"><input type="checkbox" class="ed-pcb" data-i="' + i + '" checked><span><b>' + esc(m.acao) + '</b> <span class="sub">· ' + rot + '</span></span></label>'; }).join("") +
+            '<button class="acao" id="ed-plano-add" style="margin-top:6px">Adicionar ao catálogo</button>';
+          document.getElementById("ed-plano-add").addEventListener("click", async function () {
+            var cbs = Array.prototype.slice.call(document.querySelectorAll(".ed-pcb")).filter(function (c) { return c.checked; });
+            if (!cbs.length) { alert("Marque ao menos um."); return; }
+            this.disabled = true;
+            var linhas = cbs.map(function (c) { var m = manut[parseInt(c.getAttribute("data-i"), 10)]; var rot = m.frequencia_dias === 30 ? "Mensal" : m.frequencia_dias === 90 ? "Trimestral" : m.frequencia_dias === 180 ? "Semestral" : m.frequencia_dias === 365 ? "Anual" : m.frequencia_dias === 7 ? "Semanal" : ("A cada " + m.frequencia_dias + " dias"); return { sistema: elSistema.value.trim() || "Equipamento", acao: m.acao, periodicidade_dias: m.frequencia_dias, periodicidade_rotulo: rot, norma: "Manual do fabricante", ativo: true }; });
+            try { await sb.from("manutencao_itens").insert(linhas); out.innerHTML = '<p class="sub">✓ ' + linhas.length + ' item(ns) adicionado(s) ao catálogo (aba Manutenções).</p>'; }
+            catch (e) { alert("Não consegui salvar: " + (e && e.message ? e.message : e)); this.disabled = false; }
+          });
+        } catch (e) { out.innerHTML = '<p class="sub" style="color:#c0392b">Erro: ' + esc(e && e.message ? e.message : String(e)) + '</p>'; }
+        finally { bp.disabled = false; }
+      }
+
+      async function renderLista() {
+        var docs = [];
+        try { var r = await sb.from("manutencao_docs").select("*").order("criado_em", { ascending: false }); docs = r.data || []; } catch (e) {}
+        if (!docs.length) { elLista.innerHTML = '<p class="sub">Nenhum documento anexado ainda.</p>'; return; }
+        elLista.innerHTML = "";
+        docs.forEach(function (d) {
+          var row = document.createElement("div"); row.className = "ed-row";
+          var campos = (d.campos && d.campos.length) ? '<div class="ed-campos">' + d.campos.map(function (c) { return '<div class="ed-campo"><div class="r">' + esc(c.rotulo) + '</div>' + esc(c.valor) + '</div>'; }).join("") + '</div>' : '';
+          row.innerHTML = '<div><b>' + esc(d.titulo) + '</b> <span class="ed-badge">' + esc(TIPO[d.tipo] || d.tipo) + '</span>' +
+            '<div class="ed-meta">' + (d.sistema ? esc(d.sistema) + ' · ' : '') + fmtD(d.criado_em) + '</div>' +
+            (d.resumo ? '<div class="ed-meta">' + esc(d.resumo) + '</div>' : '') + campos + '</div>';
+          var acoes = document.createElement("div"); acoes.className = "ed-acoes";
+          if (d.arquivo_caminho) {
+            var bB = document.createElement("button"); bB.className = "acao"; bB.textContent = "⬇ Baixar";
+            bB.addEventListener("click", async function () { var u = await urlAssinada(d.arquivo_caminho); if (u) window.open(u, "_blank"); else alert("Arquivo indisponível."); });
+            acoes.appendChild(bB);
+          }
+          var bX = document.createElement("button"); bX.className = "acao"; bX.style.background = "#8a94a6"; bX.textContent = "Excluir";
+          bX.addEventListener("click", async function () {
+            if (!confirm("Excluir este documento e seus trechos vetorizados?")) return;
+            try { if (d.arquivo_caminho) await sb.storage.from("manutencao-docs").remove([d.arquivo_caminho]); await sb.from("manutencao_docs").delete().eq("id", d.id); renderLista(); }
+            catch (e) { alert("Não consegui excluir: " + (e && e.message ? e.message : e)); }
+          });
+          acoes.appendChild(bX); row.appendChild(acoes); elLista.appendChild(row);
+        });
+      }
+
+      // ---- Chat sobre os documentos (RAG + fontes multimodais) ----
+      var hist = [];
+      function addMsg(cl, html) { var el = document.createElement("div"); el.className = "ed-msg " + cl; el.innerHTML = html; conversa.appendChild(el); conversa.scrollTop = conversa.scrollHeight; return el; }
+      function renderTexto(texto) {
+        var out = "", re = /```tabela\s*([\s\S]*?)```/g, last = 0, m;
+        while ((m = re.exec(texto)) !== null) {
+          var antes = texto.slice(last, m.index);
+          if (antes.trim()) out += "<p>" + esc(antes.trim()).replace(/\n/g, "<br>") + "</p>";
+          var sp = null; try { sp = JSON.parse(m[1].trim()); } catch (e) {}
+          if (sp) { var cab = sp.cabecalho || [], lin = sp.linhas || []; out += '<div class="ed-fonte"><table><tbody><tr>' + cab.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr>" + lin.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + esc(String(c)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>"; }
+          last = m.index + m[0].length;
+        }
+        var resto = texto.slice(last);
+        if (resto.trim()) out += "<p>" + esc(resto.trim()).replace(/\n/g, "<br>") + "</p>";
+        return out || "<p>(sem resposta)</p>";
+      }
+      async function renderFontes(el, fontes) {
+        if (!fontes || !fontes.length) return;
+        var wrap = document.createElement("div"); wrap.style.marginTop = "8px";
+        wrap.innerHTML = '<div class="sub" style="font-weight:600;margin-bottom:4px">Fontes</div>';
+        fontes.forEach(function (f) {
+          var card = document.createElement("div"); card.className = "ed-fonte"; card.style.padding = "8px";
+          card.innerHTML = '<div style="font-size:13px"><b>' + esc(f.titulo || "documento") + '</b>' + (f.pagina ? " · pág. " + f.pagina : "") + '</div>';
+          if (f.arquivo) {
+            var acoes = document.createElement("div"); acoes.style.cssText = "display:flex;gap:10px;margin-top:4px;font-size:12px";
+            var bBaixar = document.createElement("a"); bBaixar.href = "#"; bBaixar.textContent = "⬇ Baixar";
+            bBaixar.addEventListener("click", async function (ev) { ev.preventDefault(); var u = await urlAssinada(f.arquivo); if (u) window.open(u, "_blank"); });
+            acoes.appendChild(bBaixar);
+            if (String(f.mime || "").indexOf("pdf") !== -1 && f.pagina) {
+              var bAbrir = document.createElement("a"); bAbrir.href = "#"; bAbrir.textContent = "↗ Abrir na página " + f.pagina;
+              bAbrir.addEventListener("click", async function (ev) { ev.preventDefault(); var u = await urlAssinada(f.arquivo); if (u) window.open(u + "#page=" + f.pagina, "_blank"); });
+              acoes.appendChild(bAbrir);
+            }
+            card.appendChild(acoes);
+            var img = document.createElement("img"); img.style.cssText = "max-width:320px;width:100%;margin-top:6px;border:1px solid #e6e7ef;border-radius:8px;display:none";
+            card.appendChild(img);
+            (async function () {
+              try {
+                var u = await urlAssinada(f.arquivo, 600); if (!u) return;
+                if (String(f.mime || "").indexOf("image") !== -1) { img.src = u; img.style.display = "block"; }
+                else if (String(f.mime || "").indexOf("pdf") !== -1) { img.src = await renderarPaginaPdf(u, f.pagina || 1, 320); img.style.display = "block"; }
+              } catch (e) {}
+            })();
+          }
+          wrap.appendChild(card);
+        });
+        el.appendChild(wrap); conversa.scrollTop = conversa.scrollHeight;
+      }
+      async function enviar() {
+        var q = inputP.value.trim(); if (!q) return;
+        inputP.value = ""; addMsg("ed-eu", esc(q));
+        var esp = addMsg("ed-bot", "…"); btnEnv.disabled = true;
+        try {
+          var r = await api("/api/manutencao/assistente", "POST", { pergunta: q, historico: hist.slice(-6) });
+          if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha ao consultar");
+          var resp = (r.dados && r.dados.resposta) || "";
+          esp.innerHTML = renderTexto(resp);
+          renderFontes(esp, (r.dados && r.dados.fontes) || []);
+          hist.push({ papel: "user", texto: q });
+          hist.push({ papel: "assistant", texto: resp.replace(/```[\s\S]*?```/g, "[tabela]").slice(0, 500) });
+        } catch (e) { esp.innerHTML = '<span style="color:#c0392b">' + esc(e && e.message ? e.message : String(e)) + "</span>"; }
+        btnEnv.disabled = false; conversa.scrollTop = conversa.scrollHeight;
+      }
+      if (btnEnv) btnEnv.addEventListener("click", enviar);
+      if (inputP) inputP.addEventListener("keydown", function (e) { if (e.key === "Enter") enviar(); });
+
+      renderLista();
     }
 
     // ---- Gastos & comparativos (financeiro estruturado) ----

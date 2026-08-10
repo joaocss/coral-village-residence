@@ -1971,7 +1971,10 @@ async function tratarManutencaoDocIngerir(request, env) {
   const textoAll = paginas && paginas.length ? paginas.map(function (p) { return p.texto || ""; }).join("\n") : texto;
   if (!textoAll || textoAll.trim().length < 20) return responderJson({ erro: "documento sem texto legível (PDF escaneado? anexe a planilha/txt ou uma imagem nítida)" }, 400, origem);
 
-  const docRows = await sbPost(env, "manutencao_docs", { tipo: tipo, titulo: titulo, sistema: sistema, item_id: itemId, corretiva_id: corretivaId, arquivo_caminho: arquivoCaminho, mime: mime, criado_por: u.id });
+  const resumo = b.resumo ? String(b.resumo).slice(0, 2000) : null;
+  const campos = Array.isArray(b.campos) ? b.campos.slice(0, 20).map(function (c) { return { rotulo: String((c && c.rotulo) || "").slice(0, 80), valor: String((c && c.valor) || "").slice(0, 400) }; }).filter(function (c) { return c.rotulo && c.valor; }) : null;
+
+  const docRows = await sbPost(env, "manutencao_docs", { tipo: tipo, titulo: titulo, sistema: sistema, item_id: itemId, corretiva_id: corretivaId, arquivo_caminho: arquivoCaminho, mime: mime, resumo: resumo, campos: campos, criado_por: u.id });
   const docId = docRows && docRows[0] && docRows[0].id;
   if (!docId) return responderJson({ erro: "falha ao criar o documento" }, 500, origem);
 
@@ -2022,6 +2025,39 @@ async function tratarManutencaoDocExtrairPlano(request, env) {
     }).filter(function (m) { return m.acao && m.frequencia_dias > 0; });
     return responderJson({ ok: true, orientacoes: d.orientacoes ? String(d.orientacoes).slice(0, 2000) : "", manutencoes: manut }, 200, origem);
   } catch (e) { return responderJson({ erro: "falha na extração: " + (e.message || e) }, 502, origem); }
+}
+
+// A IA identifica o TIPO do documento técnico e extrai os CAMPOS mais importantes
+// (varia por tipo) + um resumo — para exibição estruturada antes de vetorizar.
+async function tratarManutencaoDocClassificar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "IA não configurada" }, 500, origem);
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  const permitidos = await papeisManutencao(env);
+  if (papel !== "superadmin" && permitidos.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const texto = (b.texto || "").toString().slice(0, 20000);
+  const mime = b.mime ? String(b.mime).slice(0, 100) : null;
+  const instr = "Você analisa um documento técnico de condomínio e responde SOMENTE com JSON. Identifique: tipo (um de: contrato, licenca, manual, laudo, planta, outro); titulo (curto e descritivo); resumo (1 a 2 frases); campos = lista dos dados mais importantes conforme o tipo, cada item {\"rotulo\":\"...\",\"valor\":\"...\"}. Sugestões por tipo — contrato: Empresa, Objeto, Vigência, Valor; licenca: Órgão, Número, Validade; manual: Equipamento, Fabricante, Modelo; laudo: Responsável técnico, ART/RRT, Conclusão, Data; planta: Título, Pavimento, Área. Inclua apenas o que realmente constar. NÃO invente. JSON: {\"tipo\":\"...\",\"titulo\":\"...\",\"resumo\":\"...\",\"campos\":[{\"rotulo\":\"...\",\"valor\":\"...\"}]}";
+  let messages;
+  if (!texto.trim() && b.imagemBase64) {
+    const url = /^data:/.test(b.imagemBase64) ? b.imagemBase64 : ("data:" + (mime || "image/jpeg") + ";base64," + b.imagemBase64);
+    messages = [{ role: "user", content: [{ type: "text", text: instr + "\n\nAnalise a imagem do documento." }, { type: "image_url", image_url: { url: url } }] }];
+  } else {
+    if (!texto.trim()) return responderJson({ erro: "documento sem texto" }, 400, origem);
+    messages = [{ role: "user", content: instr + "\n\nDOCUMENTO:\n" + texto }];
+  }
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0, max_tokens: 800, response_format: { type: "json_object" }, messages: messages }) });
+    if (!chat.ok) throw new Error("chat " + chat.status);
+    const cj = await chat.json();
+    const d = JSON.parse((cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content) || "{}");
+    const tipo = ["contrato", "licenca", "manual", "laudo", "planta", "outro"].indexOf(d.tipo) === -1 ? "outro" : d.tipo;
+    const campos = (Array.isArray(d.campos) ? d.campos : []).map(function (c) { return { rotulo: String((c && c.rotulo) || "").slice(0, 80), valor: String((c && c.valor) || "").slice(0, 400) }; }).filter(function (c) { return c.rotulo && c.valor; }).slice(0, 20);
+    return responderJson({ ok: true, tipo: tipo, titulo: d.titulo ? String(d.titulo).slice(0, 160) : "", resumo: d.resumo ? String(d.resumo).slice(0, 2000) : "", campos: campos }, 200, origem);
+  } catch (e) { return responderJson({ erro: "falha na classificação: " + (e.message || e) }, 502, origem); }
 }
 
 // Registra uma manutenção CORRETIVA (reparo pontual) e, se pedido, lança no financeiro.
@@ -2946,6 +2982,11 @@ export default {
     if (url.pathname === "/api/manutencao/doc-extrair-plano") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarManutencaoDocExtrairPlano(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/manutencao/doc-classificar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarManutencaoDocClassificar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/manutencao/corretiva") {
