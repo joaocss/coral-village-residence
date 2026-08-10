@@ -1877,7 +1877,8 @@ async function tratarManutencaoAssistente(request, env) {
   if (execs.length) { ctx += "\nÚLTIMAS EXECUÇÕES:\n"; execs.forEach(function (e) { ctx += "- item " + e.item_id + ": " + e.feito_em + (e.feito_por ? " por " + e.feito_por : "") + (e.custo ? " R$ " + e.custo : "") + "\n"; }); }
   if (!itens.length && !lic.length) ctx += "(sem dados cadastrados)\n";
 
-  // RAG nos documentos técnicos anexados (manuais do fabricante, laudos, contratos, licenças).
+  // RAG nos documentos técnicos anexados (manuais, plantas, laudos, contratos, licenças).
+  let fontes = [];
   try {
     const emb = await fetch("https://api.openai.com/v1/embeddings", { method: "POST", headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.MODELO_EMBEDDING || MODELO_EMBEDDING_PADRAO, input: pergunta }) });
     if (emb.ok) {
@@ -1886,14 +1887,21 @@ async function tratarManutencaoAssistente(request, env) {
       if (busca.ok) {
         const trechos = await busca.json();
         if (Array.isArray(trechos) && trechos.length) {
-          ctx += "\nTRECHOS DE DOCUMENTOS (manuais do fabricante, laudos técnicos, contratos, licenças):\n";
-          trechos.forEach(function (t) { ctx += "[" + (t.titulo || "documento") + "] " + t.conteudo + "\n---\n"; });
+          ctx += "\nTRECHOS DE DOCUMENTOS (manuais do fabricante, plantas, laudos técnicos, contratos, licenças):\n";
+          trechos.forEach(function (t) { ctx += "[" + (t.titulo || "documento") + (t.pagina ? ", pág. " + t.pagina : "") + "] " + t.conteudo + "\n---\n"; });
+          // Fontes citáveis (deduplicadas por documento+página), com caminho p/ download.
+          const vistos = {};
+          trechos.forEach(function (t) {
+            const k = t.doc_id + "-" + (t.pagina || 0);
+            if (vistos[k] || fontes.length >= 4) return; vistos[k] = 1;
+            fontes.push({ docId: t.doc_id, titulo: t.titulo || "documento", pagina: t.pagina || null, tipo: t.tipo || null, arquivo: t.arquivo_caminho || null, mime: t.mime || null });
+          });
         }
       }
     }
   } catch (e) { /* RAG de documentos é opcional; não bloqueia */ }
 
-  const sistema = "Você é o assistente de manutenção e engenharia do condomínio " + TENANT.nome + ". Responda com base nos DADOS (manutenções, licenças, execuções) e nos TRECHOS DE DOCUMENTOS fornecidos (manuais do fabricante, laudos técnicos, contratos, licenças) — nunca invente. Seja objetivo, em português; datas em dd/mm/aaaa. Ao citar orientação do fabricante ou um laudo, indique de qual documento veio. Quando ajudar, use uma TABELA: ```tabela\\n{\"titulo\":\"...\",\"cabecalho\":[\"Item\",\"Vencimento\"],\"linhas\":[[\"...\",\"...\"]]}\\n``` (não comente o bloco). Se a informação não estiver nos dados nem nos documentos, diga que não está cadastrada.";
+  const sistema = "Você é o assistente de manutenção e engenharia do condomínio " + TENANT.nome + ". Responda com base nos DADOS (manutenções, licenças, execuções) e nos TRECHOS DE DOCUMENTOS fornecidos (manuais do fabricante, plantas, laudos técnicos, contratos, licenças) — nunca invente. Seja objetivo, em português; datas em dd/mm/aaaa. Ao citar orientação do fabricante, uma planta ou um laudo, indique de qual documento veio E a página quando aparecer (ex.: 'Manual do elevador, pág. 12'). Quando ajudar, use uma TABELA: ```tabela\\n{\"titulo\":\"...\",\"cabecalho\":[\"Item\",\"Vencimento\"],\"linhas\":[[\"...\",\"...\"]]}\\n``` (não comente o bloco). Se a informação não estiver nos dados nem nos documentos, diga que não está cadastrada.";
   const messages = [{ role: "system", content: sistema }]
     .concat(historico.map(function (m) { return { role: m.papel === "assistant" ? "assistant" : "user", content: String(m.texto || "").slice(0, 500) }; }))
     .concat([{ role: "user", content: "DADOS:\n" + ctx + "\n\nPERGUNTA: " + pergunta }]);
@@ -1902,7 +1910,7 @@ async function tratarManutencaoAssistente(request, env) {
     if (!chat.ok) throw new Error("chat " + chat.status);
     const cj = await chat.json();
     const texto = (cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content) || "";
-    return responderJson({ ok: true, resposta: texto }, 200, origem);
+    return responderJson({ ok: true, resposta: texto, fontes: fontes }, 200, origem);
   } catch (e) { return responderJson({ erro: "falha ao consultar: " + (e.message || e) }, 502, origem); }
 }
 
@@ -1940,26 +1948,48 @@ async function tratarManutencaoDocIngerir(request, env) {
   const permitidos = await papeisManutencao(env);
   if (papel !== "superadmin" && permitidos.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
-  const texto = (b.texto || "").toString();
-  const tipo = ["contrato", "licenca", "manual", "laudo", "outro"].indexOf(b.tipo) === -1 ? "outro" : b.tipo;
+  const tipo = ["contrato", "licenca", "manual", "laudo", "planta", "outro"].indexOf(b.tipo) === -1 ? "outro" : b.tipo;
   const titulo = (b.titulo || "Documento").toString().slice(0, 160);
   const sistema = b.sistema ? String(b.sistema).slice(0, 120) : null;
   const itemId = b.itemId || null, corretivaId = b.corretivaId || null;
-  if (!texto || texto.trim().length < 20) return responderJson({ erro: "documento sem texto legível (PDF escaneado? tente a planilha)" }, 400, origem);
+  const arquivoCaminho = b.arquivoCaminho ? String(b.arquivoCaminho).slice(0, 300) : null;
+  const mime = b.mime ? String(b.mime).slice(0, 100) : null;
 
-  const docRows = await sbPost(env, "manutencao_docs", { tipo: tipo, titulo: titulo, sistema: sistema, item_id: itemId, corretiva_id: corretivaId, criado_por: u.id });
+  // Origem do texto: (a) páginas [{pagina,texto}] p/ localização precisa; (b) texto único;
+  // (c) imagem (planta baixa/foto) — a IA "vê" e descreve para permitir a busca.
+  let paginas = Array.isArray(b.paginas) ? b.paginas.filter(function (p) { return p && p.texto; }) : null;
+  let texto = (b.texto || "").toString();
+  if ((!paginas || !paginas.length) && !texto.trim() && b.imagemBase64) {
+    try {
+      const url = /^data:/.test(b.imagemBase64) ? b.imagemBase64 : ("data:" + (mime || "image/jpeg") + ";base64," + b.imagemBase64);
+      const vis = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0, max_tokens: 700, messages: [{ role: "user", content: [{ type: "text", text: "Descreva tecnicamente este documento/planta de condomínio para indexação e busca posterior. Liste o que for visível: ambientes/cômodos, medidas, cotas, legendas, equipamentos, tubulações, quadros, sistemas, textos e números. Seja detalhado e objetivo, em português." }, { type: "image_url", image_url: { url: url } }] }] }) });
+      if (vis.ok) { const vj = await vis.json(); texto = (vj.choices && vj.choices[0] && vj.choices[0].message && vj.choices[0].message.content) || ""; }
+    } catch (e) { /* sem visão, cai na validação abaixo */ }
+    if (texto.trim()) texto = titulo + (sistema ? " — " + sistema : "") + "\n" + texto;
+  }
+
+  const textoAll = paginas && paginas.length ? paginas.map(function (p) { return p.texto || ""; }).join("\n") : texto;
+  if (!textoAll || textoAll.trim().length < 20) return responderJson({ erro: "documento sem texto legível (PDF escaneado? anexe a planilha/txt ou uma imagem nítida)" }, 400, origem);
+
+  const docRows = await sbPost(env, "manutencao_docs", { tipo: tipo, titulo: titulo, sistema: sistema, item_id: itemId, corretiva_id: corretivaId, arquivo_caminho: arquivoCaminho, mime: mime, criado_por: u.id });
   const docId = docRows && docRows[0] && docRows[0].id;
   if (!docId) return responderJson({ erro: "falha ao criar o documento" }, 500, origem);
 
-  const trechos = dividirTrechos(texto);
+  // Monta a lista de trechos preservando a página de origem.
+  const itensTrecho = [];
+  if (paginas && paginas.length) {
+    paginas.forEach(function (p) { dividirTrechos(String(p.texto || "")).forEach(function (t) { itensTrecho.push({ pagina: Number(p.pagina) || null, texto: t }); }); });
+  } else {
+    dividirTrechos(textoAll).forEach(function (t) { itensTrecho.push({ pagina: null, texto: t }); });
+  }
   const rotulo = titulo + " (" + tipo + ")";
   let gravados = 0;
-  for (let i = 0; i < trechos.length; i += 20) {
-    const lote = trechos.slice(i, i + 20);
-    const emb = await fetch("https://api.openai.com/v1/embeddings", { method: "POST", headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.MODELO_EMBEDDING || MODELO_EMBEDDING_PADRAO, input: lote }) });
+  for (let i = 0; i < itensTrecho.length; i += 20) {
+    const lote = itensTrecho.slice(i, i + 20);
+    const emb = await fetch("https://api.openai.com/v1/embeddings", { method: "POST", headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.MODELO_EMBEDDING || MODELO_EMBEDDING_PADRAO, input: lote.map(function (x) { return x.texto; }) }) });
     if (!emb.ok) continue;
     const vecs = (await emb.json()).data;
-    const linhas = lote.map(function (t, j) { return { doc_id: docId, titulo: rotulo, conteudo: t, embedding: vecs[j].embedding }; });
+    const linhas = lote.map(function (x, j) { return { doc_id: docId, titulo: rotulo, conteudo: x.texto, pagina: x.pagina, embedding: vecs[j].embedding }; });
     await sbPost(env, "manutencao_doc_trechos", linhas, "return=minimal");
     gravados += lote.length;
   }

@@ -762,10 +762,10 @@
         <h2 style="font-size:17px">Documentos técnicos &amp; análise por IA</h2>
         <p class="sub">Anexe contratos, licenças, manuais de equipamento e laudos — o texto é vetorizado e o assistente passa a responder sobre ele. Manual de equipamento? A IA sugere as manutenções preventivas e a frequência.</p>
         <div class="linha-form">
-          <div class="campo"><label>Tipo</label><select id="mt-doc-tipo"><option value="manual">Manual de equipamento</option><option value="contrato">Contrato</option><option value="licenca">Licença</option><option value="laudo">Laudo técnico</option><option value="outro">Outro</option></select></div>
+          <div class="campo"><label>Tipo</label><select id="mt-doc-tipo"><option value="manual">Manual de equipamento</option><option value="planta">Planta baixa / projeto</option><option value="contrato">Contrato</option><option value="licenca">Licença</option><option value="laudo">Laudo técnico</option><option value="outro">Outro (manual do proprietário etc.)</option></select></div>
           <div class="campo"><label>Título</label><input id="mt-doc-titulo" type="text" placeholder="Ex.: Manual do elevador Atlas"></div>
           <div class="campo"><label>Sistema (opcional)</label><input id="mt-doc-sistema" type="text" placeholder="Ex.: Elevadores"></div>
-          <div class="campo"><label>Arquivo</label><input id="mt-doc-file" type="file" accept=".pdf,.txt,.md,.csv,.xlsx"></div>
+          <div class="campo"><label>Arquivo</label><input id="mt-doc-file" type="file" accept=".pdf,.txt,.md,.csv,.xlsx,.jpg,.jpeg,.png,.webp"></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="acao" id="mt-doc-vetorizar">Anexar e vetorizar</button>
@@ -773,6 +773,8 @@
         </div>
         <div id="mt-doc-status" class="sub" style="margin-top:8px"></div>
         <div id="mt-doc-plano" style="margin-top:12px"></div>
+        <h3 style="font-size:14px;margin:16px 0 6px">Documentos anexados</h3>
+        <div id="mt-docs-lista"><p class="sub">Carregando…</p></div>
       </div>
 
       <!-- Manutenção corretiva -->
@@ -2996,6 +2998,35 @@
       }
       return texto.trim();
     }
+    // Extrai o texto por página (para citar/localizar depois): [{pagina, texto}].
+    async function extrairPaginasPdf(file) {
+      if (typeof pdfjsLib === "undefined") throw new Error("leitor de PDF indisponível");
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const out = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const t = content.items.map(function (it) { return it.str; }).join(" ").trim();
+        if (t) out.push({ pagina: i, texto: t });
+      }
+      return out;
+    }
+    // Renderiza uma página de um PDF (por URL) numa imagem (dataURL) — "imagem do trecho".
+    async function renderarPaginaPdf(url, pagina, largura) {
+      if (typeof pdfjsLib === "undefined") throw new Error("leitor de PDF indisponível");
+      const buf = await (await fetch(url)).arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const p = Math.min(Math.max(1, pagina || 1), pdf.numPages);
+      const page = await pdf.getPage(p);
+      const v0 = page.getViewport({ scale: 1 });
+      const escala = (largura || 320) / v0.width;
+      const vp = page.getViewport({ scale: escala });
+      const canvas = document.createElement("canvas");
+      canvas.width = vp.width; canvas.height = vp.height;
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+      return canvas.toDataURL("image/jpeg", 0.7);
+    }
     // Indexa o contrato na IA automaticamente ao salvar (texto -> Worker -> embeddings).
     async function indexarContratoIA(contratoId, titulo, file, msg) {
       try {
@@ -3342,10 +3373,7 @@
               if (!r.ok) { alert((r.dados && r.dados.erro) || "Falha ao registrar."); btn.disabled = false; return; }
               var laudo = exec.querySelector(".mt-e-laudo").files[0];
               if (laudo) {
-                try {
-                  var txtL = await extrairTextoArquivoIa(laudo);
-                  if (txtL && txtL.trim().length >= 20) await api("/api/manutencao/doc-ingerir", "POST", { texto: txtL, tipo: "laudo", titulo: "Laudo — " + it.sistema + " (" + data + ")", sistema: it.sistema, itemId: it.id });
-                } catch (e) {}
+                try { await ingerirDocMt(laudo, { tipo: "laudo", titulo: "Laudo — " + it.sistema + " (" + data + ")", sistema: it.sistema, itemId: it.id }); } catch (e) {}
               }
               carregar();
             });
@@ -3430,10 +3458,49 @@
           if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha ao consultar");
           var resp = (r.dados && r.dados.resposta) || "";
           esp.innerHTML = mtiaRender(resp);
+          mtiaFontes(esp, (r.dados && r.dados.fontes) || []);
           mtiaHist.push({ papel: "user", texto: q });
           mtiaHist.push({ papel: "assistant", texto: resp.replace(/```[\s\S]*?```/g, "[tabela]").slice(0, 500) });
         } catch (e) { esp.innerHTML = '<span style="color:#c0392b">' + esc(e && e.message ? e.message : String(e)) + "</span>"; }
         mtiaBtn.disabled = false; mtiaConversa.scrollTop = mtiaConversa.scrollHeight;
+      }
+      // Mostra as fontes (documento + página) com link de download e imagem do trecho.
+      async function mtSignedUrl(caminho, seg) {
+        try { var s = await sb.storage.from("manutencao-docs").createSignedUrl(caminho, seg || 600); return s && s.data ? s.data.signedUrl : null; } catch (e) { return null; }
+      }
+      function mtiaFontes(esp, fontes) {
+        if (!fontes || !fontes.length) return;
+        var wrap = document.createElement("div"); wrap.style.marginTop = "8px";
+        wrap.innerHTML = '<div class="sub" style="font-weight:600;margin-bottom:4px">Fontes</div>';
+        fontes.forEach(function (f) {
+          var card = document.createElement("div"); card.className = "mt-graf"; card.style.padding = "8px";
+          var loc = (f.pagina ? " · pág. " + f.pagina : "");
+          card.innerHTML = '<div style="font-size:13px"><b>' + esc(f.titulo || "documento") + '</b>' + loc + '</div>';
+          if (f.arquivo) {
+            var acoes = document.createElement("div"); acoes.style.cssText = "display:flex;gap:10px;margin-top:4px;font-size:12px";
+            var bBaixar = document.createElement("a"); bBaixar.href = "#"; bBaixar.textContent = "⬇ Baixar";
+            bBaixar.addEventListener("click", async function (ev) { ev.preventDefault(); var u = await mtSignedUrl(f.arquivo); if (u) window.open(u, "_blank"); });
+            acoes.appendChild(bBaixar);
+            if (String(f.mime || "").indexOf("pdf") !== -1 && f.pagina) {
+              var bAbrir = document.createElement("a"); bAbrir.href = "#"; bAbrir.textContent = "↗ Abrir na página " + f.pagina;
+              bAbrir.addEventListener("click", async function (ev) { ev.preventDefault(); var u = await mtSignedUrl(f.arquivo); if (u) window.open(u + "#page=" + f.pagina, "_blank"); });
+              acoes.appendChild(bAbrir);
+            }
+            card.appendChild(acoes);
+            // Imagem do trecho: miniatura da página (PDF) ou a própria imagem (planta/foto).
+            var img = document.createElement("img"); img.style.cssText = "max-width:320px;width:100%;margin-top:6px;border:1px solid #e6e7ef;border-radius:8px;display:none";
+            card.appendChild(img);
+            (async function () {
+              try {
+                var u = await mtSignedUrl(f.arquivo, 600); if (!u) return;
+                if (String(f.mime || "").indexOf("image") !== -1) { img.src = u; img.style.display = "block"; }
+                else if (String(f.mime || "").indexOf("pdf") !== -1) { img.src = await renderarPaginaPdf(u, f.pagina || 1, 320); img.style.display = "block"; }
+              } catch (e) { /* prévia é opcional */ }
+            })();
+          }
+          wrap.appendChild(card);
+        });
+        esp.appendChild(wrap); mtiaConversa.scrollTop = mtiaConversa.scrollHeight;
       }
       if (mtiaBtn) mtiaBtn.addEventListener("click", mtiaEnviar);
       if (mtiaInput) mtiaInput.addEventListener("keydown", function (e) { if (e.key === "Enter") mtiaEnviar(); });
@@ -3441,35 +3508,78 @@
       // ---- Documentos técnicos & análise por IA ----
       var docStatus = document.getElementById("mt-doc-status");
       var docPlano = document.getElementById("mt-doc-plano");
-      async function lerDocMt() {
-        var f = document.getElementById("mt-doc-file").files[0];
-        if (!f) { docStatus.textContent = "Anexe o arquivo primeiro."; return null; }
-        docStatus.textContent = "Lendo o documento…";
-        var txt = await extrairTextoArquivoIa(f);
-        if (!txt || txt.trim().length < 20) { docStatus.textContent = "Não consegui ler o texto (PDF escaneado? tente a planilha/txt)."; return null; }
-        return txt;
+      var elDocsLista = document.getElementById("mt-docs-lista");
+      function nomeSeguroMt(n) { return String(n || "arquivo").replace(/[^\w.\-]+/g, "_").slice(0, 80); }
+      function lerBase64Mt(file) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(file); }); }
+      async function subirArquivoMt(file) {
+        var caminho = Date.now() + "-" + Math.random().toString(36).slice(2, 7) + "-" + nomeSeguroMt(file.name);
+        var up = await sb.storage.from("manutencao-docs").upload(caminho, file, { upsert: true, contentType: file.type || undefined });
+        if (up.error) throw new Error("upload falhou: " + up.error.message);
+        return { caminho: caminho, mime: file.type || null };
+      }
+      // Guarda o arquivo original (download) + vetoriza: PDF por página, imagem via visão, resto por texto.
+      async function ingerirDocMt(file, meta) {
+        var ehImg = /\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name) || (file.type || "").indexOf("image") === 0;
+        var ehPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+        var arq = await subirArquivoMt(file);
+        var body = { tipo: meta.tipo, titulo: meta.titulo, sistema: meta.sistema || null, itemId: meta.itemId || null, corretivaId: meta.corretivaId || null, arquivoCaminho: arq.caminho, mime: arq.mime };
+        if (ehPdf) { var pgs = await extrairPaginasPdf(file); if (pgs.length) body.paginas = pgs; }
+        else if (ehImg) { body.imagemBase64 = await lerBase64Mt(file); }
+        else { body.texto = await extrairTextoArquivoIa(file); }
+        return await api("/api/manutencao/doc-ingerir", "POST", body);
       }
       var btnVet = document.getElementById("mt-doc-vetorizar");
       if (btnVet) btnVet.addEventListener("click", async function () {
+        var f = document.getElementById("mt-doc-file").files[0];
+        if (!f) { docStatus.textContent = "Anexe o arquivo primeiro."; return; }
         btnVet.disabled = true;
         try {
-          var txt = await lerDocMt(); if (!txt) return;
-          var titulo = document.getElementById("mt-doc-titulo").value.trim() || (document.getElementById("mt-doc-file").files[0].name.replace(/\.[^.]+$/, ""));
-          docStatus.textContent = "Vetorizando…";
-          var r = await api("/api/manutencao/doc-ingerir", "POST", {
-            texto: txt, tipo: document.getElementById("mt-doc-tipo").value,
-            titulo: titulo, sistema: document.getElementById("mt-doc-sistema").value.trim() || null
-          });
+          var titulo = document.getElementById("mt-doc-titulo").value.trim() || f.name.replace(/\.[^.]+$/, "");
+          docStatus.textContent = "Enviando e vetorizando…";
+          var r = await ingerirDocMt(f, { tipo: document.getElementById("mt-doc-tipo").value, titulo: titulo, sistema: document.getElementById("mt-doc-sistema").value.trim() || null });
           if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha ao vetorizar");
-          docStatus.textContent = "✓ Documento anexado e vetorizado (" + (r.dados.trechos || 0) + " trechos). O assistente já responde sobre ele.";
+          docStatus.textContent = "✓ Documento anexado e vetorizado (" + (r.dados.trechos || 0) + " trechos). Já dá pra baixar e o assistente responde sobre ele, citando a página.";
+          document.getElementById("mt-doc-file").value = "";
+          renderDocsLista();
         } catch (e) { docStatus.textContent = "Erro: " + (e && e.message ? e.message : e); }
         finally { btnVet.disabled = false; }
       });
+      // Lista de documentos anexados, com download e exclusão.
+      var MT_DOC_TIPO = { contrato: "Contrato", licenca: "Licença", manual: "Manual", laudo: "Laudo", planta: "Planta baixa", outro: "Documento" };
+      async function renderDocsLista() {
+        if (!elDocsLista) return;
+        var docs = [];
+        try { var r = await sb.from("manutencao_docs").select("*").order("criado_em", { ascending: false }); docs = r.data || []; } catch (e) {}
+        if (!docs.length) { elDocsLista.innerHTML = '<p class="sub">Nenhum documento anexado ainda.</p>'; return; }
+        elDocsLista.innerHTML = "";
+        docs.forEach(function (d) {
+          var row = document.createElement("div"); row.className = "mt-row";
+          row.innerHTML = '<div><b>' + esc(d.titulo) + '</b> <span class="mt-badge mt-b-nunca">' + esc(MT_DOC_TIPO[d.tipo] || d.tipo) + '</span>' +
+            '<div class="mt-meta">' + (d.sistema ? esc(d.sistema) + ' · ' : '') + fmt(d.criado_em) + '</div></div>';
+          var acoes = document.createElement("div"); acoes.className = "mt-acoes";
+          if (d.arquivo_caminho) {
+            var bB = document.createElement("button"); bB.className = "acao"; bB.textContent = "⬇ Baixar";
+            bB.addEventListener("click", async function () { var u = await mtSignedUrl(d.arquivo_caminho); if (u) window.open(u, "_blank"); else alert("Arquivo indisponível."); });
+            acoes.appendChild(bB);
+          }
+          var bX = document.createElement("button"); bX.className = "acao"; bX.style.background = "#8a94a6"; bX.textContent = "Excluir";
+          bX.addEventListener("click", async function () {
+            if (!confirm("Excluir este documento e seus trechos vetorizados?")) return;
+            try { if (d.arquivo_caminho) await sb.storage.from("manutencao-docs").remove([d.arquivo_caminho]); await sb.from("manutencao_docs").delete().eq("id", d.id); renderDocsLista(); }
+            catch (e) { alert("Não consegui excluir: " + (e && e.message ? e.message : e)); }
+          });
+          acoes.appendChild(bX); row.appendChild(acoes); elDocsLista.appendChild(row);
+        });
+      }
       var btnAna = document.getElementById("mt-doc-analisar");
       if (btnAna) btnAna.addEventListener("click", async function () {
         btnAna.disabled = true; docPlano.innerHTML = "";
         try {
-          var txt = await lerDocMt(); if (!txt) return;
+          var fa = document.getElementById("mt-doc-file").files[0];
+          if (!fa) { docStatus.textContent = "Anexe o manual primeiro."; return; }
+          docStatus.textContent = "Lendo o manual…";
+          var txt = await extrairTextoArquivoIa(fa);
+          if (!txt || txt.trim().length < 20) { docStatus.textContent = "Não consegui ler o texto (PDF escaneado? tente a planilha/txt)."; return; }
           var sistema = document.getElementById("mt-doc-sistema").value.trim();
           docStatus.textContent = "A IA está lendo o manual e sugerindo as manutenções…";
           var r = await api("/api/manutencao/doc-extrair-plano", "POST", { texto: txt, sistema: sistema });
@@ -3524,20 +3634,19 @@
           var corretivaId = r.dados && r.dados.corretivaId;
           var laudo = document.getElementById("mt-cor-laudo").files[0];
           if (laudo) {
-            corStatus.textContent = "Corretiva registrada. Vetorizando o laudo…";
-            var txt = await extrairTextoArquivoIa(laudo);
-            if (txt && txt.trim().length >= 20) {
-              await api("/api/manutencao/doc-ingerir", "POST", { texto: txt, tipo: "laudo", titulo: "Laudo — " + sistema + " (" + data + ")", sistema: sistema, corretivaId: corretivaId });
-            }
+            corStatus.textContent = "Corretiva registrada. Enviando e vetorizando o laudo…";
+            try { await ingerirDocMt(laudo, { tipo: "laudo", titulo: "Laudo — " + sistema + " (" + data + ")", sistema: sistema, corretivaId: corretivaId }); } catch (e) {}
           }
-          corStatus.textContent = "✓ Corretiva registrada" + (document.getElementById("mt-cor-fin").checked && custo > 0 ? " e lançada no financeiro" : "") + (laudo ? " · laudo vetorizado" : "") + ".";
+          corStatus.textContent = "✓ Corretiva registrada" + (document.getElementById("mt-cor-fin").checked && custo > 0 ? " e lançada no financeiro" : "") + (laudo ? " · laudo anexado" : "") + ".";
           ["mt-cor-sistema", "mt-cor-desc", "mt-cor-empresa", "mt-cor-custo"].forEach(function (id) { document.getElementById(id).value = ""; });
           document.getElementById("mt-cor-laudo").value = "";
+          if (laudo) renderDocsLista();
         } catch (e) { corStatus.textContent = "Erro: " + (e && e.message ? e.message : e); }
         finally { btnCor.disabled = false; }
       });
 
       carregar();
+      renderDocsLista();
     }
 
     // ---- Gastos & comparativos (financeiro estruturado) ----
