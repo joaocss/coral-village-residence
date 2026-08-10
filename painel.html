@@ -724,12 +724,28 @@
           <option value="">Todas (ativas)</option>
           <option value="venc">Vencidas</option>
           <option value="prox">Vencem em 7 dias</option>
+          <option value="ok">No prazo</option>
           <option value="nunca">Nunca feitas</option>
           <option value="off">Desativadas</option>
         </select>
         <input id="mt-busca" type="text" placeholder="Buscar sistema ou ação…" style="flex:1;min-width:160px">
       </div>
       <div id="mt-lista"></div>
+
+      <div class="cartao" style="margin-top:14px">
+        <h2 style="font-size:17px">Manutenções feitas — preventivas &amp; corretivas</h2>
+        <p class="sub">Histórico do que foi executado, com custo. Preventivas concluídas e corretivas registradas.</p>
+        <div id="mt-feitas-kpis" class="mt-kpis"></div>
+        <div id="mt-feitas-graf" style="margin:6px 0"></div>
+        <div class="mt-filtros">
+          <select id="mt-feitas-tipo">
+            <option value="">Preventivas e corretivas</option>
+            <option value="prev">Só preventivas</option>
+            <option value="corr">Só corretivas</option>
+          </select>
+        </div>
+        <div id="mt-feitas-lista"></div>
+      </div>
 
       <div class="cartao" style="margin-top:14px">
         <h2 style="font-size:17px">Assistente de manutenção (IA)</h2>
@@ -3149,7 +3165,13 @@
       var elPapeis = document.getElementById("mt-papeis");
       var selStatus = document.getElementById("mt-filtro-status");
       var inBusca = document.getElementById("mt-busca");
-      var ITENS = [], CFG = { papeis_gestao: ["sindico", "subsindico", "superadmin", "supervisor", "gestao"] };
+      var ITENS = [], EXECS = [], CORRS = [], CFG = { papeis_gestao: ["sindico", "subsindico", "superadmin", "supervisor", "gestao"] };
+      var elFeitasKpis = document.getElementById("mt-feitas-kpis");
+      var elFeitasGraf = document.getElementById("mt-feitas-graf");
+      var elFeitasLista = document.getElementById("mt-feitas-lista");
+      var selFeitasTipo = document.getElementById("mt-feitas-tipo");
+      function moedaMt(v) { return "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      var MESMT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
       var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
       function isoHoje() { return new Date().toISOString().slice(0, 10); }
       function fmt(d) { if (!d) return "—"; var p = String(d).slice(0, 10).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
@@ -3170,15 +3192,83 @@
       async function carregar() {
         try { var r = await sb.from("manutencao_itens").select("*"); ITENS = r.data || []; } catch (e) { ITENS = []; }
         try { var r2 = await sb.from("manutencao_config").select("*").eq("id", 1).maybeSingle(); if (r2.data) CFG = r2.data; } catch (e) {}
-        renderKpis(); renderLista(); renderPapeis();
+        try { var re = await sb.from("manutencao_execucoes").select("*").order("feito_em", { ascending: false }); EXECS = re.data || []; } catch (e) { EXECS = []; }
+        try { var rc = await sb.from("manutencao_corretivas").select("*").order("data", { ascending: false }); CORRS = rc.data || []; } catch (e) { CORRS = []; }
+        renderKpis(); renderLista(); renderPapeis(); renderFeitas();
+      }
+      function itemPorId(id) { for (var i = 0; i < ITENS.length; i++) { if (ITENS[i].id === id) return ITENS[i]; } return null; }
+      // Une preventivas executadas + corretivas em uma linha do tempo única.
+      function feitasUnificadas() {
+        var lista = [];
+        EXECS.forEach(function (e) {
+          var it = itemPorId(e.item_id);
+          lista.push({ tipo: "prev", data: String(e.feito_em || "").slice(0, 10), sistema: it ? it.sistema : "Manutenção", acao: it ? it.acao : "(item removido)", quem: e.feito_por || "", custo: Number(e.custo) || 0 });
+        });
+        CORRS.forEach(function (c) {
+          lista.push({ tipo: "corr", data: String(c.data || "").slice(0, 10), sistema: c.sistema || "Manutenção", acao: c.descricao || "", quem: c.empresa || "", custo: Number(c.custo) || 0 });
+        });
+        lista.sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; });
+        return lista;
+      }
+      function renderFeitas() {
+        if (!elFeitasLista) return;
+        var todas = feitasUnificadas();
+        // KPIs (últimos 12 meses)
+        var lim = new Date(); lim.setMonth(lim.getMonth() - 12); var limIso = lim.toISOString().slice(0, 10);
+        var ult = todas.filter(function (x) { return x.data >= limIso; });
+        var nPrev = ult.filter(function (x) { return x.tipo === "prev"; }).length;
+        var nCorr = ult.filter(function (x) { return x.tipo === "corr"; }).length;
+        var custo = ult.reduce(function (s, x) { return s + x.custo; }, 0);
+        if (elFeitasKpis) elFeitasKpis.innerHTML =
+          '<div class="mt-kpi"><div class="v" style="color:#1e824c">' + nPrev + '</div><div class="l">Preventivas feitas (12m)</div></div>' +
+          '<div class="mt-kpi"><div class="v" style="color:#c0392b">' + nCorr + '</div><div class="l">Corretivas (12m)</div></div>' +
+          '<div class="mt-kpi"><div class="v" style="color:var(--marinho)">' + (nPrev + nCorr) + '</div><div class="l">Total de serviços (12m)</div></div>' +
+          '<div class="mt-kpi"><div class="v">' + moedaMt(custo) + '</div><div class="l">Custo (12m)</div></div>';
+        // Gráfico: serviços por mês (últimos 6 meses), preventiva x corretiva
+        var meses = [];
+        var base = new Date(); base.setDate(1);
+        for (var k = 5; k >= 0; k--) { var d = new Date(base.getFullYear(), base.getMonth() - k, 1); meses.push({ iso: d.toISOString().slice(0, 7), rot: MESMT[d.getMonth()] + "/" + String(d.getFullYear()).slice(2), prev: 0, corr: 0 }); }
+        todas.forEach(function (x) { var m = meses.filter(function (mm) { return mm.iso === x.data.slice(0, 7); })[0]; if (m) m[x.tipo]++; });
+        var maxv = 1; meses.forEach(function (m) { maxv = Math.max(maxv, m.prev, m.corr); });
+        if (elFeitasGraf) {
+          if (!todas.length) { elFeitasGraf.innerHTML = '<p class="sub">Nenhuma manutenção registrada ainda.</p>'; }
+          else {
+            var W = Math.max(320, meses.length * 78 + 20), H = 170, base2 = H - 22, topo = 10, bw = 18, gap = 5;
+            var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" role="img" aria-label="Manutencoes por mes">';
+            svg += '<line x1="8" y1="' + base2 + '" x2="' + (W - 8) + '" y2="' + base2 + '" stroke="#d9d9e3"/>';
+            meses.forEach(function (m, i) {
+              var x = 24 + i * (bw * 2 + gap + 34);
+              var hp = (m.prev / maxv) * (base2 - topo), hc = (m.corr / maxv) * (base2 - topo);
+              svg += '<rect x="' + x + '" y="' + (base2 - hp) + '" width="' + bw + '" height="' + hp + '" rx="3" fill="#1e824c"><title>Preventivas ' + m.prev + '</title></rect>';
+              if (m.prev) svg += '<text x="' + (x + bw / 2) + '" y="' + (base2 - hp - 3) + '" text-anchor="middle" font-size="10" fill="#556">' + m.prev + '</text>';
+              svg += '<rect x="' + (x + bw + gap) + '" y="' + (base2 - hc) + '" width="' + bw + '" height="' + hc + '" rx="3" fill="#c0392b"><title>Corretivas ' + m.corr + '</title></rect>';
+              if (m.corr) svg += '<text x="' + (x + bw + gap + bw / 2) + '" y="' + (base2 - hc - 3) + '" text-anchor="middle" font-size="10" fill="#556">' + m.corr + '</text>';
+              svg += '<text x="' + (x + bw + gap / 2) + '" y="' + (base2 + 13) + '" text-anchor="middle" font-size="10" fill="#556">' + m.rot + '</text>';
+            });
+            svg += '</svg><div style="display:flex;gap:14px;font-size:12px;color:#556;margin-top:4px"><span><span style="display:inline-block;width:10px;height:10px;background:#1e824c;border-radius:2px"></span> Preventivas</span><span><span style="display:inline-block;width:10px;height:10px;background:#c0392b;border-radius:2px"></span> Corretivas</span></div>';
+            elFeitasGraf.innerHTML = svg;
+          }
+        }
+        // Lista
+        var f = selFeitasTipo ? selFeitasTipo.value : "";
+        var vis = todas.filter(function (x) { return !f || x.tipo === f; });
+        if (!vis.length) { elFeitasLista.innerHTML = '<p class="sub">Nenhum registro nesse filtro.</p>'; return; }
+        elFeitasLista.innerHTML = vis.slice(0, 200).map(function (x) {
+          var tag = x.tipo === "prev" ? '<span class="mt-badge mt-b-ok">Preventiva</span>' : '<span class="mt-badge mt-b-venc">Corretiva</span>';
+          return '<div class="mt-row"><div><b>' + esc(x.sistema) + '</b> ' + tag +
+            '<div class="mt-meta">' + esc(x.acao) + '</div>' +
+            '<div class="mt-meta">' + fmt(x.data) + (x.quem ? ' · ' + esc(x.quem) : '') + (x.custo ? ' · ' + moedaMt(x.custo) : '') + '</div></div></div>';
+        }).join("");
       }
       function renderKpis() {
         var ativos = ITENS.filter(function (i) { return i.ativo; });
         var venc = ativos.filter(function (i) { return statusItem(i) === "venc"; }).length;
         var prox = ativos.filter(function (i) { return statusItem(i) === "prox"; }).length;
+        var okc = ativos.filter(function (i) { return statusItem(i) === "ok"; }).length;
         elKpis.innerHTML =
           '<div class="mt-kpi"><div class="v" style="color:#c0392b">' + venc + '</div><div class="l">Vencidas</div></div>' +
           '<div class="mt-kpi"><div class="v" style="color:#c99700">' + prox + '</div><div class="l">Vencem em 7 dias</div></div>' +
+          '<div class="mt-kpi"><div class="v" style="color:#1e824c">' + okc + '</div><div class="l">No prazo</div></div>' +
           '<div class="mt-kpi"><div class="v" style="color:var(--marinho)">' + ativos.length + '</div><div class="l">Itens ativos</div></div>';
       }
       function renderLista() {
@@ -3189,6 +3279,7 @@
           var st = statusItem(i);
           if (f === "venc" && st !== "venc") return false;
           if (f === "prox" && st !== "prox") return false;
+          if (f === "ok" && st !== "ok") return false;
           if (f === "nunca" && st !== "nunca") return false;
           if (q && (i.sistema + " " + i.acao).toLowerCase().indexOf(q) === -1) return false;
           return true;
@@ -3287,6 +3378,7 @@
       }
       if (selStatus) selStatus.addEventListener("change", renderLista);
       if (inBusca) inBusca.addEventListener("input", renderLista);
+      if (selFeitasTipo) selFeitasTipo.addEventListener("change", renderFeitas);
       var btnMtAdd = document.getElementById("mt-add");
       if (btnMtAdd) btnMtAdd.addEventListener("click", async function () {
         var sistema = document.getElementById("mt-novo-sistema").value.trim();
