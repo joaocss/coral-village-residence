@@ -1794,6 +1794,92 @@ async function tratarFinanceiroAssistente(request, env) {
   }
 }
 
+// Papéis que gerenciam manutenções (o síndico controla; default gestão+supervisor).
+async function papeisManutencao(env) {
+  try {
+    const rows = await sbGet(env, "manutencao_config?select=papeis_gestao&id=eq.1");
+    if (rows[0] && Array.isArray(rows[0].papeis_gestao)) return rows[0].papeis_gestao;
+  } catch (e) { /* default */ }
+  return ["sindico", "subsindico", "superadmin", "supervisor", "gestao"];
+}
+
+// Registra a execução de uma manutenção: grava o histórico, recalcula o próximo
+// vencimento (data + periodicidade) e, se pedido, lança o custo no financeiro (extra).
+async function tratarManutencaoExecutar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  const permitidos = await papeisManutencao(env);
+  if (papel !== "superadmin" && permitidos.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const itemId = b.itemId;
+  const feitoEm = (b.feitoEm || "").toString().slice(0, 10);
+  if (!itemId || !feitoEm) return responderJson({ erro: "informe o item e a data" }, 400, origem);
+  const custo = Number(b.custo) || 0;
+  const feitoPor = b.feitoPor ? String(b.feitoPor).slice(0, 160) : null;
+  const observacao = b.observacao ? String(b.observacao).slice(0, 500) : null;
+  const lancar = !!b.lancarFinanceiro && custo > 0;
+
+  const itens = await sbGet(env, "manutencao_itens?select=id,sistema,periodicidade_dias&id=eq." + encodeURIComponent(itemId));
+  const item = itens[0];
+  if (!item) return responderJson({ erro: "item não encontrado" }, 404, origem);
+
+  const prox = new Date(feitoEm + "T00:00:00Z");
+  prox.setUTCDate(prox.getUTCDate() + (Number(item.periodicidade_dias) || 30));
+  const proxIso = prox.toISOString().slice(0, 10);
+
+  await sbPost(env, "manutencao_execucoes", {
+    item_id: item.id, feito_em: feitoEm, feito_por: feitoPor, custo: custo || null,
+    observacao: observacao, lancou_financeiro: lancar, criado_por: u.id
+  }, "return=minimal");
+
+  await fetch(env.SUPABASE_URL + "/rest/v1/manutencao_itens?id=eq." + item.id, {
+    method: "PATCH", headers: cabecalhoServico(env),
+    body: JSON.stringify({ ultima_execucao: feitoEm, proximo_vencimento: proxIso })
+  });
+
+  if (lancar) {
+    try {
+      await sbPost(env, "financeiro_lancamentos", {
+        competencia: feitoEm.slice(0, 7) + "-01", segmento: "extra", categoria: "manutencao_corretiva",
+        item: (item.sistema || "Manutenção").slice(0, 100), valor: custo
+      }, "return=minimal");
+    } catch (e) { /* categoria ausente não bloqueia o registro */ }
+  }
+
+  return responderJson({ ok: true, proximo_vencimento: proxIso }, 200, origem);
+}
+
+// Job diário (Cron): avisa por e-mail a gestão sobre manutenções/licenças que
+// vencem em até 7 dias (ou já vencidas). Chamado por scheduled() no export.
+async function rodarAlertasVencimento(env) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return;
+  const agora = new Date();
+  const hojeIso = agora.toISOString().slice(0, 10);
+  const limite = new Date(agora.getTime() + 7 * 86400000).toISOString().slice(0, 10);
+  let manut = [], lic = [];
+  try { manut = await sbGet(env, "manutencao_itens?select=sistema,acao,proximo_vencimento,responsavel_designado&ativo=eq.true&proximo_vencimento=not.is.null&proximo_vencimento=lte." + limite + "&order=proximo_vencimento"); } catch (e) {}
+  try { lic = await sbGet(env, "licencas?select=nome,vencimento,status&vencimento=lte." + limite + "&order=vencimento"); } catch (e) {}
+  if (!manut.length && !lic.length) return;
+  function fmt(d) { try { const p = String(d).slice(0, 10).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; } catch (e) { return d; } }
+  function sit(d) { return String(d).slice(0, 10) < hojeIso ? "VENCIDO" : "vence em breve"; }
+  let html = "<p>Itens que vencem em até 7 dias (ou já vencidos):</p>";
+  if (manut.length) {
+    html += "<h3>Manutenções preventivas</h3><ul>";
+    manut.forEach(function (m) { html += "<li><b>" + escHtml(m.sistema) + "</b> — " + escHtml(m.acao || "") + " · " + fmt(m.proximo_vencimento) + " (" + sit(m.proximo_vencimento) + ")" + (m.responsavel_designado ? " · " + escHtml(m.responsavel_designado) : "") + "</li>"; });
+    html += "</ul>";
+  }
+  if (lic.length) {
+    html += "<h3>Licenças</h3><ul>";
+    lic.forEach(function (l) { html += "<li><b>" + escHtml(l.nome) + "</b> · " + fmt(l.vencimento) + " (" + sit(l.vencimento) + ")</li>"; });
+    html += "</ul>";
+  }
+  html += "<p><a href='" + TENANT.site + "/painel.html'>Abrir o painel</a></p><p>— " + escHtml(TENANT.nome) + "</p>";
+  const destinos = Array.from(new Set(await emailsPorPapel(env, ["sindico", "subsindico", "supervisor"])));
+  if (destinos.length) await enviarEmail(env, destinos, "Manutenções e licenças a vencer — " + TENANT.nome, html);
+}
+
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
 async function tratarComunicadoEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
@@ -2438,6 +2524,10 @@ async function tratarPushCancelar(request, env) {
 }
 
 export default {
+  // Cron diário (ver wrangler.jsonc): alerta de manutenções/licenças a vencer.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(rodarAlertasVencimento(env));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api/whatsapp") {
@@ -2631,6 +2721,11 @@ export default {
     if (url.pathname === "/api/financeiro/assistente") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarFinanceiroAssistente(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/manutencao/executar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarManutencaoExecutar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     // Arquivos antigos de documentos/ agora ficam na área do morador (bucket privado):

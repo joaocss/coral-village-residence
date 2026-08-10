@@ -678,6 +678,61 @@
     </div>
 
     <!-- Gastos & comparativos (financeiro estruturado + dashboards) -->
+    <!-- Manutenções preventivas (quadro NBR) -->
+    <div id="bloco-manutencao" class="secao">
+      <style>
+        #bloco-manutencao .mt-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:6px 0 14px; }
+        #bloco-manutencao .mt-kpi { border:1px solid #edeef4; border-radius:12px; padding:12px 14px; }
+        #bloco-manutencao .mt-kpi .v { font-size:22px; font-weight:700; }
+        #bloco-manutencao .mt-kpi .l { font-size:12px; color:#6b7280; }
+        #bloco-manutencao .mt-row { border:1px solid #eceef4; border-radius:12px; padding:12px 14px; margin:8px 0; }
+        #bloco-manutencao .mt-row.off { opacity:.55; }
+        #bloco-manutencao .mt-badge { display:inline-block; font-size:11px; font-weight:700; padding:2px 9px; border-radius:100px; color:#fff; }
+        #bloco-manutencao .mt-b-venc { background:#c0392b; }
+        #bloco-manutencao .mt-b-prox { background:#c99700; }
+        #bloco-manutencao .mt-b-ok { background:#1e824c; }
+        #bloco-manutencao .mt-b-nunca { background:#8a94a6; }
+        #bloco-manutencao .mt-meta { font-size:12px; color:#6b7280; margin-top:3px; }
+        #bloco-manutencao .mt-exec { margin-top:10px; background:#f7f8fb; border-radius:10px; padding:10px; display:none; }
+        #bloco-manutencao .mt-filtros { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+        #bloco-manutencao .mt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px; margin-top:10px; }
+        #bloco-manutencao .mt-chk { display:flex; align-items:center; gap:10px; border:1px solid #e6e7ef; border-radius:10px; padding:10px 12px; font-size:13.5px; }
+        #bloco-manutencao .mt-acoes { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+      </style>
+      <h2>Manutenções preventivas</h2>
+      <p class="sub">Quadro NBR de inspeções e manutenções do condomínio. Registre o que foi feito (quem / quando / quanto) — o sistema calcula o próximo vencimento e avisa por e-mail 7 dias antes.</p>
+      <div id="mt-kpis" class="mt-kpis"></div>
+      <div class="mt-filtros">
+        <select id="mt-filtro-status">
+          <option value="">Todas (ativas)</option>
+          <option value="venc">Vencidas</option>
+          <option value="prox">Vencem em 7 dias</option>
+          <option value="nunca">Nunca feitas</option>
+          <option value="off">Desativadas</option>
+        </select>
+        <input id="mt-busca" type="text" placeholder="Buscar sistema ou ação…" style="flex:1;min-width:160px">
+      </div>
+      <div id="mt-lista"></div>
+
+      <details class="cartao" style="margin-top:14px">
+        <summary style="cursor:pointer;font-weight:600;color:var(--marinho)">Adicionar item ao catálogo</summary>
+        <div class="linha-form" style="margin-top:12px">
+          <div class="campo"><label>Sistema</label><input id="mt-novo-sistema" type="text" placeholder="Ex.: Portão social"></div>
+          <div class="campo"><label>Ação</label><input id="mt-novo-acao" type="text" placeholder="O que fazer"></div>
+          <div class="campo"><label>Periodicidade (dias)</label><input id="mt-novo-dias" type="number" placeholder="Ex.: 180"></div>
+          <div class="campo"><label>Responsável</label><input id="mt-novo-resp" type="text" placeholder="Equipe / Empresa"></div>
+          <div class="campo"><label>Norma (opcional)</label><input id="mt-novo-norma" type="text" placeholder="NBR…"></div>
+        </div>
+        <button class="acao" id="mt-add">Adicionar item</button>
+      </details>
+
+      <div class="cartao" style="margin-top:14px">
+        <h2 style="font-size:17px">Quem gerencia as manutenções</h2>
+        <p class="sub">O síndico escolhe quais papéis podem ver e registrar manutenções.</p>
+        <div id="mt-papeis" class="mt-grid"></div>
+      </div>
+    </div>
+
     <div id="bloco-fin-dash" class="secao">
       <style>
         #bloco-fin-dash .fd-sub { color:#6b7280; font-size:13.5px; margin:2px 0 0; }
@@ -1545,6 +1600,7 @@
           { id: "bloco-portaria",      rotulo: "Encomendas & visitantes",  mod: "encomendas",     visivel: ehMoradorComum || ehPortaria || admin },
           { id: "bloco-cadastro",      rotulo: "Moradores",                mod: null,             visivel: admin },
           { id: "bloco-cadastros",     rotulo: "Solicitações de cadastro", mod: null,             visivel: admin },
+          { id: "bloco-manutencao",    rotulo: "Manutenções",              mod: null,             visivel: ehGestor || ehGestao || papel === "supervisor" },
           { id: "bloco-fin-dash",      rotulo: "Gastos & comparativos",    mod: "financeiro",     visivel: ehGestor || ehGestao },
           { id: "bloco-adv",           rotulo: "Advertências e multas",    mod: "advertencias",   visivel: ehGestor },
           { id: "bloco-juridico",      rotulo: "Jurídico",                 mod: "juridico",       visivel: veJuridico },
@@ -1572,6 +1628,7 @@
 
         if (admin) { carregarUnidades(); carregarFuncionarios(); iniciarMoradoresPlus(); }
         if (mostrar("bloco-cadastros")) iniciarCadastros();
+        if (mostrar("bloco-manutencao")) iniciarManutencao();
         if (mostrar("bloco-fin-dash")) iniciarFinDash();
         if (mostrar("bloco-adv")) { iniciarAdvertencias(); }
         if (ehGestor) carregarLogins();
@@ -2981,6 +3038,140 @@
 
     const LC_STATUS = { vigente: ["ok2", "Vigente"], em_renovacao: ["prox", "Em renovação"], vencida: ["venc", "Vencida"], dispensada: ["", "Dispensada"] };
     let LICENCAS = [], LC_CACHE = {}, LC_EDIT = null;
+
+    // ---- Manutenções preventivas (quadro NBR) ----
+    async function iniciarManutencao() {
+      var elLista = document.getElementById("mt-lista");
+      if (!elLista) return;
+      var elKpis = document.getElementById("mt-kpis");
+      var elPapeis = document.getElementById("mt-papeis");
+      var selStatus = document.getElementById("mt-filtro-status");
+      var inBusca = document.getElementById("mt-busca");
+      var ITENS = [], CFG = { papeis_gestao: ["sindico", "subsindico", "superadmin", "supervisor", "gestao"] };
+      var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+      function isoHoje() { return new Date().toISOString().slice(0, 10); }
+      function fmt(d) { if (!d) return "—"; var p = String(d).slice(0, 10).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+      function statusItem(it) {
+        if (!it.proximo_vencimento) return "nunca";
+        var d = new Date(String(it.proximo_vencimento).slice(0, 10) + "T00:00:00");
+        var dias = Math.round((d - hoje) / 86400000);
+        if (dias < 0) return "venc"; if (dias <= 7) return "prox"; return "ok";
+      }
+      function badge(st) {
+        var map = { venc: ["mt-b-venc", "Vencida"], prox: ["mt-b-prox", "Vence em breve"], ok: ["mt-b-ok", "Em dia"], nunca: ["mt-b-nunca", "Nunca feita"] };
+        var b = map[st] || map.nunca; return '<span class="mt-badge ' + b[0] + '">' + b[1] + '</span>';
+      }
+      function ordenar(a, b) {
+        var wa = a.proximo_vencimento ? String(a.proximo_vencimento) : "9999"; var wb = b.proximo_vencimento ? String(b.proximo_vencimento) : "9999";
+        return wa < wb ? -1 : wa > wb ? 1 : 0;
+      }
+      async function carregar() {
+        try { var r = await sb.from("manutencao_itens").select("*"); ITENS = r.data || []; } catch (e) { ITENS = []; }
+        try { var r2 = await sb.from("manutencao_config").select("*").eq("id", 1).maybeSingle(); if (r2.data) CFG = r2.data; } catch (e) {}
+        renderKpis(); renderLista(); renderPapeis();
+      }
+      function renderKpis() {
+        var ativos = ITENS.filter(function (i) { return i.ativo; });
+        var venc = ativos.filter(function (i) { return statusItem(i) === "venc"; }).length;
+        var prox = ativos.filter(function (i) { return statusItem(i) === "prox"; }).length;
+        elKpis.innerHTML =
+          '<div class="mt-kpi"><div class="v" style="color:#c0392b">' + venc + '</div><div class="l">Vencidas</div></div>' +
+          '<div class="mt-kpi"><div class="v" style="color:#c99700">' + prox + '</div><div class="l">Vencem em 7 dias</div></div>' +
+          '<div class="mt-kpi"><div class="v" style="color:var(--marinho)">' + ativos.length + '</div><div class="l">Itens ativos</div></div>';
+      }
+      function renderLista() {
+        var f = selStatus.value, q = (inBusca.value || "").toLowerCase().trim();
+        var lista = ITENS.filter(function (i) {
+          if (f === "off") return !i.ativo;
+          if (!i.ativo) return false;
+          var st = statusItem(i);
+          if (f === "venc" && st !== "venc") return false;
+          if (f === "prox" && st !== "prox") return false;
+          if (f === "nunca" && st !== "nunca") return false;
+          if (q && (i.sistema + " " + i.acao).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        }).sort(ordenar);
+        elLista.innerHTML = lista.length ? "" : '<p class="sub">Nenhum item nesse filtro.</p>';
+        lista.forEach(function (it) {
+          var st = statusItem(it);
+          var row = document.createElement("div");
+          row.className = "mt-row" + (it.ativo ? "" : " off");
+          row.innerHTML =
+            '<div><b>' + esc(it.sistema) + '</b> ' + (it.ativo ? badge(st) : '<span class="mt-badge mt-b-nunca">Desativada</span>') +
+            '<div class="mt-meta">' + esc(it.acao) + '</div>' +
+            '<div class="mt-meta">' + (it.periodicidade_rotulo ? esc(it.periodicidade_rotulo) + ' · ' : '') + (it.responsavel ? esc(it.responsavel) : '') + (it.norma ? ' · ' + esc(it.norma) : '') + '</div>' +
+            '<div class="mt-meta">Última: ' + fmt(it.ultima_execucao) + ' · Próxima: <b>' + fmt(it.proximo_vencimento) + '</b>' + (it.responsavel_designado ? ' · ' + esc(it.responsavel_designado) : '') + '</div></div>';
+          var acoes = document.createElement("div"); acoes.className = "mt-acoes";
+          if (it.ativo) {
+            var bFeita = document.createElement("button"); bFeita.className = "acao"; bFeita.textContent = "Marcar como feita";
+            var bOff = document.createElement("button"); bOff.className = "acao"; bOff.style.background = "#8a94a6"; bOff.textContent = "Desativar";
+            acoes.appendChild(bFeita); acoes.appendChild(bOff);
+            bOff.addEventListener("click", async function () { try { await sb.from("manutencao_itens").update({ ativo: false }).eq("id", it.id); } catch (e) {} carregar(); });
+            var exec = document.createElement("div"); exec.className = "mt-exec";
+            exec.innerHTML =
+              '<div class="linha-form">' +
+              '<div class="campo"><label>Data</label><input type="date" class="mt-e-data" value="' + isoHoje() + '"></div>' +
+              '<div class="campo"><label>Quem fez</label><input type="text" class="mt-e-quem" placeholder="Empresa/pessoa"></div>' +
+              '<div class="campo"><label>Custo (R$)</label><input type="number" step="0.01" class="mt-e-custo" placeholder="0,00"></div>' +
+              '</div>' +
+              '<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0"><input type="checkbox" class="mt-e-fin" checked> Lançar o custo no financeiro (manutenção corretiva)</label>' +
+              '<button class="acao mt-e-salvar">Confirmar</button>';
+            bFeita.addEventListener("click", function () { exec.style.display = exec.style.display === "block" ? "none" : "block"; });
+            exec.querySelector(".mt-e-salvar").addEventListener("click", async function () {
+              var data = exec.querySelector(".mt-e-data").value;
+              var quem = exec.querySelector(".mt-e-quem").value.trim();
+              var custo = parseFloat(exec.querySelector(".mt-e-custo").value) || 0;
+              var fin = exec.querySelector(".mt-e-fin").checked;
+              if (!data) { alert("Informe a data."); return; }
+              var btn = exec.querySelector(".mt-e-salvar"); btn.disabled = true;
+              var r = await api("/api/manutencao/executar", "POST", { itemId: it.id, feitoEm: data, feitoPor: quem || null, custo: custo, lancarFinanceiro: fin });
+              if (!r.ok) { alert((r.dados && r.dados.erro) || "Falha ao registrar."); btn.disabled = false; return; }
+              carregar();
+            });
+            row.appendChild(acoes); row.appendChild(exec);
+          } else {
+            var bOn = document.createElement("button"); bOn.className = "acao"; bOn.textContent = "Reativar";
+            bOn.addEventListener("click", async function () { try { await sb.from("manutencao_itens").update({ ativo: true }).eq("id", it.id); } catch (e) {} carregar(); });
+            acoes.appendChild(bOn); row.appendChild(acoes);
+          }
+          elLista.appendChild(row);
+        });
+      }
+      var MT_PAPEIS = [["sindico", "Síndico"], ["subsindico", "Subsíndico"], ["gestao", "Conselho fiscal"], ["supervisor", "Supervisor"], ["administradora", "Administradora"], ["portaria", "Portaria"]];
+      function renderPapeis() {
+        if (!elPapeis) return;
+        var atuais = CFG.papeis_gestao || ["sindico", "subsindico", "superadmin", "supervisor", "gestao"];
+        elPapeis.innerHTML = "";
+        MT_PAPEIS.forEach(function (p) {
+          var lb = document.createElement("label"); lb.className = "mt-chk";
+          var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = atuais.indexOf(p[0]) !== -1;
+          cb.addEventListener("change", async function () {
+            var set = {}; atuais.forEach(function (x) { set[x] = 1; }); if (cb.checked) set[p[0]] = 1; else delete set[p[0]]; set["superadmin"] = 1;
+            var arr = Object.keys(set);
+            try { await sb.from("manutencao_config").update({ papeis_gestao: arr }).eq("id", 1); CFG.papeis_gestao = arr; atuais = arr; }
+            catch (e) { alert("Não consegui salvar a permissão."); cb.checked = !cb.checked; }
+          });
+          var span = document.createElement("span"); span.textContent = p[1];
+          lb.appendChild(cb); lb.appendChild(span); elPapeis.appendChild(lb);
+        });
+      }
+      if (selStatus) selStatus.addEventListener("change", renderLista);
+      if (inBusca) inBusca.addEventListener("input", renderLista);
+      var btnMtAdd = document.getElementById("mt-add");
+      if (btnMtAdd) btnMtAdd.addEventListener("click", async function () {
+        var sistema = document.getElementById("mt-novo-sistema").value.trim();
+        var acao = document.getElementById("mt-novo-acao").value.trim();
+        var dias = parseInt(document.getElementById("mt-novo-dias").value, 10);
+        var resp = document.getElementById("mt-novo-resp").value.trim();
+        var norma = document.getElementById("mt-novo-norma").value.trim();
+        if (!sistema || !acao || !(dias > 0)) { alert("Preencha sistema, ação e periodicidade (dias)."); return; }
+        try { await sb.from("manutencao_itens").insert({ sistema: sistema, acao: acao, periodicidade_dias: dias, periodicidade_rotulo: "A cada " + dias + " dias", responsavel: resp || null, norma: norma || null, ativo: true }); }
+        catch (e) { alert("Não consegui salvar: " + (e && e.message ? e.message : e)); return; }
+        ["mt-novo-sistema", "mt-novo-acao", "mt-novo-dias", "mt-novo-resp", "mt-novo-norma"].forEach(function (id) { document.getElementById(id).value = ""; });
+        carregar();
+      });
+      carregar();
+    }
 
     // ---- Gastos & comparativos (financeiro estruturado) ----
     async function iniciarFinDash() {
