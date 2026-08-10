@@ -1396,7 +1396,9 @@
         $("app").style.display = "block";
 
         const papel = PERFIL.papel;
-        const ehGestor = papel === "sindico" || papel === "subsindico";
+        // superadmin (dev/vendedor do sistema) = acesso total: entra em tudo que o
+        // sindico ve. Nao afeta subsindico (segue = sindico) — replicacao SaaS intacta.
+        const ehGestor = papel === "sindico" || papel === "subsindico" || papel === "superadmin";
         const ehGestao = papel === "gestao";           // conselho
         const ehPortaria = papel === "portaria";
         const ehMoradorComum = papel === "morador";

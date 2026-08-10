@@ -582,7 +582,7 @@ async function papelGestao(request, env) {
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return null;
   const papel = await papelDoUsuario(env, u.id);
-  return ["sindico", "subsindico", "gestao"].indexOf(papel) === -1 ? null : papel;
+  return ["sindico", "subsindico", "gestao", "superadmin"].indexOf(papel) === -1 ? null : papel;
 }
 
 async function sbGet(env, caminho) {
@@ -1067,7 +1067,7 @@ async function exigirAdmin(request, env) {
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return null;
   const papel = await papelDoUsuario(env, u.id);
-  return (papel === "sindico" || papel === "subsindico") ? u : null;
+  return (papel === "sindico" || papel === "subsindico" || papel === "superadmin") ? u : null;
 }
 
 function gerarSenha() {
@@ -1593,7 +1593,7 @@ async function tratarCadastroDecidir(request, env) {
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
-  if (["sindico", "subsindico", "supervisor", "gestao"].indexOf(papel) === -1) {
+  if (["sindico", "subsindico", "supervisor", "gestao", "superadmin"].indexOf(papel) === -1) {
     return responderJson({ erro: "sem permissão" }, 403, origem);
   }
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
