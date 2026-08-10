@@ -764,7 +764,7 @@
         #bloco-manutencao .mt-graf th, #bloco-manutencao .mt-graf td { text-align:left; padding:6px 8px; border-bottom:1px solid #eee; font-size:13px; }
       </style>
       <h2>Manutenções preventivas</h2>
-      <p class="sub">Quadro NBR de inspeções e manutenções do condomínio. Registre o que foi feito (quem / quando / quanto) — o sistema calcula o próximo vencimento e avisa por e-mail 7 dias antes.</p>
+      <p class="sub">Quadro NBR de inspeções e manutenções do condomínio. <b>A lista abaixo já traz as preventivas</b> — quando uma for executada, clique em <b>“Marcar como feita”</b> no item (informe quem/quando/quanto) e o sistema recalcula o próximo vencimento e avisa por e-mail 7 dias antes. Para criar uma preventiva nova, use o card <b>“Cadastrar manutenção preventiva”</b> mais abaixo. A <b>corretiva</b> (reparo pontual não agendado) fica no card seguinte.</p>
       <div id="mt-kpis" class="mt-kpis"></div>
       <div class="mt-filtros">
         <select id="mt-filtro-status">
@@ -824,6 +824,20 @@
         <div id="mt-docs-lista"><p class="sub">Carregando…</p></div>
       </div>
 
+      <!-- Cadastrar manutenção preventiva -->
+      <div class="cartao" style="margin-top:14px">
+        <h2 style="font-size:17px">Cadastrar manutenção preventiva</h2>
+        <p class="sub">As preventivas já vêm na lista acima (quadro NBR). Para registrar uma que <b>foi feita</b>, use o botão <b>“Marcar como feita”</b> no item da lista. Use este formulário só para criar uma preventiva <b>nova/recorrente</b> que ainda não está na lista.</p>
+        <div class="linha-form">
+          <div class="campo"><label>Sistema</label><input id="mt-novo-sistema" type="text" placeholder="Ex.: Portão social"></div>
+          <div class="campo"><label>Ação</label><input id="mt-novo-acao" type="text" placeholder="O que fazer (ex.: lubrificar e testar)"></div>
+          <div class="campo"><label>Periodicidade (dias)</label><input id="mt-novo-dias" type="number" placeholder="Ex.: 180 (semestral)"></div>
+          <div class="campo"><label>Responsável</label><input id="mt-novo-resp" type="text" placeholder="Equipe / Empresa"></div>
+          <div class="campo"><label>Norma (opcional)</label><input id="mt-novo-norma" type="text" placeholder="NBR…"></div>
+        </div>
+        <button class="acao" id="mt-add">Cadastrar preventiva</button>
+      </div>
+
       <!-- Manutenção corretiva -->
       <div class="cartao" style="margin-top:14px">
         <h2 style="font-size:17px">Registrar manutenção corretiva</h2>
@@ -840,18 +854,6 @@
         <button class="acao" id="mt-cor-salvar">Registrar corretiva</button>
         <div id="mt-cor-status" class="sub" style="margin-top:8px"></div>
       </div>
-
-      <details class="cartao" style="margin-top:14px">
-        <summary style="cursor:pointer;font-weight:600;color:var(--marinho)">Adicionar item ao catálogo</summary>
-        <div class="linha-form" style="margin-top:12px">
-          <div class="campo"><label>Sistema</label><input id="mt-novo-sistema" type="text" placeholder="Ex.: Portão social"></div>
-          <div class="campo"><label>Ação</label><input id="mt-novo-acao" type="text" placeholder="O que fazer"></div>
-          <div class="campo"><label>Periodicidade (dias)</label><input id="mt-novo-dias" type="number" placeholder="Ex.: 180"></div>
-          <div class="campo"><label>Responsável</label><input id="mt-novo-resp" type="text" placeholder="Equipe / Empresa"></div>
-          <div class="campo"><label>Norma (opcional)</label><input id="mt-novo-norma" type="text" placeholder="NBR…"></div>
-        </div>
-        <button class="acao" id="mt-add">Adicionar item</button>
-      </details>
 
       <div class="cartao" style="margin-top:14px">
         <h2 style="font-size:17px">Quem gerencia as manutenções</h2>
