@@ -60,13 +60,13 @@ alter table manutencao_config    enable row level security;
 
 drop policy if exists manut_itens_gestao on manutencao_itens;
 create policy manut_itens_gestao on manutencao_itens for all to authenticated
-  using (meu_papel() = 'superadmin' or meu_papel() = any((select papeis_gestao from manutencao_config where id = 1)))
-  with check (meu_papel() = 'superadmin' or meu_papel() = any((select papeis_gestao from manutencao_config where id = 1)));
+  using (meu_papel() = 'superadmin' or exists (select 1 from manutencao_config c where c.id = 1 and meu_papel() = any(c.papeis_gestao)))
+  with check (meu_papel() = 'superadmin' or exists (select 1 from manutencao_config c where c.id = 1 and meu_papel() = any(c.papeis_gestao)));
 
 drop policy if exists manut_exec_gestao on manutencao_execucoes;
 create policy manut_exec_gestao on manutencao_execucoes for all to authenticated
-  using (meu_papel() = 'superadmin' or meu_papel() = any((select papeis_gestao from manutencao_config where id = 1)))
-  with check (meu_papel() = 'superadmin' or meu_papel() = any((select papeis_gestao from manutencao_config where id = 1)));
+  using (meu_papel() = 'superadmin' or exists (select 1 from manutencao_config c where c.id = 1 and meu_papel() = any(c.papeis_gestao)))
+  with check (meu_papel() = 'superadmin' or exists (select 1 from manutencao_config c where c.id = 1 and meu_papel() = any(c.papeis_gestao)));
 
 drop policy if exists manut_cfg_gestao on manutencao_config;
 create policy manut_cfg_gestao on manutencao_config for all to authenticated
