@@ -1648,6 +1648,76 @@ async function tratarCadastroDecidir(request, env) {
   return responderJson({ ok: true, status: "aprovado" }, 200, origem);
 }
 
+// Extrai despesas categorizadas de um relatório financeiro (texto já extraído no
+// navegador) para preencher os dashboards. Só gestão/administradora. A IA mapeia
+// cada despesa para uma das categorias informadas; o painel mostra um preview
+// editável e a gestão confirma antes de salvar (nada é gravado aqui).
+async function tratarFinanceiroExtrair(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "IA não configurada no Worker" }, 500, origem);
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["sindico", "subsindico", "gestao", "superadmin", "administradora"].indexOf(papel) === -1) {
+    return responderJson({ erro: "sem permissão" }, 403, origem);
+  }
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const competencia = (b.competencia || "").toString().slice(0, 7);
+  const texto = (b.texto || "").toString().slice(0, 24000);
+  const categorias = Array.isArray(b.categorias) ? b.categorias : [];
+  if (!competencia || !texto || categorias.length === 0) {
+    return responderJson({ erro: "informe competência, texto do relatório e categorias" }, 400, origem);
+  }
+  const chavesValidas = {};
+  const catalogo = categorias.map(function (c) {
+    chavesValidas[c.chave] = c.segmento === "extra" ? "extra" : "fixo";
+    return "- " + c.chave + " (" + (c.segmento || "fixo") + "): " + (c.rotulo || c.chave);
+  }).join("\n");
+
+  const prompt =
+    "Você extrai as DESPESAS de um relatório financeiro de condomínio e as classifica nas categorias abaixo " +
+    "(use exatamente a 'chave' da categoria). Mês de referência: " + competencia + ".\n\nCATEGORIAS:\n" + catalogo +
+    "\n\nREGRAS:\n- Para cada despesa relevante do relatório, gere um item com categoria (chave), segmento (fixo/extra), " +
+    "item (descrição/fornecedor curto) e valor (número em reais, sem 'R$', use ponto decimal).\n" +
+    "- Agrupe despesas do mesmo tipo quando fizer sentido.\n" +
+    "- Se não tiver certeza da categoria, use 'outros_extras' (extra).\n" +
+    "- NUNCA invente valores que não estejam no relatório. Se o relatório não trouxer despesas, devolva itens vazio.\n\n" +
+    "Responda APENAS com JSON no formato: {\"itens\":[{\"categoria\":\"chave\",\"segmento\":\"fixo\",\"item\":\"...\",\"valor\":0}]}\n\n" +
+    "RELATÓRIO:\n" + texto;
+
+  let dados;
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: env.MODELO_CHAT || MODELO_CHAT_PADRAO,
+        temperature: 0,
+        response_format: { type: "json_object" },
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+    if (!chat.ok) throw new Error("chat " + chat.status);
+    const cj = await chat.json();
+    const conteudo = cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content || "{}";
+    dados = JSON.parse(conteudo);
+  } catch (e) {
+    return responderJson({ erro: "falha na extração: " + (e.message || e) }, 502, origem);
+  }
+
+  const itens = (Array.isArray(dados.itens) ? dados.itens : [])
+    .map(function (it) {
+      const chave = (it && it.categoria) ? String(it.categoria) : "";
+      const cat = chavesValidas[chave] ? chave : "outros_extras";
+      const seg = chavesValidas[cat] || (it && it.segmento === "extra" ? "extra" : "fixo");
+      const valor = Math.round((Number(it && it.valor) || 0) * 100) / 100;
+      return { categoria: cat, segmento: seg, item: it && it.item ? String(it.item).slice(0, 120) : null, valor: valor };
+    })
+    .filter(function (it) { return it.valor > 0; });
+
+  return responderJson({ ok: true, itens: itens }, 200, origem);
+}
+
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
 async function tratarComunicadoEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
@@ -2475,6 +2545,11 @@ export default {
     if (url.pathname === "/api/cadastro/decidir") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarCadastroDecidir(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/financeiro/extrair") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarFinanceiroExtrair(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     // Arquivos antigos de documentos/ agora ficam na área do morador (bucket privado):

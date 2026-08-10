@@ -679,39 +679,81 @@
 
     <!-- Gastos & comparativos (financeiro estruturado + dashboards) -->
     <div id="bloco-fin-dash" class="secao">
+      <style>
+        #bloco-fin-dash .fd-sub { color:#6b7280; font-size:13.5px; margin:2px 0 0; }
+        #bloco-fin-dash .fd-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        #bloco-fin-dash .fd-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:4px 0 14px; }
+        #bloco-fin-dash .fd-kpi { background:#f7f8fb; border:1px solid #edeef4; border-radius:12px; padding:12px 14px; }
+        #bloco-fin-dash .fd-kpi .v { font-size:20px; font-weight:700; color:var(--marinho); }
+        #bloco-fin-dash .fd-kpi .l { font-size:12px; color:#6b7280; }
+        #bloco-fin-dash .fd-vis-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:8px; margin-top:12px; }
+        #bloco-fin-dash .fd-vis-item { display:flex; align-items:center; gap:10px; border:1px solid #e6e7ef; border-radius:10px; padding:10px 12px; font-size:13.5px; cursor:pointer; }
+        #bloco-fin-dash .fd-vis-item:hover { border-color:#cfd2e4; }
+        #bloco-fin-dash .fd-vis-item input { width:17px; height:17px; flex:0 0 auto; }
+        #bloco-fin-dash .fd-vis-item .seg { font-size:11px; color:#8a90a2; }
+        #bloco-fin-dash .fd-vis-global { display:flex; align-items:center; gap:10px; background:#eef7f4; border:1px solid #d6ece4; border-radius:10px; padding:12px 14px; font-weight:600; cursor:pointer; }
+        #bloco-fin-dash table { width:100%; border-collapse:collapse; }
+        #bloco-fin-dash table th, #bloco-fin-dash table td { text-align:left; padding:7px 8px; border-bottom:1px solid #eee; font-size:13.5px; }
+        #bloco-fin-dash table th { color:#6b7280; font-weight:600; font-size:12px; }
+        #bloco-fin-dash .fd-num { text-align:right; }
+        #bloco-fin-dash details.cartao > summary { cursor:pointer; font-weight:600; color:var(--marinho); list-style:none; }
+        #bloco-fin-dash details.cartao > summary::-webkit-details-marker { display:none; }
+        #bloco-fin-dash details.cartao > summary::before { content:"▸ "; color:#8a90a2; }
+        #bloco-fin-dash details.cartao[open] > summary::before { content:"▾ "; }
+        @media (max-width:640px){ #bloco-fin-dash .fd-grid2 { grid-template-columns:1fr; } }
+      </style>
       <h2>Gastos &amp; comparativos</h2>
-      <p class="sub">Comparação mês a mês dos gastos fixos (energia, água, gás…) e extras (manutenção corretiva e outros), por categoria. Lance os valores do balancete; os gráficos e a variação saem automáticos. O balancete em PDF pode ser anexado na aba <b>Base de Conhecimento (IA)</b> para a IA analisar.</p>
+      <p class="fd-sub">Comparação mês a mês dos gastos fixos (energia, água, gás…) e extras (manutenção corretiva e outros). O síndico ou a administradora anexa o <b>relatório financeiro</b> do mês e a IA preenche os valores por categoria — você confere e confirma.</p>
 
+      <!-- Importar do relatório financeiro (preenchimento por IA) -->
       <div class="cartao">
-        <h2 style="font-size:17px">Fixo × Extra por mês</h2>
-        <div id="fd-grafico"></div>
-        <div id="fd-vazio" class="vazio">Sem lançamentos ainda — adicione abaixo.</div>
+        <h2 style="font-size:17px">Importar do relatório financeiro</h2>
+        <p class="fd-sub" style="margin-bottom:12px">Anexe o balancete/relatório do mês (PDF com texto, planilha .xlsx ou .csv). A IA extrai os gastos por categoria; você revisa e confirma antes de salvar.</p>
+        <div class="fd-grid2">
+          <div class="campo"><label>Mês de referência</label><input id="fd-imp-comp" type="month"></div>
+          <div class="campo"><label>Arquivo do relatório</label><input id="fd-imp-file" type="file" accept=".pdf,.txt,.md,.csv,.xlsx"></div>
+        </div>
+        <button class="acao" id="fd-imp-btn" style="margin-top:6px">✨ Extrair com IA</button>
+        <div id="fd-imp-status" class="fd-sub" style="margin-top:8px"></div>
+        <div id="fd-imp-preview" style="margin-top:12px"></div>
       </div>
 
+      <!-- Gráfico Fixo x Extra -->
       <div class="cartao">
-        <h2 style="font-size:17px">Variação por categoria (onde subiu / economizou)</h2>
-        <p class="sub">Comparação entre os dois últimos meses com lançamentos.</p>
+        <h2 style="font-size:17px">Fixo × Extra por mês</h2>
+        <div id="fd-kpis" class="fd-kpis"></div>
+        <div id="fd-grafico"></div>
+        <div id="fd-vazio" class="vazio" style="margin-top:8px">Sem lançamentos ainda — importe um relatório acima.</div>
+      </div>
+
+      <!-- Variação -->
+      <div class="cartao">
+        <h2 style="font-size:17px">Variação por categoria <span class="fd-sub" style="font-weight:400">(onde subiu / economizou)</span></h2>
         <table id="fd-variacao"><tbody></tbody></table>
       </div>
 
-      <div class="cartao">
-        <h2 style="font-size:17px">Adicionar lançamento</h2>
-        <div class="linha-form">
+      <!-- Ajuste manual (secundário) -->
+      <details class="cartao">
+        <summary>Ajustar lançamentos manualmente</summary>
+        <div class="fd-grid2" style="margin-top:12px">
           <div class="campo"><label>Mês</label><input id="fd-comp" type="month"></div>
           <div class="campo"><label>Segmento</label><select id="fd-seg"><option value="fixo">Fixo</option><option value="extra">Extra</option></select></div>
           <div class="campo"><label>Categoria</label><select id="fd-cat"></select></div>
           <div class="campo"><label>Item / descrição</label><input id="fd-item" type="text" placeholder="Ex.: Energisa"></div>
-          <div class="campo"><label>Valor (R$)</label><input id="fd-valor" type="number" step="0.01" placeholder="0,00"></div>
         </div>
-        <button class="acao" id="fd-add">Adicionar lançamento</button>
+        <div class="fd-grid2">
+          <div class="campo"><label>Valor (R$)</label><input id="fd-valor" type="number" step="0.01" placeholder="0,00"></div>
+          <div class="campo" style="display:flex;align-items:flex-end"><button class="acao" id="fd-add" style="width:100%">Adicionar lançamento</button></div>
+        </div>
         <div id="fd-lista" style="margin-top:14px"></div>
-      </div>
+      </details>
 
+      <!-- Visibilidade -->
       <div class="cartao">
         <h2 style="font-size:17px">Visibilidade para os moradores</h2>
-        <p class="sub">Por padrão, só a gestão vê. Libere o que quiser mostrar aos moradores.</p>
-        <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="fd-pub"> <b>Liberar TODOS os dashboards aos moradores</b></label>
-        <div id="fd-vis"></div>
+        <p class="fd-sub">Por padrão, só a gestão vê. Libere as categorias que quiser mostrar aos moradores.</p>
+        <label class="fd-vis-global" style="margin-top:10px"><input type="checkbox" id="fd-pub"> Liberar TODOS os dashboards aos moradores</label>
+        <div id="fd-vis" class="fd-vis-grid"></div>
       </div>
     </div>
 
@@ -2935,7 +2977,19 @@
         try { var r3 = await sb.from("financeiro_config").select("*").eq("id", 1).maybeSingle(); if (r3.data) CFG = r3.data; } catch (e) {}
         preencherCategorias();
         if (chkPub) chkPub.checked = !!CFG.dashboards_publicos;
-        renderGrafico(); renderVariacao(); renderVisibilidade(); renderLista();
+        renderKpis(); renderGrafico(); renderVariacao(); renderVisibilidade(); renderLista();
+      }
+
+      function renderKpis() {
+        var el = document.getElementById("fd-kpis");
+        if (!el) return;
+        var dados = porMes();
+        if (!dados.length) { el.innerHTML = ""; return; }
+        var u = dados[dados.length - 1];
+        el.innerHTML =
+          '<div class="fd-kpi"><div class="v">' + moeda(u.fixo) + '</div><div class="l">Fixos · ' + rotuloMes(u.iso) + '</div></div>' +
+          '<div class="fd-kpi"><div class="v">' + moeda(u.extra) + '</div><div class="l">Extras · ' + rotuloMes(u.iso) + '</div></div>' +
+          '<div class="fd-kpi"><div class="v">' + moeda(u.fixo + u.extra) + '</div><div class="l">Total do mês</div></div>';
       }
 
       function preencherCategorias() {
@@ -3002,13 +3056,15 @@
         elVis.innerHTML = "";
         CATS.forEach(function (c) {
           var lb = document.createElement("label");
-          lb.style.cssText = "display:flex;gap:8px;align-items:center;margin:4px 0;font-size:13px";
+          lb.className = "fd-vis-item";
           var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!c.visivel_morador;
           cb.addEventListener("change", async function () {
             try { await sb.from("financeiro_categorias").update({ visivel_morador: cb.checked }).eq("chave", c.chave); c.visivel_morador = cb.checked; }
             catch (e) { alert("Não consegui salvar a visibilidade."); cb.checked = !cb.checked; }
           });
-          lb.appendChild(cb); lb.appendChild(document.createTextNode(c.rotulo + " (" + c.segmento + ")"));
+          var span = document.createElement("span");
+          span.innerHTML = esc(c.rotulo) + ' <span class="seg">· ' + esc(c.segmento) + '</span>';
+          lb.appendChild(cb); lb.appendChild(span);
           elVis.appendChild(lb);
         });
       }
@@ -3048,6 +3104,58 @@
           await carregar();
         } catch (e) { alert("Não consegui salvar: " + (e && e.message ? e.message : e)); }
         btnAdd.disabled = false;
+      });
+
+      // ---- Importar do relatório financeiro (a IA extrai os valores por categoria) ----
+      var elImpStatus = document.getElementById("fd-imp-status");
+      var elImpPreview = document.getElementById("fd-imp-preview");
+      var btnImp = document.getElementById("fd-imp-btn");
+      var previewRows = [];
+
+      function renderPreview(comp) {
+        if (!previewRows.length) { elImpStatus.textContent = "A IA não encontrou lançamentos no arquivo. Tente uma planilha ou ajuste manualmente."; return; }
+        elImpStatus.textContent = "Revise os valores extraídos e confirme para salvar em " + comp + ".";
+        var linhas = previewRows.map(function (it, i) {
+          return '<tr><td>' + esc(catRotulo(it.categoria)) + '</td><td>' + esc(it.segmento || "") + '</td><td>' + esc(it.item || "") + '</td>' +
+            '<td class="fd-num"><input type="number" step="0.01" data-i="' + i + '" value="' + (Number(it.valor) || 0) + '" style="width:120px;text-align:right"></td></tr>';
+        }).join("");
+        elImpPreview.innerHTML = '<table><tbody><tr><th>Categoria</th><th>Segmento</th><th>Item</th><th class="fd-num">Valor (R$)</th></tr>' + linhas + '</tbody></table>' +
+          '<div style="margin-top:10px;display:flex;gap:8px"><button class="acao" id="fd-imp-salvar">Confirmar e salvar</button><button class="acao" id="fd-imp-cancelar" style="background:#8a94a6">Cancelar</button></div>';
+        document.getElementById("fd-imp-cancelar").addEventListener("click", function () { elImpPreview.innerHTML = ""; elImpStatus.textContent = ""; previewRows = []; });
+        document.getElementById("fd-imp-salvar").addEventListener("click", async function () {
+          elImpPreview.querySelectorAll("input[data-i]").forEach(function (inp) { previewRows[Number(inp.getAttribute("data-i"))].valor = parseFloat(inp.value) || 0; });
+          var ins = previewRows.filter(function (it) { return it.categoria && Number(it.valor) > 0; }).map(function (it) {
+            return { competencia: comp + "-01", segmento: (it.segmento === "extra" ? "extra" : "fixo"), categoria: it.categoria, item: it.item || null, valor: Number(it.valor) || 0 };
+          });
+          if (!ins.length) { alert("Nada para salvar."); return; }
+          var btnS = document.getElementById("fd-imp-salvar"); btnS.disabled = true;
+          try { await sb.from("financeiro_lancamentos").insert(ins); elImpPreview.innerHTML = ""; elImpStatus.textContent = "✓ " + ins.length + " lançamentos salvos."; previewRows = []; await carregar(); }
+          catch (e) { alert("Não consegui salvar: " + (e && e.message ? e.message : e)); btnS.disabled = false; }
+        });
+      }
+
+      if (btnImp) btnImp.addEventListener("click", async function () {
+        var comp = document.getElementById("fd-imp-comp").value;
+        var file = document.getElementById("fd-imp-file").files[0];
+        elImpPreview.innerHTML = "";
+        if (!comp) { elImpStatus.textContent = "Escolha o mês de referência."; return; }
+        if (!file) { elImpStatus.textContent = "Anexe o arquivo do relatório."; return; }
+        btnImp.disabled = true; elImpStatus.textContent = "Lendo o arquivo…";
+        try {
+          var texto = await extrairTextoArquivoIa(file);
+          if (!texto || texto.trim().length < 20) throw new Error("não consegui ler texto do arquivo (PDF escaneado? tente a planilha)");
+          elImpStatus.textContent = "A IA está extraindo os valores… (pode levar alguns segundos)";
+          var r = await api("/api/financeiro/extrair", "POST", {
+            competencia: comp, texto: texto.slice(0, 24000),
+            categorias: CATS.map(function (c) { return { chave: c.chave, rotulo: c.rotulo, segmento: c.segmento }; })
+          });
+          if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha na extração");
+          previewRows = (r.dados && r.dados.itens) || [];
+          renderPreview(comp);
+        } catch (e) {
+          elImpStatus.textContent = "Erro: " + (e && e.message ? e.message : e);
+        }
+        btnImp.disabled = false;
       });
 
       carregar();
