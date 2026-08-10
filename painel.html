@@ -1420,8 +1420,9 @@
           sb.from("perfis").select("*").eq("id", session.user.id).maybeSingle(), 8000, "o perfil");
         if (perr) throw new Error("perfil — " + perr.message + (perr.hint ? " (" + perr.hint + ")" : ""));
         PERFIL = perfil || { papel: "morador", nome: session.user.email };
-        // O vendedor do sistema tem a própria página (liga/desliga de módulos).
-        if (PERFIL.papel === "superadmin") { location.replace("admin-sistema.html"); return; }
+        // Superadmin (dev/vendedor) tem acesso TOTAL: usa o painel de gestão normalmente
+        // (antes era redirecionado para admin-sistema.html — isso travava o painel para ele).
+        // O atalho para a Administração do sistema (módulos) fica no topo (btn-admin-sys).
         if (PERFIL.ativo === false) {
           await sb.auth.signOut();
           $("carregando").textContent = "Seu acesso está desativado. Fale com a administração.";
