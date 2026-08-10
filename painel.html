@@ -123,6 +123,7 @@
     <img src="logo-simbolo-branco.svg" alt="">
     <b>Painel administrativo</b>
     <div class="quem"><span id="nome"></span><br><span class="papel" id="papel"></span></div>
+    <a id="btn-admin-sys" href="admin-sistema.html" style="display:none;margin-right:8px;background:var(--coral);border:1px solid var(--coral);color:#fff;padding:7px 12px;border-radius:8px;font-size:13px;text-decoration:none" title="Administração do sistema (módulos)">⚙ Administração do sistema</a>
     <button id="btn-notif" style="display:none;margin-right:8px" title="Receber avisos no aparelho">🔔 Ativar avisos</button>
     <button id="sair">Sair</button>
   </div>
@@ -1434,6 +1435,8 @@
         $("app").style.display = "block";
 
         const papel = PERFIL.papel;
+        // Superadmin (dev/vendedor) ganha o atalho para a Administração do sistema (módulos).
+        if (papel === "superadmin") { const _bAdm = document.getElementById("btn-admin-sys"); if (_bAdm) _bAdm.style.display = "inline-block"; }
         // superadmin (dev/vendedor do sistema) = acesso total: entra em tudo que o
         // sindico ve. Nao afeta subsindico (segue = sindico) — replicacao SaaS intacta.
         const ehGestor = papel === "sindico" || papel === "subsindico" || papel === "superadmin";
