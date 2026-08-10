@@ -1851,6 +1851,69 @@ async function tratarManutencaoExecutar(request, env) {
   return responderJson({ ok: true, proximo_vencimento: proxIso }, 200, origem);
 }
 
+// Assistente de manutenção/licenças (IA): responde sobre os itens, vencimentos e
+// execuções. Mesma permissão de quem gerencia manutenção (inclui engenheiro).
+async function tratarManutencaoAssistente(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "IA não configurada no Worker" }, 500, origem);
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  const permitidos = await papeisManutencao(env);
+  if (papel !== "superadmin" && permitidos.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const pergunta = (b.pergunta || "").toString().trim().slice(0, 500);
+  if (!pergunta) return responderJson({ erro: "pergunta vazia" }, 400, origem);
+  const historico = sanitizarHistorico(b.historico);
+
+  let itens = [], lic = [], execs = [];
+  try { itens = await sbGet(env, "manutencao_itens?select=sistema,acao,periodicidade_rotulo,responsavel,norma,ativo,ultima_execucao,proximo_vencimento&order=proximo_vencimento"); } catch (e) {}
+  try { lic = await sbGet(env, "licencas?select=nome,orgao,emissao,vencimento,status&order=vencimento"); } catch (e) {}
+  try { execs = await sbGet(env, "manutencao_execucoes?select=item_id,feito_em,feito_por,custo&order=feito_em.desc&limit=40"); } catch (e) {}
+
+  let ctx = "MANUTENÇÕES (ativas; próximo vencimento):\n";
+  itens.filter(function (i) { return i.ativo; }).forEach(function (i) { ctx += "- " + i.sistema + ": " + i.acao + " | " + (i.periodicidade_rotulo || "") + " | próx: " + (i.proximo_vencimento || "nunca feita") + " | resp: " + (i.responsavel || "") + (i.norma ? " | " + i.norma : "") + "\n"; });
+  if (lic.length) { ctx += "\nLICENÇAS:\n"; lic.forEach(function (l) { ctx += "- " + l.nome + " (" + (l.orgao || "") + "): venc " + (l.vencimento || "") + " | status " + (l.status || "") + "\n"; }); }
+  if (execs.length) { ctx += "\nÚLTIMAS EXECUÇÕES:\n"; execs.forEach(function (e) { ctx += "- item " + e.item_id + ": " + e.feito_em + (e.feito_por ? " por " + e.feito_por : "") + (e.custo ? " R$ " + e.custo : "") + "\n"; }); }
+  if (!itens.length && !lic.length) ctx += "(sem dados cadastrados)\n";
+
+  const sistema = "Você é o assistente de manutenção do condomínio " + TENANT.nome + ". Responda com base SOMENTE nos DADOS (manutenções, licenças, execuções) — nunca invente. Seja objetivo, em português; datas em dd/mm/aaaa. Quando ajudar, use uma TABELA: ```tabela\\n{\"titulo\":\"...\",\"cabecalho\":[\"Item\",\"Vencimento\"],\"linhas\":[[\"...\",\"...\"]]}\\n``` (não comente o bloco). Se a informação não estiver nos dados, diga que não está cadastrada.";
+  const messages = [{ role: "system", content: sistema }]
+    .concat(historico.map(function (m) { return { role: m.papel === "assistant" ? "assistant" : "user", content: String(m.texto || "").slice(0, 500) }; }))
+    .concat([{ role: "user", content: "DADOS:\n" + ctx + "\n\nPERGUNTA: " + pergunta }]);
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0.2, max_tokens: 900, messages: messages }) });
+    if (!chat.ok) throw new Error("chat " + chat.status);
+    const cj = await chat.json();
+    const texto = (cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content) || "";
+    return responderJson({ ok: true, resposta: texto }, 200, origem);
+  } catch (e) { return responderJson({ erro: "falha ao consultar: " + (e.message || e) }, 502, origem); }
+}
+
+// Autopreenchimento: extrai empresa/data/valor de um documento de serviço (texto
+// já extraído no navegador) para preencher a execução da manutenção.
+async function tratarManutencaoExtrairDoc(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "IA não configurada" }, 500, origem);
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  const permitidos = await papeisManutencao(env);
+  if (papel !== "superadmin" && permitidos.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const texto = (b.texto || "").toString().slice(0, 16000);
+  if (!texto) return responderJson({ erro: "documento sem texto" }, 400, origem);
+  const prompt = "Extraia do documento (nota fiscal, laudo, contrato ou recibo de serviço) os campos: empresa (nome da prestadora do serviço), data (do serviço ou emissão, no formato AAAA-MM-DD) e valor (total em reais, número com ponto decimal, sem 'R$'). Se algum campo não aparecer, deixe null. Responda APENAS JSON: {\"empresa\":\"...\",\"data\":\"AAAA-MM-DD\",\"valor\":0}\n\nDOCUMENTO:\n" + texto;
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }) });
+    if (!chat.ok) throw new Error("chat " + chat.status);
+    const cj = await chat.json();
+    const d = JSON.parse((cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content) || "{}");
+    const data = /^\d{4}-\d{2}-\d{2}$/.test(String(d.data || "")) ? d.data : null;
+    return responderJson({ ok: true, empresa: d.empresa ? String(d.empresa).slice(0, 160) : null, data: data, valor: Number(d.valor) || 0 }, 200, origem);
+  } catch (e) { return responderJson({ erro: "falha na extração: " + (e.message || e) }, 502, origem); }
+}
+
 // Job diário (Cron): avisa por e-mail a gestão sobre manutenções/licenças que
 // vencem em até 7 dias (ou já vencidas). Chamado por scheduled() no export.
 async function rodarAlertasVencimento(env) {
@@ -2726,6 +2789,16 @@ export default {
     if (url.pathname === "/api/manutencao/executar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarManutencaoExecutar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/manutencao/assistente") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarManutencaoAssistente(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/manutencao/extrair-doc") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarManutencaoExtrairDoc(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     // Arquivos antigos de documentos/ agora ficam na área do morador (bucket privado):

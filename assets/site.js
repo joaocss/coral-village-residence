@@ -362,7 +362,7 @@
     },
     {
       chaves: ["lixo", "coleta", "descartar", "sacola"],
-      resposta: "<p>A coleta de lixo acontece de <strong>segunda a sexta</strong>, na <strong>manhã (6h às 10h)</strong> e na <strong>tarde (14h às 15h30)</strong>.</p><p>Acondicione o lixo em sacos plásticos fechados nas lixeiras designadas nos corredores. Não deixe sacos no corredor fora do horário de coleta.</p>",
+      resposta: "<p>A coleta de lixo acontece <strong>todos os dias da semana, inclusive sábados e domingos</strong>, na <strong>manhã (6h às 10h)</strong> e na <strong>tarde (14h às 15h30)</strong>.</p><p>Acondicione o lixo em sacos plásticos fechados nas lixeiras designadas nos corredores. Não deixe sacos no corredor fora do horário de coleta.</p><p>Dúvidas sobre a coleta? Fale com a portaria pelo WhatsApp <a href=\"https://wa.me/5579991058273\">(79) 99105-8273</a>.</p>",
       fonte: "Regimento Interno · Coleta de Lixo"
     },
     {

@@ -422,6 +422,7 @@
               <option value="administradora">Administradora</option>
               <option value="subsindico">Subsíndico</option>
               <option value="sindico">Síndico</option>
+              <option value="engenheiro">Engenheiro (só manutenção/licenças)</option>
             </select></div>
           <div class="campo"><label>Unidade (se morador)</label><select id="l-unidade"></select></div>
         </div>
@@ -454,6 +455,7 @@
               <option value="administradora">Administradora</option>
               <option value="subsindico">Subsíndico</option>
               <option value="sindico">Síndico</option>
+              <option value="engenheiro">Engenheiro (só manutenção/licenças)</option>
             </select></div>
           <div class="campo"><label>Canal</label>
             <select id="mon-canal">
@@ -698,6 +700,14 @@
         #bloco-manutencao .mt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px; margin-top:10px; }
         #bloco-manutencao .mt-chk { display:flex; align-items:center; gap:10px; border:1px solid #e6e7ef; border-radius:10px; padding:10px 12px; font-size:13.5px; }
         #bloco-manutencao .mt-acoes { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+        #bloco-manutencao #mtia-conversa { max-height:380px; overflow-y:auto; display:flex; flex-direction:column; }
+        #bloco-manutencao .mtia-msg { max-width:92%; padding:10px 13px; border-radius:12px; margin:6px 0; font-size:14px; line-height:1.5; }
+        #bloco-manutencao .mtia-eu { background:var(--coral); color:#fff; margin-left:auto; border-radius:12px 12px 2px 12px; }
+        #bloco-manutencao .mtia-bot { background:#f3f5fa; color:var(--marinho); border-radius:12px 12px 12px 2px; }
+        #bloco-manutencao .mtia-bot p { margin:0 0 6px; }
+        #bloco-manutencao .mt-graf { margin:8px 0; background:#fff; border:1px solid #edeef4; border-radius:10px; padding:8px; }
+        #bloco-manutencao .mt-graf table { width:100%; border-collapse:collapse; }
+        #bloco-manutencao .mt-graf th, #bloco-manutencao .mt-graf td { text-align:left; padding:6px 8px; border-bottom:1px solid #eee; font-size:13px; }
       </style>
       <h2>Manutenções preventivas</h2>
       <p class="sub">Quadro NBR de inspeções e manutenções do condomínio. Registre o que foi feito (quem / quando / quanto) — o sistema calcula o próximo vencimento e avisa por e-mail 7 dias antes.</p>
@@ -713,6 +723,16 @@
         <input id="mt-busca" type="text" placeholder="Buscar sistema ou ação…" style="flex:1;min-width:160px">
       </div>
       <div id="mt-lista"></div>
+
+      <div class="cartao" style="margin-top:14px">
+        <h2 style="font-size:17px">Assistente de manutenção (IA)</h2>
+        <p class="sub">Pergunte sobre manutenções e licenças — ex.: “o que está vencido?”, “quando é a próxima do elevador?”, “quais licenças vencem este mês?”.</p>
+        <div id="mtia-conversa"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input id="mtia-pergunta" type="text" placeholder="Digite sua pergunta…" style="flex:1">
+          <button class="acao" id="mtia-enviar">Perguntar</button>
+        </div>
+      </div>
 
       <details class="cartao" style="margin-top:14px">
         <summary style="cursor:pointer;font-weight:600;color:var(--marinho)">Adicionar item ao catálogo</summary>
@@ -1567,6 +1587,8 @@
         // superadmin (dev/vendedor do sistema) = acesso total: entra em tudo que o
         // sindico ve. Nao afeta subsindico (segue = sindico) — replicacao SaaS intacta.
         const ehGestor = papel === "sindico" || papel === "subsindico" || papel === "superadmin";
+        // Engenheiro: perfil restrito só a manutenção/licenças (nada mais do painel).
+        const ehEngenheiro = papel === "engenheiro";
         const ehGestao = papel === "gestao";           // conselho
         const ehPortaria = papel === "portaria";
         const ehMoradorComum = papel === "morador";
@@ -1600,7 +1622,7 @@
           { id: "bloco-portaria",      rotulo: "Encomendas & visitantes",  mod: "encomendas",     visivel: ehMoradorComum || ehPortaria || admin },
           { id: "bloco-cadastro",      rotulo: "Moradores",                mod: null,             visivel: admin },
           { id: "bloco-cadastros",     rotulo: "Solicitações de cadastro", mod: null,             visivel: admin },
-          { id: "bloco-manutencao",    rotulo: "Manutenções",              mod: null,             visivel: ehGestor || ehGestao || papel === "supervisor" },
+          { id: "bloco-manutencao",    rotulo: "Manutenções",              mod: null,             visivel: ehGestor || ehGestao || papel === "supervisor" || ehEngenheiro },
           { id: "bloco-fin-dash",      rotulo: "Gastos & comparativos",    mod: "financeiro",     visivel: ehGestor || ehGestao },
           { id: "bloco-adv",           rotulo: "Advertências e multas",    mod: "advertencias",   visivel: ehGestor },
           { id: "bloco-juridico",      rotulo: "Jurídico",                 mod: "juridico",       visivel: veJuridico },
@@ -1608,7 +1630,7 @@
           { id: "bloco-administradora",rotulo: "Administradora",           mod: "administradora", visivel: podeAdministradora },
           { id: "bloco-contratos",     rotulo: "Contratos",                mod: "contratos",      visivel: podeContratos },
           { id: "bloco-ia",            rotulo: "Base de Conhecimento (IA)", mod: "base_ia",       visivel: podeContratos },
-          { id: "bloco-licencas",      rotulo: "Licenças",                 mod: "licencas",       visivel: podeContratos },
+          { id: "bloco-licencas",      rotulo: "Licenças",                 mod: "licencas",       visivel: podeContratos || ehEngenheiro },
           { id: "bloco-financeiro",    rotulo: "Financeiro",               mod: "financeiro",     visivel: !ehPortaria && papel !== "supervisor" },
           { id: "bloco-cobranca",      rotulo: "Cobrança",                 mod: "cobranca",       visivel: admin || ehMoradorComum },
           { id: "bloco-func",          rotulo: "Funcionários",             mod: null,             visivel: admin },
@@ -1647,7 +1669,8 @@
         if (mostrar("bloco-auditoria")) iniciarAuditoria();
         if (mostrar("bloco-integracoes")) iniciarIntegracoes();
         if (mostrar("bloco-seguranca")) iniciarSeguranca();
-        if (podeContratos) { carregarContratos(); carregarLicencas(); iniciarBaseIa(); }
+        if (podeContratos) { carregarContratos(); iniciarBaseIa(); }
+        if (mostrar("bloco-licencas")) carregarLicencas();
         if (papel === "subsindico") iniciarWhatsapp();
         if (ehGestor || ehGestao) iniciarMonitoramento();
         carregarDocumentosPortal(admin);
@@ -3109,14 +3132,34 @@
             bOff.addEventListener("click", async function () { try { await sb.from("manutencao_itens").update({ ativo: false }).eq("id", it.id); } catch (e) {} carregar(); });
             var exec = document.createElement("div"); exec.className = "mt-exec";
             exec.innerHTML =
+              '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="file" class="mt-e-doc" accept=".pdf,.txt,.csv,.xlsx" style="flex:1"><button class="acao mt-e-extrair" style="background:#1f6f8b">✨ Extrair do documento</button></div>' +
+              '<div class="mt-e-status sub" style="margin-bottom:6px"></div>' +
               '<div class="linha-form">' +
               '<div class="campo"><label>Data</label><input type="date" class="mt-e-data" value="' + isoHoje() + '"></div>' +
-              '<div class="campo"><label>Quem fez</label><input type="text" class="mt-e-quem" placeholder="Empresa/pessoa"></div>' +
-              '<div class="campo"><label>Custo (R$)</label><input type="number" step="0.01" class="mt-e-custo" placeholder="0,00"></div>' +
+              '<div class="campo"><label>Empresa / quem fez</label><input type="text" class="mt-e-quem" placeholder="Empresa/pessoa"></div>' +
+              '<div class="campo"><label>Valor (R$)</label><input type="number" step="0.01" class="mt-e-custo" placeholder="0,00"></div>' +
               '</div>' +
               '<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0"><input type="checkbox" class="mt-e-fin" checked> Lançar o custo no financeiro (manutenção corretiva)</label>' +
               '<button class="acao mt-e-salvar">Confirmar</button>';
             bFeita.addEventListener("click", function () { exec.style.display = exec.style.display === "block" ? "none" : "block"; });
+            exec.querySelector(".mt-e-extrair").addEventListener("click", async function () {
+              var f = exec.querySelector(".mt-e-doc").files[0];
+              var stx = exec.querySelector(".mt-e-status");
+              if (!f) { stx.textContent = "Anexe o documento (nota/laudo/contrato) primeiro."; return; }
+              stx.textContent = "Lendo o documento…";
+              try {
+                var txt = await extrairTextoArquivoIa(f);
+                if (!txt || txt.trim().length < 10) throw new Error("não consegui ler o texto (PDF escaneado? tente a planilha)");
+                stx.textContent = "A IA está extraindo empresa, data e valor…";
+                var r = await api("/api/manutencao/extrair-doc", "POST", { texto: txt.slice(0, 16000) });
+                if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha na extração");
+                var d = r.dados || {};
+                if (d.empresa) exec.querySelector(".mt-e-quem").value = d.empresa;
+                if (d.data) exec.querySelector(".mt-e-data").value = d.data;
+                if (d.valor) exec.querySelector(".mt-e-custo").value = d.valor;
+                stx.textContent = "✓ Preenchido pela IA — confira e confirme.";
+              } catch (e) { stx.textContent = "Erro: " + (e && e.message ? e.message : e); }
+            });
             exec.querySelector(".mt-e-salvar").addEventListener("click", async function () {
               var data = exec.querySelector(".mt-e-data").value;
               var quem = exec.querySelector(".mt-e-quem").value.trim();
@@ -3170,6 +3213,52 @@
         ["mt-novo-sistema", "mt-novo-acao", "mt-novo-dias", "mt-novo-resp", "mt-novo-norma"].forEach(function (id) { document.getElementById(id).value = ""; });
         carregar();
       });
+
+      // ---- Assistente de manutenção (IA) ----
+      var mtiaConversa = document.getElementById("mtia-conversa");
+      var mtiaInput = document.getElementById("mtia-pergunta");
+      var mtiaBtn = document.getElementById("mtia-enviar");
+      var mtiaHist = [];
+      function mtiaAdd(cl, html) { var d = document.createElement("div"); d.className = "mtia-msg " + cl; d.innerHTML = html; mtiaConversa.appendChild(d); mtiaConversa.scrollTop = mtiaConversa.scrollHeight; return d; }
+      function mtiaTabela(e) {
+        var cab = e.cabecalho || [], lin = e.linhas || [];
+        var t = e.titulo ? '<div class="sub" style="font-weight:600;margin-bottom:4px">' + esc(e.titulo) + '</div>' : '';
+        var th = "<tr>" + cab.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr>";
+        var tb = lin.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + esc(String(c)) + "</td>"; }).join("") + "</tr>"; }).join("");
+        return '<div class="mt-graf">' + t + '<table><tbody>' + th + tb + '</tbody></table></div>';
+      }
+      function mtiaRender(texto) {
+        var out = "", re = /```tabela\s*([\s\S]*?)```/g, last = 0, m;
+        while ((m = re.exec(texto)) !== null) {
+          var antes = texto.slice(last, m.index);
+          if (antes.trim()) out += "<p>" + esc(antes.trim()).replace(/\n/g, "<br>") + "</p>";
+          var sp = null; try { sp = JSON.parse(m[1].trim()); } catch (e) {}
+          if (sp) out += mtiaTabela(sp);
+          last = m.index + m[0].length;
+        }
+        var resto = texto.slice(last);
+        if (resto.trim()) out += "<p>" + esc(resto.trim()).replace(/\n/g, "<br>") + "</p>";
+        return out || "<p>(sem resposta)</p>";
+      }
+      async function mtiaEnviar() {
+        var q = mtiaInput.value.trim(); if (!q) return;
+        mtiaInput.value = "";
+        mtiaAdd("mtia-eu", esc(q));
+        var esp = mtiaAdd("mtia-bot", "…");
+        mtiaBtn.disabled = true;
+        try {
+          var r = await api("/api/manutencao/assistente", "POST", { pergunta: q, historico: mtiaHist.slice(-6) });
+          if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha ao consultar");
+          var resp = (r.dados && r.dados.resposta) || "";
+          esp.innerHTML = mtiaRender(resp);
+          mtiaHist.push({ papel: "user", texto: q });
+          mtiaHist.push({ papel: "assistant", texto: resp.replace(/```[\s\S]*?```/g, "[tabela]").slice(0, 500) });
+        } catch (e) { esp.innerHTML = '<span style="color:#c0392b">' + esc(e && e.message ? e.message : String(e)) + "</span>"; }
+        mtiaBtn.disabled = false; mtiaConversa.scrollTop = mtiaConversa.scrollHeight;
+      }
+      if (mtiaBtn) mtiaBtn.addEventListener("click", mtiaEnviar);
+      if (mtiaInput) mtiaInput.addEventListener("keydown", function (e) { if (e.key === "Enter") mtiaEnviar(); });
+
       carregar();
     }
 
