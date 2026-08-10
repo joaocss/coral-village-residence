@@ -1877,7 +1877,23 @@ async function tratarManutencaoAssistente(request, env) {
   if (execs.length) { ctx += "\nÚLTIMAS EXECUÇÕES:\n"; execs.forEach(function (e) { ctx += "- item " + e.item_id + ": " + e.feito_em + (e.feito_por ? " por " + e.feito_por : "") + (e.custo ? " R$ " + e.custo : "") + "\n"; }); }
   if (!itens.length && !lic.length) ctx += "(sem dados cadastrados)\n";
 
-  const sistema = "Você é o assistente de manutenção do condomínio " + TENANT.nome + ". Responda com base SOMENTE nos DADOS (manutenções, licenças, execuções) — nunca invente. Seja objetivo, em português; datas em dd/mm/aaaa. Quando ajudar, use uma TABELA: ```tabela\\n{\"titulo\":\"...\",\"cabecalho\":[\"Item\",\"Vencimento\"],\"linhas\":[[\"...\",\"...\"]]}\\n``` (não comente o bloco). Se a informação não estiver nos dados, diga que não está cadastrada.";
+  // RAG nos documentos técnicos anexados (manuais do fabricante, laudos, contratos, licenças).
+  try {
+    const emb = await fetch("https://api.openai.com/v1/embeddings", { method: "POST", headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.MODELO_EMBEDDING || MODELO_EMBEDDING_PADRAO, input: pergunta }) });
+    if (emb.ok) {
+      const vetor = (await emb.json()).data[0].embedding;
+      const busca = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/buscar_manutencao_docs", { method: "POST", headers: cabecalhoServico(env), body: JSON.stringify({ consulta_embedding: vetor, qtd: 5, limite: 0.2 }) });
+      if (busca.ok) {
+        const trechos = await busca.json();
+        if (Array.isArray(trechos) && trechos.length) {
+          ctx += "\nTRECHOS DE DOCUMENTOS (manuais do fabricante, laudos técnicos, contratos, licenças):\n";
+          trechos.forEach(function (t) { ctx += "[" + (t.titulo || "documento") + "] " + t.conteudo + "\n---\n"; });
+        }
+      }
+    }
+  } catch (e) { /* RAG de documentos é opcional; não bloqueia */ }
+
+  const sistema = "Você é o assistente de manutenção e engenharia do condomínio " + TENANT.nome + ". Responda com base nos DADOS (manutenções, licenças, execuções) e nos TRECHOS DE DOCUMENTOS fornecidos (manuais do fabricante, laudos técnicos, contratos, licenças) — nunca invente. Seja objetivo, em português; datas em dd/mm/aaaa. Ao citar orientação do fabricante ou um laudo, indique de qual documento veio. Quando ajudar, use uma TABELA: ```tabela\\n{\"titulo\":\"...\",\"cabecalho\":[\"Item\",\"Vencimento\"],\"linhas\":[[\"...\",\"...\"]]}\\n``` (não comente o bloco). Se a informação não estiver nos dados nem nos documentos, diga que não está cadastrada.";
   const messages = [{ role: "system", content: sistema }]
     .concat(historico.map(function (m) { return { role: m.papel === "assistant" ? "assistant" : "user", content: String(m.texto || "").slice(0, 500) }; }))
     .concat([{ role: "user", content: "DADOS:\n" + ctx + "\n\nPERGUNTA: " + pergunta }]);
@@ -1912,6 +1928,97 @@ async function tratarManutencaoExtrairDoc(request, env) {
     const data = /^\d{4}-\d{2}-\d{2}$/.test(String(d.data || "")) ? d.data : null;
     return responderJson({ ok: true, empresa: d.empresa ? String(d.empresa).slice(0, 160) : null, data: data, valor: Number(d.valor) || 0 }, 200, origem);
   } catch (e) { return responderJson({ erro: "falha na extração: " + (e.message || e) }, 502, origem); }
+}
+
+// Anexa e VETORIZA um documento técnico (contrato/licença/manual/laudo) para o RAG.
+async function tratarManutencaoDocIngerir(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return responderJson({ erro: "backend não configurado" }, 500, origem);
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  const permitidos = await papeisManutencao(env);
+  if (papel !== "superadmin" && permitidos.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const texto = (b.texto || "").toString();
+  const tipo = ["contrato", "licenca", "manual", "laudo", "outro"].indexOf(b.tipo) === -1 ? "outro" : b.tipo;
+  const titulo = (b.titulo || "Documento").toString().slice(0, 160);
+  const sistema = b.sistema ? String(b.sistema).slice(0, 120) : null;
+  const itemId = b.itemId || null, corretivaId = b.corretivaId || null;
+  if (!texto || texto.trim().length < 20) return responderJson({ erro: "documento sem texto legível (PDF escaneado? tente a planilha)" }, 400, origem);
+
+  const docRows = await sbPost(env, "manutencao_docs", { tipo: tipo, titulo: titulo, sistema: sistema, item_id: itemId, corretiva_id: corretivaId, criado_por: u.id });
+  const docId = docRows && docRows[0] && docRows[0].id;
+  if (!docId) return responderJson({ erro: "falha ao criar o documento" }, 500, origem);
+
+  const trechos = dividirTrechos(texto);
+  const rotulo = titulo + " (" + tipo + ")";
+  let gravados = 0;
+  for (let i = 0; i < trechos.length; i += 20) {
+    const lote = trechos.slice(i, i + 20);
+    const emb = await fetch("https://api.openai.com/v1/embeddings", { method: "POST", headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.MODELO_EMBEDDING || MODELO_EMBEDDING_PADRAO, input: lote }) });
+    if (!emb.ok) continue;
+    const vecs = (await emb.json()).data;
+    const linhas = lote.map(function (t, j) { return { doc_id: docId, titulo: rotulo, conteudo: t, embedding: vecs[j].embedding }; });
+    await sbPost(env, "manutencao_doc_trechos", linhas, "return=minimal");
+    gravados += lote.length;
+  }
+  return responderJson({ ok: true, docId: docId, trechos: gravados }, 200, origem);
+}
+
+// A partir do manual de um equipamento, a IA sugere as manutenções preventivas
+// (ação + frequência) e resume as orientações do fabricante (manuseio/operação).
+async function tratarManutencaoDocExtrairPlano(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "IA não configurada" }, 500, origem);
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  const permitidos = await papeisManutencao(env);
+  if (papel !== "superadmin" && permitidos.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const texto = (b.texto || "").toString().slice(0, 24000);
+  const sistema = b.sistema ? String(b.sistema).slice(0, 120) : "";
+  if (!texto) return responderJson({ erro: "documento sem texto" }, 400, origem);
+  const prompt = "Você analisa o manual técnico de um equipamento de condomínio" + (sistema ? " (" + sistema + ")" : "") + ". Extraia, SOMENTE se constar no manual: (1) orientacoes: resumo das orientações do fabricante sobre manuseio/operação/cuidados; (2) manutencoes: lista de manutenções preventivas recomendadas, cada uma com acao (texto) e frequencia_dias (número: diário=1, semanal=7, mensal=30, trimestral=90, semestral=180, anual=365). Se o manual não trouxer manutenções/frequências, devolva manutencoes vazio (o usuário preencherá manualmente). NÃO invente. Responda APENAS JSON: {\"orientacoes\":\"...\",\"manutencoes\":[{\"acao\":\"...\",\"frequencia_dias\":180}]}\n\nMANUAL:\n" + texto;
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }) });
+    if (!chat.ok) throw new Error("chat " + chat.status);
+    const cj = await chat.json();
+    const d = JSON.parse((cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content) || "{}");
+    const manut = (Array.isArray(d.manutencoes) ? d.manutencoes : []).map(function (m) {
+      const dias = Math.max(1, Math.round(Number(m && m.frequencia_dias) || 0));
+      return { acao: m && m.acao ? String(m.acao).slice(0, 300) : "", frequencia_dias: dias };
+    }).filter(function (m) { return m.acao && m.frequencia_dias > 0; });
+    return responderJson({ ok: true, orientacoes: d.orientacoes ? String(d.orientacoes).slice(0, 2000) : "", manutencoes: manut }, 200, origem);
+  } catch (e) { return responderJson({ erro: "falha na extração: " + (e.message || e) }, 502, origem); }
+}
+
+// Registra uma manutenção CORRETIVA (reparo pontual) e, se pedido, lança no financeiro.
+async function tratarManutencaoCorretiva(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  const permitidos = await papeisManutencao(env);
+  if (papel !== "superadmin" && permitidos.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const sistema = (b.sistema || "").toString().slice(0, 120);
+  const descricao = (b.descricao || "").toString().slice(0, 1000);
+  const data = (b.data || "").toString().slice(0, 10);
+  if (!sistema || !descricao || !data) return responderJson({ erro: "informe sistema, descrição e data" }, 400, origem);
+  const custo = Number(b.custo) || 0;
+  const empresa = b.empresa ? String(b.empresa).slice(0, 160) : null;
+  const lancar = !!b.lancarFinanceiro && custo > 0;
+
+  const rows = await sbPost(env, "manutencao_corretivas", { sistema: sistema, descricao: descricao, data: data, empresa: empresa, custo: custo || null, lancou_financeiro: lancar, criado_por: u.id });
+  const corretivaId = rows && rows[0] && rows[0].id;
+  if (lancar) {
+    try {
+      await sbPost(env, "financeiro_lancamentos", { competencia: data.slice(0, 7) + "-01", segmento: "extra", categoria: "manutencao_corretiva", item: sistema, valor: custo }, "return=minimal");
+    } catch (e) {}
+  }
+  return responderJson({ ok: true, corretivaId: corretivaId }, 200, origem);
 }
 
 // Job diário (Cron): avisa por e-mail a gestão sobre manutenções/licenças que
@@ -2799,6 +2906,21 @@ export default {
     if (url.pathname === "/api/manutencao/extrair-doc") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarManutencaoExtrairDoc(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/manutencao/doc-ingerir") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarManutencaoDocIngerir(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/manutencao/doc-extrair-plano") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarManutencaoDocExtrairPlano(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/manutencao/corretiva") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarManutencaoCorretiva(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     // Arquivos antigos de documentos/ agora ficam na área do morador (bucket privado):

@@ -741,6 +741,41 @@
         </div>
       </div>
 
+      <!-- Documentos técnicos & análise por IA -->
+      <div class="cartao" style="margin-top:14px">
+        <h2 style="font-size:17px">Documentos técnicos &amp; análise por IA</h2>
+        <p class="sub">Anexe contratos, licenças, manuais de equipamento e laudos — o texto é vetorizado e o assistente passa a responder sobre ele. Manual de equipamento? A IA sugere as manutenções preventivas e a frequência.</p>
+        <div class="linha-form">
+          <div class="campo"><label>Tipo</label><select id="mt-doc-tipo"><option value="manual">Manual de equipamento</option><option value="contrato">Contrato</option><option value="licenca">Licença</option><option value="laudo">Laudo técnico</option><option value="outro">Outro</option></select></div>
+          <div class="campo"><label>Título</label><input id="mt-doc-titulo" type="text" placeholder="Ex.: Manual do elevador Atlas"></div>
+          <div class="campo"><label>Sistema (opcional)</label><input id="mt-doc-sistema" type="text" placeholder="Ex.: Elevadores"></div>
+          <div class="campo"><label>Arquivo</label><input id="mt-doc-file" type="file" accept=".pdf,.txt,.md,.csv,.xlsx"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="acao" id="mt-doc-vetorizar">Anexar e vetorizar</button>
+          <button class="acao" id="mt-doc-analisar" style="background:#1f6f8b">✨ Analisar manual (sugerir manutenções)</button>
+        </div>
+        <div id="mt-doc-status" class="sub" style="margin-top:8px"></div>
+        <div id="mt-doc-plano" style="margin-top:12px"></div>
+      </div>
+
+      <!-- Manutenção corretiva -->
+      <div class="cartao" style="margin-top:14px">
+        <h2 style="font-size:17px">Registrar manutenção corretiva</h2>
+        <p class="sub">Reparo pontual (não agendado). Anexe o laudo para a IA responder sobre ele.</p>
+        <div class="linha-form">
+          <div class="campo"><label>Sistema</label><input id="mt-cor-sistema" type="text" placeholder="Ex.: Portão social"></div>
+          <div class="campo"><label>Data</label><input id="mt-cor-data" type="date"></div>
+          <div class="campo"><label>Empresa</label><input id="mt-cor-empresa" type="text"></div>
+          <div class="campo"><label>Custo (R$)</label><input id="mt-cor-custo" type="number" step="0.01"></div>
+        </div>
+        <div class="campo"><label>Descrição do reparo</label><textarea id="mt-cor-desc" placeholder="O que aconteceu / o que foi feito"></textarea></div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0"><input type="checkbox" id="mt-cor-fin" checked> Lançar o custo no financeiro (manutenção corretiva)</label>
+        <div class="campo"><label>Laudo técnico (opcional — será vetorizado)</label><input id="mt-cor-laudo" type="file" accept=".pdf,.txt,.csv,.xlsx"></div>
+        <button class="acao" id="mt-cor-salvar">Registrar corretiva</button>
+        <div id="mt-cor-status" class="sub" style="margin-top:8px"></div>
+      </div>
+
       <details class="cartao" style="margin-top:14px">
         <summary style="cursor:pointer;font-weight:600;color:var(--marinho)">Adicionar item ao catálogo</summary>
         <div class="linha-form" style="margin-top:12px">
@@ -3184,6 +3219,7 @@
               '<div class="campo"><label>Valor (R$)</label><input type="number" step="0.01" class="mt-e-custo" placeholder="0,00"></div>' +
               '</div>' +
               '<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0"><input type="checkbox" class="mt-e-fin" checked> Lançar o custo no financeiro (manutenção corretiva)</label>' +
+              '<div class="campo"><label>Laudo técnico (opcional — será vetorizado p/ a IA)</label><input type="file" class="mt-e-laudo" accept=".pdf,.txt,.csv,.xlsx"></div>' +
               '<button class="acao mt-e-salvar">Confirmar</button>';
             bFeita.addEventListener("click", function () { exec.style.display = exec.style.display === "block" ? "none" : "block"; });
             exec.querySelector(".mt-e-extrair").addEventListener("click", async function () {
@@ -3213,6 +3249,13 @@
               var btn = exec.querySelector(".mt-e-salvar"); btn.disabled = true;
               var r = await api("/api/manutencao/executar", "POST", { itemId: it.id, feitoEm: data, feitoPor: quem || null, custo: custo, lancarFinanceiro: fin });
               if (!r.ok) { alert((r.dados && r.dados.erro) || "Falha ao registrar."); btn.disabled = false; return; }
+              var laudo = exec.querySelector(".mt-e-laudo").files[0];
+              if (laudo) {
+                try {
+                  var txtL = await extrairTextoArquivoIa(laudo);
+                  if (txtL && txtL.trim().length >= 20) await api("/api/manutencao/doc-ingerir", "POST", { texto: txtL, tipo: "laudo", titulo: "Laudo — " + it.sistema + " (" + data + ")", sistema: it.sistema, itemId: it.id });
+                } catch (e) {}
+              }
               carregar();
             });
             row.appendChild(acoes); row.appendChild(exec);
@@ -3302,6 +3345,105 @@
       }
       if (mtiaBtn) mtiaBtn.addEventListener("click", mtiaEnviar);
       if (mtiaInput) mtiaInput.addEventListener("keydown", function (e) { if (e.key === "Enter") mtiaEnviar(); });
+
+      // ---- Documentos técnicos & análise por IA ----
+      var docStatus = document.getElementById("mt-doc-status");
+      var docPlano = document.getElementById("mt-doc-plano");
+      async function lerDocMt() {
+        var f = document.getElementById("mt-doc-file").files[0];
+        if (!f) { docStatus.textContent = "Anexe o arquivo primeiro."; return null; }
+        docStatus.textContent = "Lendo o documento…";
+        var txt = await extrairTextoArquivoIa(f);
+        if (!txt || txt.trim().length < 20) { docStatus.textContent = "Não consegui ler o texto (PDF escaneado? tente a planilha/txt)."; return null; }
+        return txt;
+      }
+      var btnVet = document.getElementById("mt-doc-vetorizar");
+      if (btnVet) btnVet.addEventListener("click", async function () {
+        btnVet.disabled = true;
+        try {
+          var txt = await lerDocMt(); if (!txt) return;
+          var titulo = document.getElementById("mt-doc-titulo").value.trim() || (document.getElementById("mt-doc-file").files[0].name.replace(/\.[^.]+$/, ""));
+          docStatus.textContent = "Vetorizando…";
+          var r = await api("/api/manutencao/doc-ingerir", "POST", {
+            texto: txt, tipo: document.getElementById("mt-doc-tipo").value,
+            titulo: titulo, sistema: document.getElementById("mt-doc-sistema").value.trim() || null
+          });
+          if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha ao vetorizar");
+          docStatus.textContent = "✓ Documento anexado e vetorizado (" + (r.dados.trechos || 0) + " trechos). O assistente já responde sobre ele.";
+        } catch (e) { docStatus.textContent = "Erro: " + (e && e.message ? e.message : e); }
+        finally { btnVet.disabled = false; }
+      });
+      var btnAna = document.getElementById("mt-doc-analisar");
+      if (btnAna) btnAna.addEventListener("click", async function () {
+        btnAna.disabled = true; docPlano.innerHTML = "";
+        try {
+          var txt = await lerDocMt(); if (!txt) return;
+          var sistema = document.getElementById("mt-doc-sistema").value.trim();
+          docStatus.textContent = "A IA está lendo o manual e sugerindo as manutenções…";
+          var r = await api("/api/manutencao/doc-extrair-plano", "POST", { texto: txt, sistema: sistema });
+          if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha na análise");
+          var d = r.dados || {};
+          docStatus.textContent = "✓ Análise concluída.";
+          var html = "";
+          if (d.orientacoes) html += '<div class="cartao" style="background:#f6f9fb;margin-bottom:10px"><b>Orientações do fabricante</b><p class="sub" style="white-space:pre-wrap;margin-top:4px">' + esc(d.orientacoes) + '</p></div>';
+          var manut = d.manutencoes || [];
+          if (!manut.length) { html += '<p class="sub">O manual não trouxe manutenções/frequências explícitas — cadastre manualmente em "Adicionar item ao catálogo".</p>'; docPlano.innerHTML = html; return; }
+          html += '<p class="sub">Manutenções preventivas sugeridas — marque as que quer adicionar ao catálogo:</p>';
+          html += '<div id="mt-plano-itens">' + manut.map(function (m, i) {
+            var rot = m.frequencia_dias === 1 ? "diária" : m.frequencia_dias === 7 ? "semanal" : m.frequencia_dias === 30 ? "mensal" : m.frequencia_dias === 90 ? "trimestral" : m.frequencia_dias === 180 ? "semestral" : m.frequencia_dias === 365 ? "anual" : ("a cada " + m.frequencia_dias + " dias");
+            return '<label class="mt-chk" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="mt-plano-cb" data-i="' + i + '" checked><span><b>' + esc(m.acao) + '</b> <span class="sub">· ' + rot + '</span></span></label>';
+          }).join("") + '</div>';
+          html += '<button class="acao" id="mt-plano-criar" style="margin-top:8px">Adicionar itens marcados ao catálogo</button>';
+          docPlano.innerHTML = html;
+          document.getElementById("mt-plano-criar").addEventListener("click", async function () {
+            var cbs = Array.prototype.slice.call(document.querySelectorAll(".mt-plano-cb")).filter(function (c) { return c.checked; });
+            if (!cbs.length) { alert("Marque ao menos um item."); return; }
+            this.disabled = true;
+            var linhas = cbs.map(function (c) {
+              var m = manut[parseInt(c.getAttribute("data-i"), 10)];
+              var rot = m.frequencia_dias === 1 ? "Diária" : m.frequencia_dias === 7 ? "Semanal" : m.frequencia_dias === 30 ? "Mensal" : m.frequencia_dias === 90 ? "Trimestral" : m.frequencia_dias === 180 ? "Semestral" : m.frequencia_dias === 365 ? "Anual" : ("A cada " + m.frequencia_dias + " dias");
+              return { sistema: sistema || "Equipamento", acao: m.acao, periodicidade_dias: m.frequencia_dias, periodicidade_rotulo: rot, norma: "Manual do fabricante", ativo: true };
+            });
+            try { await sb.from("manutencao_itens").insert(linhas); docPlano.innerHTML = '<p class="sub">✓ ' + linhas.length + ' item(ns) adicionado(s) ao catálogo.</p>'; carregar(); }
+            catch (e) { alert("Não consegui salvar: " + (e && e.message ? e.message : e)); this.disabled = false; }
+          });
+        } catch (e) { docStatus.textContent = "Erro: " + (e && e.message ? e.message : e); }
+        finally { btnAna.disabled = false; }
+      });
+
+      // ---- Manutenção corretiva ----
+      var corStatus = document.getElementById("mt-cor-status");
+      var btnCor = document.getElementById("mt-cor-salvar");
+      if (btnCor) btnCor.addEventListener("click", async function () {
+        var sistema = document.getElementById("mt-cor-sistema").value.trim();
+        var desc = document.getElementById("mt-cor-desc").value.trim();
+        var data = document.getElementById("mt-cor-data").value;
+        if (!sistema || !desc || !data) { corStatus.textContent = "Informe sistema, descrição e data."; return; }
+        btnCor.disabled = true;
+        try {
+          var custo = parseFloat(document.getElementById("mt-cor-custo").value) || 0;
+          corStatus.textContent = "Registrando…";
+          var r = await api("/api/manutencao/corretiva", "POST", {
+            sistema: sistema, descricao: desc, data: data,
+            empresa: document.getElementById("mt-cor-empresa").value.trim() || null,
+            custo: custo, lancarFinanceiro: document.getElementById("mt-cor-fin").checked
+          });
+          if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha ao registrar");
+          var corretivaId = r.dados && r.dados.corretivaId;
+          var laudo = document.getElementById("mt-cor-laudo").files[0];
+          if (laudo) {
+            corStatus.textContent = "Corretiva registrada. Vetorizando o laudo…";
+            var txt = await extrairTextoArquivoIa(laudo);
+            if (txt && txt.trim().length >= 20) {
+              await api("/api/manutencao/doc-ingerir", "POST", { texto: txt, tipo: "laudo", titulo: "Laudo — " + sistema + " (" + data + ")", sistema: sistema, corretivaId: corretivaId });
+            }
+          }
+          corStatus.textContent = "✓ Corretiva registrada" + (document.getElementById("mt-cor-fin").checked && custo > 0 ? " e lançada no financeiro" : "") + (laudo ? " · laudo vetorizado" : "") + ".";
+          ["mt-cor-sistema", "mt-cor-desc", "mt-cor-empresa", "mt-cor-custo"].forEach(function (id) { document.getElementById(id).value = ""; });
+          document.getElementById("mt-cor-laudo").value = "";
+        } catch (e) { corStatus.textContent = "Erro: " + (e && e.message ? e.message : e); }
+        finally { btnCor.disabled = false; }
+      });
 
       carregar();
     }
