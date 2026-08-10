@@ -676,6 +676,44 @@
       </div>
     </div>
 
+    <!-- Gastos & comparativos (financeiro estruturado + dashboards) -->
+    <div id="bloco-fin-dash" class="secao">
+      <h2>Gastos &amp; comparativos</h2>
+      <p class="sub">Comparação mês a mês dos gastos fixos (energia, água, gás…) e extras (manutenção corretiva e outros), por categoria. Lance os valores do balancete; os gráficos e a variação saem automáticos. O balancete em PDF pode ser anexado na aba <b>Base de Conhecimento (IA)</b> para a IA analisar.</p>
+
+      <div class="cartao">
+        <h2 style="font-size:17px">Fixo × Extra por mês</h2>
+        <div id="fd-grafico"></div>
+        <div id="fd-vazio" class="vazio">Sem lançamentos ainda — adicione abaixo.</div>
+      </div>
+
+      <div class="cartao">
+        <h2 style="font-size:17px">Variação por categoria (onde subiu / economizou)</h2>
+        <p class="sub">Comparação entre os dois últimos meses com lançamentos.</p>
+        <table id="fd-variacao"><tbody></tbody></table>
+      </div>
+
+      <div class="cartao">
+        <h2 style="font-size:17px">Adicionar lançamento</h2>
+        <div class="linha-form">
+          <div class="campo"><label>Mês</label><input id="fd-comp" type="month"></div>
+          <div class="campo"><label>Segmento</label><select id="fd-seg"><option value="fixo">Fixo</option><option value="extra">Extra</option></select></div>
+          <div class="campo"><label>Categoria</label><select id="fd-cat"></select></div>
+          <div class="campo"><label>Item / descrição</label><input id="fd-item" type="text" placeholder="Ex.: Energisa"></div>
+          <div class="campo"><label>Valor (R$)</label><input id="fd-valor" type="number" step="0.01" placeholder="0,00"></div>
+        </div>
+        <button class="acao" id="fd-add">Adicionar lançamento</button>
+        <div id="fd-lista" style="margin-top:14px"></div>
+      </div>
+
+      <div class="cartao">
+        <h2 style="font-size:17px">Visibilidade para os moradores</h2>
+        <p class="sub">Por padrão, só a gestão vê. Libere o que quiser mostrar aos moradores.</p>
+        <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="fd-pub"> <b>Liberar TODOS os dashboards aos moradores</b></label>
+        <div id="fd-vis"></div>
+      </div>
+    </div>
+
     <!-- Solicitações de autocadastro (síndico/subsíndico/supervisor) -->
     <div id="bloco-cadastros" class="secao">
       <h2>Solicitações de cadastro</h2>
@@ -1432,6 +1470,7 @@
           { id: "bloco-portaria",      rotulo: "Encomendas & visitantes",  mod: "encomendas",     visivel: ehMoradorComum || ehPortaria || admin },
           { id: "bloco-cadastro",      rotulo: "Moradores",                mod: null,             visivel: admin },
           { id: "bloco-cadastros",     rotulo: "Solicitações de cadastro", mod: null,             visivel: admin },
+          { id: "bloco-fin-dash",      rotulo: "Gastos & comparativos",    mod: "financeiro",     visivel: ehGestor || ehGestao },
           { id: "bloco-adv",           rotulo: "Advertências e multas",    mod: "advertencias",   visivel: ehGestor },
           { id: "bloco-juridico",      rotulo: "Jurídico",                 mod: "juridico",       visivel: veJuridico },
           { id: "bloco-areas",         rotulo: "Áreas & reservas",         mod: "areas_reservas", visivel: veReservas },
@@ -1458,6 +1497,7 @@
 
         if (admin) { carregarUnidades(); carregarFuncionarios(); iniciarMoradoresPlus(); }
         if (mostrar("bloco-cadastros")) iniciarCadastros();
+        if (mostrar("bloco-fin-dash")) iniciarFinDash();
         if (mostrar("bloco-adv")) { iniciarAdvertencias(); }
         if (ehGestor) carregarLogins();
         if (ehMoradorComum) carregarMinhaUnidade();
@@ -2866,6 +2906,148 @@
 
     const LC_STATUS = { vigente: ["ok2", "Vigente"], em_renovacao: ["prox", "Em renovação"], vencida: ["venc", "Vencida"], dispensada: ["", "Dispensada"] };
     let LICENCAS = [], LC_CACHE = {}, LC_EDIT = null;
+
+    // ---- Gastos & comparativos (financeiro estruturado) ----
+    async function iniciarFinDash() {
+      var elGraf = document.getElementById("fd-grafico");
+      if (!elGraf) return;
+      var elVazio = document.getElementById("fd-vazio");
+      var elVar = document.querySelector("#fd-variacao tbody");
+      var elLista = document.getElementById("fd-lista");
+      var elVis = document.getElementById("fd-vis");
+      var selSeg = document.getElementById("fd-seg");
+      var selCat = document.getElementById("fd-cat");
+      var chkPub = document.getElementById("fd-pub");
+      var CATS = [], LANC = [], CFG = { dashboards_publicos: false };
+      var MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+
+      function moeda(v) { return "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function rotuloMes(iso) { var p = iso.split("-"); return MES[parseInt(p[1], 10) - 1] + "/" + p[0].slice(2); }
+      function catRotulo(ch) { var c = CATS.find(function (x) { return x.chave === ch; }); return c ? c.rotulo : ch; }
+
+      async function carregar() {
+        try { var r = await sb.from("financeiro_categorias").select("*").order("ordem"); CATS = r.data || []; } catch (e) { CATS = []; }
+        try { var r2 = await sb.from("financeiro_lancamentos").select("*").order("competencia"); LANC = r2.data || []; } catch (e) { LANC = []; }
+        try { var r3 = await sb.from("financeiro_config").select("*").eq("id", 1).maybeSingle(); if (r3.data) CFG = r3.data; } catch (e) {}
+        preencherCategorias();
+        if (chkPub) chkPub.checked = !!CFG.dashboards_publicos;
+        renderGrafico(); renderVariacao(); renderVisibilidade(); renderLista();
+      }
+
+      function preencherCategorias() {
+        var seg = selSeg ? selSeg.value : "fixo";
+        selCat.innerHTML = "";
+        CATS.filter(function (c) { return c.segmento === seg; }).forEach(function (c) {
+          var o = document.createElement("option"); o.value = c.chave; o.textContent = c.rotulo; selCat.appendChild(o);
+        });
+      }
+      if (selSeg) selSeg.addEventListener("change", preencherCategorias);
+
+      function porMes() {
+        var map = {};
+        LANC.forEach(function (l) {
+          var iso = String(l.competencia).slice(0, 7);
+          if (!map[iso]) map[iso] = { fixo: 0, extra: 0 };
+          map[iso][l.segmento] += Number(l.valor) || 0;
+        });
+        return Object.keys(map).sort().map(function (iso) { return { iso: iso, fixo: map[iso].fixo, extra: map[iso].extra }; });
+      }
+
+      function renderGrafico() {
+        var dados = porMes();
+        if (elVazio) elVazio.style.display = dados.length ? "none" : "";
+        if (!dados.length) { elGraf.innerHTML = ""; return; }
+        var max = 0; dados.forEach(function (d) { max = Math.max(max, d.fixo, d.extra); });
+        max = max || 1;
+        var W = Math.max(320, dados.length * 94 + 40), H = 200, base = H - 24, topo = 12;
+        var bw = 22, gap = 6, grupo = bw * 2 + gap;
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" role="img" aria-label="Fixo x Extra por mes">';
+        svg += '<line x1="34" y1="' + base + '" x2="' + (W - 8) + '" y2="' + base + '" stroke="#d9d9e3"/>';
+        dados.forEach(function (d, i) {
+          var x = 40 + i * (grupo + 22);
+          var hf = (d.fixo / max) * (base - topo), he = (d.extra / max) * (base - topo);
+          svg += '<rect x="' + x + '" y="' + (base - hf) + '" width="' + bw + '" height="' + hf + '" rx="3" fill="#1f6f8b"><title>Fixo ' + moeda(d.fixo) + '</title></rect>';
+          svg += '<rect x="' + (x + bw + gap) + '" y="' + (base - he) + '" width="' + bw + '" height="' + he + '" rx="3" fill="#e8604c"><title>Extra ' + moeda(d.extra) + '</title></rect>';
+          svg += '<text x="' + (x + grupo / 2) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="10" fill="#556">' + rotuloMes(d.iso) + '</text>';
+        });
+        svg += '</svg>';
+        svg += '<div style="display:flex;gap:14px;font-size:12px;color:#556;margin-top:6px"><span><span style="display:inline-block;width:10px;height:10px;background:#1f6f8b;border-radius:2px"></span> Fixos</span><span><span style="display:inline-block;width:10px;height:10px;background:#e8604c;border-radius:2px"></span> Extras</span></div>';
+        elGraf.innerHTML = svg;
+      }
+
+      function renderVariacao() {
+        var meses = Array.from(new Set(LANC.map(function (l) { return String(l.competencia).slice(0, 7); }))).sort();
+        elVar.innerHTML = "";
+        if (meses.length < 2) { elVar.innerHTML = '<tr><td style="color:#667">Precisa de ao menos 2 meses com lançamentos para comparar.</td></tr>'; return; }
+        var m1 = meses[meses.length - 2], m2 = meses[meses.length - 1];
+        function porCat(iso) { var mp = {}; LANC.forEach(function (l) { if (String(l.competencia).slice(0, 7) === iso) { mp[l.categoria] = (mp[l.categoria] || 0) + (Number(l.valor) || 0); } }); return mp; }
+        var a = porCat(m1), b = porCat(m2);
+        var chaves = Array.from(new Set(Object.keys(a).concat(Object.keys(b))));
+        var linhas = chaves.map(function (ch) { var va = a[ch] || 0, vb = b[ch] || 0; return { ch: ch, va: va, vb: vb, d: vb - va }; });
+        linhas.sort(function (x, y) { return Math.abs(y.d) - Math.abs(x.d); });
+        var head = '<tr><th style="text-align:left">Categoria</th><th>' + rotuloMes(m1) + '</th><th>' + rotuloMes(m2) + '</th><th>Variação</th></tr>';
+        var body = linhas.map(function (r) {
+          var cor = r.d > 0 ? "#c0392b" : (r.d < 0 ? "#1e824c" : "#667"); var seta = r.d > 0 ? "▲" : (r.d < 0 ? "▼" : "–");
+          var pct = r.va > 0 ? " (" + (r.d / r.va * 100).toFixed(0) + "%)" : "";
+          return '<tr><td>' + esc(catRotulo(r.ch)) + '</td><td>' + moeda(r.va) + '</td><td>' + moeda(r.vb) + '</td><td style="color:' + cor + ';font-weight:600">' + seta + ' ' + moeda(Math.abs(r.d)) + pct + '</td></tr>';
+        }).join("");
+        elVar.innerHTML = head + body;
+      }
+
+      function renderVisibilidade() {
+        elVis.innerHTML = "";
+        CATS.forEach(function (c) {
+          var lb = document.createElement("label");
+          lb.style.cssText = "display:flex;gap:8px;align-items:center;margin:4px 0;font-size:13px";
+          var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!c.visivel_morador;
+          cb.addEventListener("change", async function () {
+            try { await sb.from("financeiro_categorias").update({ visivel_morador: cb.checked }).eq("chave", c.chave); c.visivel_morador = cb.checked; }
+            catch (e) { alert("Não consegui salvar a visibilidade."); cb.checked = !cb.checked; }
+          });
+          lb.appendChild(cb); lb.appendChild(document.createTextNode(c.rotulo + " (" + c.segmento + ")"));
+          elVis.appendChild(lb);
+        });
+      }
+      if (chkPub) chkPub.addEventListener("change", async function () {
+        try { await sb.from("financeiro_config").update({ dashboards_publicos: chkPub.checked, atualizado_em: new Date().toISOString() }).eq("id", 1); }
+        catch (e) { alert("Não consegui salvar."); chkPub.checked = !chkPub.checked; }
+      });
+
+      function renderLista() {
+        var ult = LANC.slice(-12).reverse();
+        elLista.innerHTML = ult.length ? "" : '<span style="color:#667">Nenhum lançamento.</span>';
+        ult.forEach(function (l) {
+          var row = document.createElement("div");
+          row.style.cssText = "display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #eee;font-size:13px";
+          row.innerHTML = '<span>' + rotuloMes(String(l.competencia).slice(0, 7)) + ' · ' + esc(catRotulo(l.categoria)) + (l.item ? ' · ' + esc(l.item) : '') + '</span>' +
+            '<span><b>' + moeda(l.valor) + '</b> <a href="#" style="color:#c0392b;margin-left:8px">excluir</a></span>';
+          row.querySelector("a").addEventListener("click", async function (e) {
+            e.preventDefault(); if (!confirm("Excluir este lançamento?")) return;
+            try { await sb.from("financeiro_lancamentos").delete().eq("id", l.id); } catch (err) {}
+            carregar();
+          });
+          elLista.appendChild(row);
+        });
+      }
+
+      var btnAdd = document.getElementById("fd-add");
+      if (btnAdd) btnAdd.addEventListener("click", async function () {
+        var comp = document.getElementById("fd-comp").value; // yyyy-mm
+        var seg = selSeg.value, cat = selCat.value;
+        var item = document.getElementById("fd-item").value.trim();
+        var valor = parseFloat(document.getElementById("fd-valor").value);
+        if (!comp || !cat || !(valor >= 0)) { alert("Preencha mês, categoria e valor."); return; }
+        btnAdd.disabled = true;
+        try {
+          await sb.from("financeiro_lancamentos").insert({ competencia: comp + "-01", segmento: seg, categoria: cat, item: item || null, valor: valor });
+          document.getElementById("fd-item").value = ""; document.getElementById("fd-valor").value = "";
+          await carregar();
+        } catch (e) { alert("Não consegui salvar: " + (e && e.message ? e.message : e)); }
+        btnAdd.disabled = false;
+      });
+
+      carregar();
+    }
 
     // ---- Solicitações de autocadastro (síndico/subsíndico/supervisor) ----
     async function iniciarCadastros() {
