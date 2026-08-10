@@ -676,6 +676,16 @@
       </div>
     </div>
 
+    <!-- Solicitações de autocadastro (síndico/subsíndico/supervisor) -->
+    <div id="bloco-cadastros" class="secao">
+      <h2>Solicitações de cadastro</h2>
+      <p class="sub">Moradores que se cadastraram pelo site. Confira os dados contra o sistema e aprove ou recuse. Cadastros que batem 100% com o registro já entram aprovados automaticamente.</p>
+      <div class="cartao">
+        <table id="tab-cadastros"><tbody></tbody></table>
+        <div id="sem-cadastros" class="vazio">Nenhuma solicitação pendente.</div>
+      </div>
+    </div>
+
     <!-- Licenças (só síndico + gestão) -->
     <div id="bloco-licencas" class="secao">
       <h2>Licenças</h2>
@@ -1419,6 +1429,7 @@
           { id: "bloco-mural",         rotulo: "Mural",                    mod: "mural",          visivel: true },
           { id: "bloco-portaria",      rotulo: "Encomendas & visitantes",  mod: "encomendas",     visivel: ehMoradorComum || ehPortaria || admin },
           { id: "bloco-cadastro",      rotulo: "Moradores",                mod: null,             visivel: admin },
+          { id: "bloco-cadastros",     rotulo: "Solicitações de cadastro", mod: null,             visivel: admin },
           { id: "bloco-adv",           rotulo: "Advertências e multas",    mod: "advertencias",   visivel: ehGestor },
           { id: "bloco-juridico",      rotulo: "Jurídico",                 mod: "juridico",       visivel: veJuridico },
           { id: "bloco-areas",         rotulo: "Áreas & reservas",         mod: "areas_reservas", visivel: veReservas },
@@ -1444,6 +1455,7 @@
         const mostrar = function (id) { const s = SECOES.find(function (x) { return x.id === id; }); return s && s.visivel; };
 
         if (admin) { carregarUnidades(); carregarFuncionarios(); iniciarMoradoresPlus(); }
+        if (mostrar("bloco-cadastros")) iniciarCadastros();
         if (mostrar("bloco-adv")) { iniciarAdvertencias(); }
         if (ehGestor) carregarLogins();
         if (ehMoradorComum) carregarMinhaUnidade();
@@ -2852,6 +2864,57 @@
 
     const LC_STATUS = { vigente: ["ok2", "Vigente"], em_renovacao: ["prox", "Em renovação"], vencida: ["venc", "Vencida"], dispensada: ["", "Dispensada"] };
     let LICENCAS = [], LC_CACHE = {}, LC_EDIT = null;
+
+    // ---- Solicitações de autocadastro (síndico/subsíndico/supervisor) ----
+    async function iniciarCadastros() {
+      const corpo = document.querySelector("#tab-cadastros tbody");
+      const vazio = document.getElementById("sem-cadastros");
+      if (!corpo) return;
+      async function carregar() {
+        let linhas = [];
+        try {
+          const { data } = await sb.from("cadastros_solicitacoes")
+            .select("id,nome,cpf,bloco_nome,numero,email,telefone,tipo,motivo_match,criado_em")
+            .eq("status", "pendente").order("criado_em", { ascending: true });
+          linhas = data || [];
+        } catch (e) { /* tabela ausente / sem permissão: lista vazia */ }
+        corpo.innerHTML = "";
+        if (vazio) vazio.style.display = linhas.length ? "none" : "";
+        linhas.forEach(function (s) {
+          const und = ((s.bloco_nome || "") + " " + (s.numero || "")).trim();
+          const tr = document.createElement("tr");
+          const info = document.createElement("td");
+          info.innerHTML = "<b>" + esc(s.nome) + "</b>" +
+            "<br><span style='color:#667'>" + esc(und) + " · " + esc(s.email) + "</span>" +
+            "<br><span style='color:#667'>CPF " + esc(s.cpf) + (s.telefone ? " · " + esc(s.telefone) : "") + "</span>" +
+            "<br><span style='color:#667'>" + esc(s.motivo_match || "") + "</span>";
+          const acoes = document.createElement("td");
+          acoes.style.whiteSpace = "nowrap";
+          const bAp = document.createElement("button"); bAp.className = "acao"; bAp.textContent = "Aprovar";
+          const bRe = document.createElement("button"); bRe.className = "acao"; bRe.textContent = "Recusar";
+          bRe.style.cssText = "margin-left:6px;background:#8a94a6";
+          bAp.addEventListener("click", function () { decidir(s, "aprovar", "", bAp, bRe); });
+          bRe.addEventListener("click", function () {
+            const motivo = prompt("Motivo da recusa (opcional):");
+            if (motivo === null) return; // cancelou
+            decidir(s, "recusar", motivo || "", bAp, bRe);
+          });
+          acoes.appendChild(bAp); acoes.appendChild(bRe);
+          tr.appendChild(info); tr.appendChild(acoes);
+          corpo.appendChild(tr);
+        });
+      }
+      async function decidir(s, decisao, motivo, bAp, bRe) {
+        bAp.disabled = true; bRe.disabled = true;
+        const r = await api("/api/cadastro/decidir", "POST", { id: s.id, decisao: decisao, motivo: motivo || null });
+        if (!r.ok) {
+          alert((r.dados && r.dados.erro) || "Não foi possível concluir a decisão.");
+          bAp.disabled = false; bRe.disabled = false; return;
+        }
+        carregar();
+      }
+      carregar();
+    }
 
     async function carregarLicencas() {
       const { data } = await sb.from("licencas").select("*").order("vencimento");
