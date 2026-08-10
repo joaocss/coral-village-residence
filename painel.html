@@ -700,6 +700,12 @@
         #bloco-fin-dash details.cartao > summary::-webkit-details-marker { display:none; }
         #bloco-fin-dash details.cartao > summary::before { content:"▸ "; color:#8a90a2; }
         #bloco-fin-dash details.cartao[open] > summary::before { content:"▾ "; }
+        #bloco-fin-dash #fd-ia-conversa { max-height:460px; overflow-y:auto; display:flex; flex-direction:column; }
+        #bloco-fin-dash .fd-ia-msg { max-width:92%; padding:10px 13px; border-radius:12px; margin:6px 0; font-size:14px; line-height:1.5; }
+        #bloco-fin-dash .fd-ia-eu { background:var(--coral); color:#fff; margin-left:auto; border-radius:12px 12px 2px 12px; }
+        #bloco-fin-dash .fd-ia-bot { background:#f3f5fa; color:var(--marinho); border-radius:12px 12px 12px 2px; }
+        #bloco-fin-dash .fd-ia-bot p { margin:0 0 6px; }
+        #bloco-fin-dash .fd-graf { margin:8px 0; background:#fff; border:1px solid #edeef4; border-radius:10px; padding:8px; }
         @media (max-width:640px){ #bloco-fin-dash .fd-grid2 { grid-template-columns:1fr; } }
       </style>
       <h2>Gastos &amp; comparativos</h2>
@@ -732,6 +738,25 @@
         <table id="fd-variacao"><tbody></tbody></table>
       </div>
 
+      <!-- Histórico por categoria -->
+      <div class="cartao">
+        <h2 style="font-size:17px">Histórico por categoria</h2>
+        <p class="fd-sub">Quanto foi gasto em cada item (energia, gás…) ao longo dos meses.</p>
+        <div class="campo" style="max-width:320px;margin-top:10px"><label>Categoria</label><select id="fd-hist-cat"></select></div>
+        <div id="fd-hist-graf" style="margin-top:8px"></div>
+      </div>
+
+      <!-- Assistente financeiro (IA) -->
+      <div class="cartao">
+        <h2 style="font-size:17px">Assistente financeiro (IA)</h2>
+        <p class="fd-sub">Pergunte qualquer coisa sobre os gastos — ex.: “quanto gastei de energia por mês?”, “qual mês teve mais extras?”, “compare fevereiro e março”. As respostas vêm com gráficos e tabelas.</p>
+        <div id="fd-ia-conversa"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input id="fd-ia-pergunta" type="text" placeholder="Digite sua pergunta…" style="flex:1">
+          <button class="acao" id="fd-ia-enviar">Perguntar</button>
+        </div>
+      </div>
+
       <!-- Ajuste manual (secundário) -->
       <details class="cartao">
         <summary>Ajustar lançamentos manualmente</summary>
@@ -754,6 +779,10 @@
         <p class="fd-sub">Por padrão, só a gestão vê. Libere as categorias que quiser mostrar aos moradores.</p>
         <label class="fd-vis-global" style="margin-top:10px"><input type="checkbox" id="fd-pub"> Liberar TODOS os dashboards aos moradores</label>
         <div id="fd-vis" class="fd-vis-grid"></div>
+
+        <h3 style="font-size:14px;color:var(--marinho);margin:20px 0 0">Quem pode usar o assistente financeiro</h3>
+        <p class="fd-sub">Escolha quais papéis podem conversar com o assistente de IA sobre os gastos.</p>
+        <div id="fd-ia-papeis" class="fd-vis-grid"></div>
       </div>
     </div>
 
@@ -2978,6 +3007,7 @@
         preencherCategorias();
         if (chkPub) chkPub.checked = !!CFG.dashboards_publicos;
         renderKpis(); renderGrafico(); renderVariacao(); renderVisibilidade(); renderLista();
+        preencherHistCats(); renderHistCategoria(); renderPapeisIA();
       }
 
       function renderKpis() {
@@ -3105,6 +3135,135 @@
         } catch (e) { alert("Não consegui salvar: " + (e && e.message ? e.message : e)); }
         btnAdd.disabled = false;
       });
+
+      // ---- Gráfico de barras genérico (histórico + respostas da IA) ----
+      function barrasSvg(labels, valores, cor) {
+        var max = 0; valores.forEach(function (v) { max = Math.max(max, Number(v) || 0); }); max = max || 1;
+        var n = labels.length;
+        var W = Math.max(280, n * 62 + 40), H = 190, base = H - 26, topo = 12, bw = 30;
+        var passo = (W - 44) / Math.max(1, n);
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto">';
+        svg += '<line x1="30" y1="' + base + '" x2="' + (W - 8) + '" y2="' + base + '" stroke="#d9d9e3"/>';
+        for (var i = 0; i < n; i++) {
+          var v = Number(valores[i]) || 0;
+          var h = (v / max) * (base - topo);
+          var x = 36 + i * passo + (passo - bw) / 2;
+          svg += '<rect x="' + x + '" y="' + (base - h) + '" width="' + bw + '" height="' + h + '" rx="3" fill="' + (cor || "#1f6f8b") + '"><title>' + moeda(v) + '</title></rect>';
+          svg += '<text x="' + (x + bw / 2) + '" y="' + (base - h - 4) + '" text-anchor="middle" font-size="9" fill="#556">' + (v ? (v >= 1000 ? (v / 1000).toFixed(1) + "k" : v.toFixed(0)) : "") + '</text>';
+          svg += '<text x="' + (x + bw / 2) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="10" fill="#556">' + esc(labels[i]) + '</text>';
+        }
+        return svg + '</svg>';
+      }
+
+      // ---- Histórico por categoria ----
+      var selHist = document.getElementById("fd-hist-cat");
+      var elHistGraf = document.getElementById("fd-hist-graf");
+      function preencherHistCats() {
+        if (!selHist) return;
+        var atual = selHist.value;
+        selHist.innerHTML = "";
+        CATS.forEach(function (c) { var o = document.createElement("option"); o.value = c.chave; o.textContent = c.rotulo + " (" + c.segmento + ")"; selHist.appendChild(o); });
+        if (atual) selHist.value = atual;
+      }
+      function renderHistCategoria() {
+        if (!selHist || !elHistGraf) return;
+        var ch = selHist.value;
+        var cat = CATS.find(function (c) { return c.chave === ch; });
+        var map = {};
+        LANC.forEach(function (l) { if (l.categoria === ch) { var m = String(l.competencia).slice(0, 7); map[m] = (map[m] || 0) + (Number(l.valor) || 0); } });
+        var meses = Object.keys(map).sort();
+        if (!meses.length) { elHistGraf.innerHTML = '<p class="fd-sub">Sem lançamentos dessa categoria ainda.</p>'; return; }
+        var total = meses.reduce(function (s, m) { return s + map[m]; }, 0);
+        var media = total / meses.length;
+        elHistGraf.innerHTML =
+          '<div class="fd-kpis"><div class="fd-kpi"><div class="v">' + moeda(total) + '</div><div class="l">Total no período</div></div>' +
+          '<div class="fd-kpi"><div class="v">' + moeda(media) + '</div><div class="l">Média mensal</div></div></div>' +
+          barrasSvg(meses.map(rotuloMes), meses.map(function (m) { return map[m]; }), (cat && cat.segmento === "extra") ? "#e8604c" : "#1f6f8b");
+      }
+      if (selHist) selHist.addEventListener("change", renderHistCategoria);
+
+      // ---- Permissão do assistente (papéis que o síndico libera) ----
+      var PAPEIS_IA = [["sindico", "Síndico"], ["subsindico", "Subsíndico"], ["gestao", "Conselho fiscal"], ["administradora", "Administradora"], ["supervisor", "Supervisor"], ["portaria", "Portaria"], ["morador", "Morador"]];
+      function renderPapeisIA() {
+        var el = document.getElementById("fd-ia-papeis");
+        if (!el) return;
+        var atuais = (CFG.assistente_papeis) || ["sindico", "subsindico", "superadmin", "gestao", "administradora"];
+        el.innerHTML = "";
+        PAPEIS_IA.forEach(function (p) {
+          var lb = document.createElement("label"); lb.className = "fd-vis-item";
+          var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = atuais.indexOf(p[0]) !== -1;
+          cb.addEventListener("change", async function () {
+            var set = {}; atuais.forEach(function (x) { set[x] = 1; });
+            if (cb.checked) set[p[0]] = 1; else delete set[p[0]];
+            set["superadmin"] = 1;
+            var arr = Object.keys(set);
+            try { await sb.from("financeiro_config").update({ assistente_papeis: arr }).eq("id", 1); CFG.assistente_papeis = arr; atuais = arr; }
+            catch (e) { alert("Não consegui salvar a permissão."); cb.checked = !cb.checked; }
+          });
+          var span = document.createElement("span"); span.textContent = p[1];
+          lb.appendChild(cb); lb.appendChild(span); el.appendChild(lb);
+        });
+      }
+
+      // ---- Assistente financeiro (IA) — chat multimodal ----
+      var iaConversa = document.getElementById("fd-ia-conversa");
+      var iaInput = document.getElementById("fd-ia-pergunta");
+      var iaBtn = document.getElementById("fd-ia-enviar");
+      var iaHist = [];
+      function iaAddMsg(classe, html) {
+        var d = document.createElement("div"); d.className = "fd-ia-msg " + classe; d.innerHTML = html;
+        iaConversa.appendChild(d); iaConversa.scrollTop = iaConversa.scrollHeight; return d;
+      }
+      function vizGrafico(e) {
+        var meses = e.meses || [], series = e.series || [];
+        if (!series.length || !meses.length) return "";
+        var s0 = series[0], cor = (s0.seg === "extra") ? "#e8604c" : "#1f6f8b";
+        var titulo = e.titulo ? '<div class="fd-sub" style="font-weight:600;margin-bottom:4px">' + esc(e.titulo) + '</div>' : "";
+        return '<div class="fd-graf">' + titulo + barrasSvg(meses, (s0.valores || []).map(Number), cor) + '<div class="fd-sub" style="margin-top:2px">' + esc(s0.rotulo || "") + '</div></div>';
+      }
+      function vizTabela(e) {
+        var cab = e.cabecalho || [], lin = e.linhas || [];
+        var titulo = e.titulo ? '<div class="fd-sub" style="font-weight:600;margin-bottom:4px">' + esc(e.titulo) + '</div>' : "";
+        var thead = "<tr>" + cab.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr>";
+        var tbody = lin.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + esc(String(c)) + "</td>"; }).join("") + "</tr>"; }).join("");
+        return '<div class="fd-graf">' + titulo + '<table><tbody>' + thead + tbody + '</tbody></table></div>';
+      }
+      function renderRespostaIA(texto) {
+        var out = "", re = /```(grafico|tabela)\s*([\s\S]*?)```/g, last = 0, m;
+        while ((m = re.exec(texto)) !== null) {
+          var antes = texto.slice(last, m.index);
+          if (antes.trim()) out += "<p>" + esc(antes.trim()).replace(/\n/g, "<br>") + "</p>";
+          var espec = null; try { espec = JSON.parse(m[2].trim()); } catch (e) { espec = null; }
+          if (espec && m[1] === "grafico") out += vizGrafico(espec);
+          else if (espec && m[1] === "tabela") out += vizTabela(espec);
+          last = m.index + m[0].length;
+        }
+        var resto = texto.slice(last);
+        if (resto.trim()) out += "<p>" + esc(resto.trim()).replace(/\n/g, "<br>") + "</p>";
+        return out || "<p>(sem resposta)</p>";
+      }
+      async function enviarPerguntaIA() {
+        var q = iaInput.value.trim();
+        if (!q) return;
+        iaInput.value = "";
+        iaAddMsg("fd-ia-eu", esc(q));
+        var esperando = iaAddMsg("fd-ia-bot", "…");
+        iaBtn.disabled = true;
+        try {
+          var r = await api("/api/financeiro/assistente", "POST", { pergunta: q, historico: iaHist.slice(-6) });
+          if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha ao consultar");
+          var resp = (r.dados && r.dados.resposta) || "";
+          esperando.innerHTML = renderRespostaIA(resp);
+          iaHist.push({ papel: "user", texto: q });
+          iaHist.push({ papel: "assistant", texto: resp.replace(/```[\s\S]*?```/g, "[visual]").slice(0, 500) });
+        } catch (e) {
+          esperando.innerHTML = '<span style="color:#c0392b">' + esc(e && e.message ? e.message : String(e)) + "</span>";
+        }
+        iaBtn.disabled = false;
+        iaConversa.scrollTop = iaConversa.scrollHeight;
+      }
+      if (iaBtn) iaBtn.addEventListener("click", enviarPerguntaIA);
+      if (iaInput) iaInput.addEventListener("keydown", function (e) { if (e.key === "Enter") enviarPerguntaIA(); });
 
       // ---- Importar do relatório financeiro (a IA extrai os valores por categoria) ----
       var elImpStatus = document.getElementById("fd-imp-status");

@@ -1718,6 +1718,82 @@ async function tratarFinanceiroExtrair(request, env) {
   return responderJson({ ok: true, itens: itens }, 200, origem);
 }
 
+// Papéis autorizados a usar o assistente financeiro (o síndico controla). Default
+// = gestão financeira; deploy-safe se a coluna ainda não existir.
+async function papeisAssistenteFinanceiro(env) {
+  try {
+    const rows = await sbGet(env, "financeiro_config?select=assistente_papeis&id=eq.1");
+    if (rows[0] && Array.isArray(rows[0].assistente_papeis)) return rows[0].assistente_papeis;
+  } catch (e) { /* coluna ausente -> default */ }
+  return ["sindico", "subsindico", "superadmin", "gestao", "administradora"];
+}
+
+// Assistente financeiro: responde perguntas sobre os LANÇAMENTOS (dados reais),
+// podendo ilustrar com gráficos/tabelas que o painel desenha. Multi-turno.
+async function tratarFinanceiroAssistente(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "IA não configurada no Worker" }, 500, origem);
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  const permitidos = await papeisAssistenteFinanceiro(env);
+  if (papel !== "superadmin" && permitidos.indexOf(papel) === -1) {
+    return responderJson({ erro: "sem permissão para o assistente financeiro" }, 403, origem);
+  }
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const pergunta = (b.pergunta || "").toString().trim().slice(0, 500);
+  if (!pergunta) return responderJson({ erro: "pergunta vazia" }, 400, origem);
+  const historico = sanitizarHistorico(b.historico);
+
+  let lanc = [], cats = [];
+  try { lanc = await sbGet(env, "financeiro_lancamentos?select=competencia,segmento,categoria,valor&order=competencia"); } catch (e) {}
+  try { cats = await sbGet(env, "financeiro_categorias?select=chave,rotulo"); } catch (e) {}
+  const rotulo = {}; cats.forEach(function (c) { rotulo[c.chave] = c.rotulo; });
+  const agg = {};
+  lanc.forEach(function (l) {
+    const mes = String(l.competencia).slice(0, 7);
+    agg[mes] = agg[mes] || {};
+    const k = l.categoria;
+    agg[mes][k] = agg[mes][k] || { seg: l.segmento, valor: 0 };
+    agg[mes][k].valor += Number(l.valor) || 0;
+  });
+  const meses = Object.keys(agg).sort();
+  let contexto = "DADOS FINANCEIROS (por mês e categoria, em R$):\n";
+  meses.forEach(function (m) {
+    contexto += "\n[" + m + "]\n";
+    Object.keys(agg[m]).forEach(function (k) {
+      contexto += "- " + (rotulo[k] || k) + " (" + agg[m][k].seg + "): " + agg[m][k].valor.toFixed(2) + "\n";
+    });
+  });
+  if (!meses.length) contexto += "(sem lançamentos financeiros ainda)\n";
+
+  const sistema =
+    "Você é o assistente financeiro do condomínio " + TENANT.nome + ". Responda com base SOMENTE nos DADOS " +
+    "fornecidos — nunca invente números. Seja objetivo, claro e em português; valores em reais. " +
+    "Quando ajudar, ILUSTRE com no máximo 2 blocos (não comente os blocos, apenas insira-os):\n" +
+    "Gráfico de barras: ```grafico\\n{\"tipo\":\"barras\",\"titulo\":\"...\",\"meses\":[\"jan/26\"],\"series\":[{\"rotulo\":\"Energia\",\"seg\":\"fixo\",\"valores\":[100]}]}\\n```\n" +
+    "Tabela: ```tabela\\n{\"titulo\":\"...\",\"cabecalho\":[\"Mês\",\"Valor\"],\"linhas\":[[\"jan/26\",\"R$ 100,00\"]]}\\n```\n" +
+    "Se a informação não estiver nos dados, diga que ela não foi lançada no sistema.";
+
+  const messages = [{ role: "system", content: sistema }]
+    .concat(historico.map(function (m) { return { role: m.papel === "assistant" ? "assistant" : "user", content: String(m.texto || "").slice(0, 500) }; }))
+    .concat([{ role: "user", content: "DADOS:\n" + contexto + "\n\nPERGUNTA: " + pergunta }]);
+
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0.2, max_tokens: 900, messages: messages })
+    });
+    if (!chat.ok) throw new Error("chat " + chat.status);
+    const cj = await chat.json();
+    const texto = (cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content) || "";
+    return responderJson({ ok: true, resposta: texto }, 200, origem);
+  } catch (e) {
+    return responderJson({ erro: "falha ao consultar: " + (e.message || e) }, 502, origem);
+  }
+}
+
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
 async function tratarComunicadoEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
@@ -2550,6 +2626,11 @@ export default {
     if (url.pathname === "/api/financeiro/extrair") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarFinanceiroExtrair(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/financeiro/assistente") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarFinanceiroAssistente(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     // Arquivos antigos de documentos/ agora ficam na área do morador (bucket privado):
