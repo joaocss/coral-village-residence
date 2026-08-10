@@ -617,3 +617,40 @@ AREA_MORADOR = (AREA_MORADOR.replace("__I_CAD2__", ic("cadeado")).replace("__I_G
                 .replace("__I_DOC5__", ic("documento")).replace("__I_FAI2__", ic("faisca"))
                 .replace("__I_CART2__", ic("cartao")).replace("__I_CAL2__", ic("calendario"))
                 .replace("__I_PESS3__", ic("pessoas")))
+
+
+CADASTRO = topo_pagina(
+    "Cadastro do morador",
+    "Crie o seu acesso ao Portal do Morador do Coral Village Residence.",
+    "Cadastro") + """
+<section class="secao">
+  <div class="container" style="max-width:640px">
+    <div class="card">
+      <span class="olho">Portal do Morador</span>
+      <h2>Solicitar acesso</h2>
+      <p class="sub" style="margin-bottom:20px">Informe seus dados de morador. Se eles conferirem com o cadastro do condomínio, o seu acesso é liberado na hora por e-mail. Caso contrário, a solicitação vai para a administração aprovar.</p>
+      <form id="formCadastro">
+        <div class="form-campo"><label for="cadNome">Nome completo</label><input id="cadNome" type="text" required autocomplete="name" placeholder="Como consta no cadastro"></div>
+        <div class="form-campo"><label for="cadCpf">CPF</label><input id="cadCpf" type="text" inputmode="numeric" required autocomplete="off" placeholder="Somente números"></div>
+        <div class="grade g2">
+          <div class="form-campo"><label for="cadBloco">Bloco</label><select id="cadBloco"><option value="Bali">Bali (bloco 1)</option><option value="Capri">Capri (bloco 2)</option><option value="Maldivas">Maldivas (bloco 3)</option></select></div>
+          <div class="form-campo"><label for="cadNumero">Apartamento</label><input id="cadNumero" type="text" required placeholder="Ex.: 101"></div>
+        </div>
+        <div class="grade g2">
+          <div class="form-campo"><label for="cadEmail">E-mail</label><input id="cadEmail" type="email" required autocomplete="email" placeholder="Para o seu acesso"></div>
+          <div class="form-campo"><label for="cadTelefone">Telefone</label><input id="cadTelefone" type="tel" autocomplete="tel" placeholder="WhatsApp (opcional)"></div>
+        </div>
+        <div class="form-campo"><label for="cadTipo">Você é</label><select id="cadTipo"><option value="proprietario">Proprietário(a)</option><option value="inquilino">Inquilino(a)</option><option value="dependente">Dependente / familiar</option></select></div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--texto-suave);margin:6px 0 4px">
+          <input type="checkbox" id="cadConsent" style="margin-top:3px">
+          <span>Li e concordo com o tratamento dos meus dados pessoais para fins de cadastro, identificação e comunicação do condomínio, conforme a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> (LGPD).</span>
+        </label>
+        <button type="submit" class="btn btn-coral btn-bloco">Solicitar acesso</button>
+        <p id="okCadastro" class="oculto" style="color:var(--turquesa);margin-top:14px;font-weight:600;text-align:center"></p>
+        <p id="erroCadastro" class="oculto" style="color:var(--coral);margin-top:14px;font-size:13px;text-align:center"></p>
+      </form>
+      <p class="nota mt-24">Já tem acesso? <a href="entrar.html">Entrar no portal</a>. Em caso de dúvida, fale com a administração pelo WhatsApp <strong>(79) 98149-4415</strong>.</p>
+    </div>
+  </div>
+</section>
+"""

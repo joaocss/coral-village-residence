@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cadastro do Morador — Coral Village Residence</title>
+<meta name="description" content="Crie o seu acesso ao Portal do Morador do Coral Village Residence: cadastro com aprovação da administração e consentimento LGPD.">
+<meta property="og:title" content="Cadastro do Morador — Coral Village Residence">
+<meta property="og:description" content="Crie o seu acesso ao Portal do Morador do Coral Village Residence: cadastro com aprovação da administração e consentimento LGPD.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="imagens/aerea.jpg">
+<meta name="theme-color" content="#E8604C">
+<link rel="canonical" href="https://coralvillage.com.br/cadastro.html">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Coral Village">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
+</head>
+<body>
+
+<a href="#conteudo" class="oculto">Ir para o conteúdo</a>
+
+<header class="topo">
+  <div class="topo-inner">
+    <a class="marca" href="index.html">
+      <img class="marca-logo" src="logo-simbolo.svg" alt="" width="40" height="35">
+      <span class="marca-txt"><strong>Coral Village</strong><span>Residence</span></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Navegação principal">
+      <a href="index.html">Início</a>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">O Condomínio</button>
+        <div class="submenu">
+          <a href="o-condominio.html">Identidade & blocos<small>História, tipologias e plantas</small></a>
+          <a href="estrutura.html">Estrutura & lazer<small>Piscinas, academia, salão e mais</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Convivência</button>
+        <div class="submenu">
+          <a href="normas.html">Normas de convivência<small>Silêncio, obras, pets e garagem</small></a>
+          <a href="reservas.html">Reservas de áreas<small>Prazos, taxas e como reservar</small></a>
+          <a href="guia.html">Guia do morador<small>Cartilha, telefones e dúvidas</small></a>
+          <a href="manual-morador.html">Manual do morador<small>Como usar o portal e o app</small></a>
+        </div>
+      </div>
+      <div class="nav-grupo" data-grupo>
+        <button type="button" aria-expanded="false">Gestão</button>
+        <div class="submenu">
+          <a href="governanca.html">Governança<small>Síndico, subsíndico e conselhos</small></a>
+          <a href="transparencia.html">Transparência<small>Orçamento, despesas e contratos</small></a>
+          <a href="portais.html">Portais & links úteis<small>Boletos, chamados e serviços</small></a>
+          <a href="manual-gestao.html">Manual da gestão<small>Guia do painel administrativo</small></a>
+        </div>
+      </div>
+      <a href="contato.html">Contato</a>
+    </nav>
+    <div class="topo-acoes">
+      <a href="entrar.html" class="btn btn-contorno btn-sm" id="btnAcesso" data-acesso>Entrar</a>
+      <a href="coral-assist.html" class="btn btn-coral btn-sm">Coral Assist</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+    </div>
+  </div>
+</header>
+
+<main id="conteudo">
+<section class="pagina-topo">
+  <div class="container">
+    <div class="migalha"><a href="index.html">Início</a> · Cadastro</div>
+    <h1>Cadastro do morador</h1>
+    <p>Crie o seu acesso ao Portal do Morador do Coral Village Residence.</p>
+  </div>
+</section>
+
+<section class="secao">
+  <div class="container" style="max-width:640px">
+    <div class="card">
+      <span class="olho">Portal do Morador</span>
+      <h2>Solicitar acesso</h2>
+      <p class="sub" style="margin-bottom:20px">Informe seus dados de morador. Se eles conferirem com o cadastro do condomínio, o seu acesso é liberado na hora por e-mail. Caso contrário, a solicitação vai para a administração aprovar.</p>
+      <form id="formCadastro">
+        <div class="form-campo"><label for="cadNome">Nome completo</label><input id="cadNome" type="text" required autocomplete="name" placeholder="Como consta no cadastro"></div>
+        <div class="form-campo"><label for="cadCpf">CPF</label><input id="cadCpf" type="text" inputmode="numeric" required autocomplete="off" placeholder="Somente números"></div>
+        <div class="grade g2">
+          <div class="form-campo"><label for="cadBloco">Bloco</label><select id="cadBloco"><option value="Bali">Bali (bloco 1)</option><option value="Capri">Capri (bloco 2)</option><option value="Maldivas">Maldivas (bloco 3)</option></select></div>
+          <div class="form-campo"><label for="cadNumero">Apartamento</label><input id="cadNumero" type="text" required placeholder="Ex.: 101"></div>
+        </div>
+        <div class="grade g2">
+          <div class="form-campo"><label for="cadEmail">E-mail</label><input id="cadEmail" type="email" required autocomplete="email" placeholder="Para o seu acesso"></div>
+          <div class="form-campo"><label for="cadTelefone">Telefone</label><input id="cadTelefone" type="tel" autocomplete="tel" placeholder="WhatsApp (opcional)"></div>
+        </div>
+        <div class="form-campo"><label for="cadTipo">Você é</label><select id="cadTipo"><option value="proprietario">Proprietário(a)</option><option value="inquilino">Inquilino(a)</option><option value="dependente">Dependente / familiar</option></select></div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--texto-suave);margin:6px 0 4px">
+          <input type="checkbox" id="cadConsent" style="margin-top:3px">
+          <span>Li e concordo com o tratamento dos meus dados pessoais para fins de cadastro, identificação e comunicação do condomínio, conforme a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> (LGPD).</span>
+        </label>
+        <button type="submit" class="btn btn-coral btn-bloco">Solicitar acesso</button>
+        <p id="okCadastro" class="oculto" style="color:var(--turquesa);margin-top:14px;font-weight:600;text-align:center"></p>
+        <p id="erroCadastro" class="oculto" style="color:var(--coral);margin-top:14px;font-size:13px;text-align:center"></p>
+      </form>
+      <p class="nota mt-24">Já tem acesso? <a href="entrar.html">Entrar no portal</a>. Em caso de dúvida, fale com a administração pelo WhatsApp <strong>(79) 98149-4415</strong>.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape-grid">
+      <div class="rodape-marca">
+        <img class="marca-logo" src="logo-simbolo-branco.svg" alt="" width="44" height="38">
+        <strong>Coral Village Residence</strong>
+        <p>Alameda Barra Village, 163 — Costa Paradiso<br>Barra dos Coqueiros/SE · CEP 49141-058<br>CNPJ 63.656.388/0001-01</p>
+        <div class="rodape-social">
+          <a href="https://wa.me/5579991058273" target="_blank" rel="noopener" aria-label="WhatsApp da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M3 21l1.6-4.7A8.4 8.4 0 1 1 8 20.2L3 21Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1.1v-.9l-2-.9-1 1.1a5.4 5.4 0 0 1-2.2-2.2l1.1-1-.9-2h-.9c-.6 0-1.1.4-1.1 1Z"/></svg></a>
+          <a href="mailto:condominiocoralvillage@gmail.com" aria-label="E-mail do condomínio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 6.5 9 6.5 9-6.5"/></svg></a>
+          <a href="tel:+5579991058273" aria-label="Telefone da portaria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21 16.9v2.6a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.6 1.9 1.9 0 0 1 4 2.5h2.6a1.9 1.9 0 0 1 1.9 1.6c.12.9.34 1.8.65 2.6a1.9 1.9 0 0 1-.43 2L7.7 9.9a15 15 0 0 0 5.7 5.7l1.2-1.05a1.9 1.9 0 0 1 2-.43c.85.31 1.73.53 2.63.65a1.9 1.9 0 0 1 1.6 1.95Z"/></svg></a>
+        </div>
+      </div>
+      <div>
+        <h4>O Condomínio</h4>
+        <a href="o-condominio.html">Identidade &amp; blocos</a>
+        <a href="estrutura.html">Estrutura &amp; lazer</a>
+        <a href="documentos.html">Documentos</a>
+        <a href="coral-assist.html">Coral Assist (IA)</a>
+      </div>
+      <div>
+        <h4>Convivência</h4>
+        <a href="normas.html">Normas</a>
+        <a href="reservas.html">Reservas</a>
+        <a href="guia.html">Guia do morador</a>
+        <a href="manual-morador.html">Manual do morador</a>
+      </div>
+      <div>
+        <h4>Gestão</h4>
+        <a href="governanca.html">Governança</a>
+        <a href="transparencia.html">Transparência</a>
+        <a href="contato.html">Contato</a>
+        <a href="area-morador.html">Área do morador</a>
+      </div>
+    </div>
+    <div class="rodape-base">
+      <span>© 2026 Coral Village Residence · Portal oficial do condomínio · <a href="privacidade.html">Privacidade (LGPD)</a></span>
+      <span>Gestão 2025–2027 · Síndico Tarcísio Malta · Subsíndico João Cosme Sena Sá</span>
+    </div>
+  </div>
+</footer>
+
+<button class="assist-lanca" id="assistLanca" type="button" aria-label="Abrir o Coral Assist">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5-2-6.5L3.5 11 10 9l2-6.5Z"/><path d="M18.5 3.5 19.2 5.8 21.5 6.5 19.2 7.2 18.5 9.5 17.8 7.2 15.5 6.5 17.8 5.8 18.5 3.5Z"/></svg><span class="txt">Coral Assist</span><span class="ponto"></span>
+</button>
+
+<section class="assist-painel" id="assistPainel" aria-label="Coral Assist">
+  <div class="assist-topo">
+    <span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M20.5 12.8c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.4L3.5 21l1.5-4.1A6.8 6.8 0 0 1 3.5 12.8c0-4 3.8-7.3 8.5-7.3s8.5 3.3 8.5 7.3Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span>
+    <div><b>Coral Assist</b><small>Responde com base nos documentos oficiais</small></div>
+    <button class="assist-fechar" id="assistFechar" type="button" aria-label="Fechar">×</button>
+  </div>
+  <div class="assist-corpo" id="assistCorpo"></div>
+  <div class="assist-sugestoes" id="assistSugestoes"></div>
+  <div class="assist-rodape">
+    <form class="assist-form" id="assistForm">
+      <input type="text" id="assistEntrada" placeholder="Pergunte sobre o condomínio…" autocomplete="off">
+      <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="" aria-hidden="true"><path d="M21.5 2.5 11 13"/><path d="M21.5 2.5 15 21.5l-4-8.5-8.5-4 19-6.5Z"/></svg></button>
+    </form>
+    <p class="assist-aviso">Respostas geradas a partir da convenção, do regimento e dos documentos oficiais.</p>
+  </div>
+</section>
+
+
+<script src="assets/config.js"></script>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

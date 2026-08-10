@@ -1441,6 +1441,213 @@ async function tratarReservaNotificar(request, env) {
   return responderJson({ ok: true }, 200, origem);
 }
 
+// ------------------------------------------------------------------
+// AUTOCADASTRO DO MORADOR — solicitação pública + auto-aprovação por match
+// ------------------------------------------------------------------
+function soDigitos(s) { return String(s == null ? "" : s).replace(/\D/g, ""); }
+function normNome(s) {
+  return String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+// Cria um login por CONVITE (a pessoa define a senha) e grava o perfil — mesma
+// lógica de /api/admin/criar. Retorna { userId } ou { erro }.
+async function criarLoginConvite(env, email, nome, papel, unidadeId) {
+  const site = env.SITE_URL || TENANT.site;
+  const iv = await fetch(env.SUPABASE_URL + "/auth/v1/invite", {
+    method: "POST", headers: cabecalhoServico(env),
+    body: JSON.stringify({ email: email, data: { nome: nome || null }, redirect_to: site + "/definir-senha" })
+  });
+  const ij = await iv.json().catch(function () { return {}; });
+  if (!iv.ok || !ij.id) {
+    const m = (ij.msg || ij.error_description || ij.error || "").toString();
+    const dup = iv.status === 422 || /registered|already|exists/i.test(m);
+    return { erro: dup ? "email_ja_tem_conta" : (m || "falha ao enviar convite") };
+  }
+  const pr = await fetch(env.SUPABASE_URL + "/rest/v1/perfis", {
+    method: "POST",
+    headers: Object.assign(cabecalhoServico(env), { Prefer: "resolution=merge-duplicates" }),
+    body: JSON.stringify({ id: ij.id, nome: nome || null, email: email,
+      papel: papel || "morador", unidade_id: unidadeId || null, ativo: true })
+  });
+  if (!pr.ok) return { erro: "falha ao salvar perfil" };
+  return { userId: ij.id };
+}
+
+// Registra o consentimento LGPD do titular (finalidade 'dados_cadastrais').
+async function registrarConsentimentoCadastro(env, moradorId, unidadeId, versao) {
+  try {
+    await sbPost(env, "consentimentos", {
+      morador_id: moradorId || null, unidade_id: unidadeId || null,
+      finalidade: "dados_cadastrais", texto_versao: versao || "1.0",
+      concedido: true, observacao: "Autocadastro — consentimento do próprio titular no envio."
+    }, "return=minimal");
+  } catch (e) { /* consentimento é aditivo; não bloqueia o fluxo */ }
+}
+
+// Avisa a gestão (e-mail + push) de um novo autocadastro (pendente ou auto-aprovado).
+async function notificarGestaoNovoCadastro(env, s, auto) {
+  const und = ((s.bloco_nome || "") + " " + (s.numero || "")).trim();
+  const det = "<p><strong>Nome:</strong> " + escHtml(s.nome) + "</p>" +
+    "<p><strong>Unidade:</strong> " + escHtml(und) + "</p>" +
+    "<p><strong>E-mail:</strong> " + escHtml(s.email) + "</p>" +
+    (s.telefone ? "<p><strong>Telefone:</strong> " + escHtml(s.telefone) + "</p>" : "") +
+    "<p><strong>Cruzamento:</strong> " + escHtml(s.motivo_match || "") + "</p>";
+  const gestores = Array.from(new Set(await emailsPorPapel(env, ["sindico", "subsindico", "supervisor"])));
+  if (gestores.length) {
+    const html = "<p>" + (auto
+      ? "Um morador se autocadastrou e foi <strong>aprovado automaticamente</strong> (dados batem 100% com o cadastro):"
+      : "Uma nova <strong>solicitação de cadastro</strong> aguarda sua aprovação:") + "</p>" + det +
+      "<p><a href='" + TENANT.site + "/painel.html'>Abrir o painel</a></p><p>— " + escHtml(TENANT.nome) + "</p>";
+    await enviarEmail(env, gestores, (auto ? "Autocadastro aprovado" : "Nova solicitação de cadastro") + " — " + TENANT.nome, html);
+  }
+  await enviarPushParaPapeis(env, ["sindico", "subsindico", "supervisor"],
+    { title: auto ? "Autocadastro aprovado" : "Nova solicitação de cadastro",
+      body: (s.nome || "") + " · " + und, url: "/painel.html", tag: "cadastro" });
+}
+
+// POST /api/cadastro/solicitar (PÚBLICO): o morador se cadastra. Se CPF + unidade
+// + nome batem 100% com um morador sem login, aprova na hora (convite); senão,
+// grava PENDENTE e avisa a gestão. Consentimento LGPD obrigatório no envio.
+async function tratarCadastroSolicitar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return responderJson({ erro: "backend não configurado" }, 500, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const nome = (b.nome || "").trim();
+  const cpf = soDigitos(b.cpf);
+  const email = (b.email || "").trim().toLowerCase();
+  const bloco = (b.bloco_nome || "").trim();
+  const numero = (b.numero || "").trim();
+  const telefone = (b.telefone || "").trim();
+  const tipo = ["proprietario", "inquilino", "dependente"].indexOf(b.tipo) === -1 ? null : b.tipo;
+  if (!nome || cpf.length !== 11 || !email || !bloco || !numero) {
+    return responderJson({ erro: "preencha nome, CPF (11 dígitos), e-mail, bloco e número da unidade" }, 400, origem);
+  }
+  if (!b.consentimento) return responderJson({ erro: "é necessário aceitar o termo de tratamento de dados (LGPD)" }, 400, origem);
+  if (env.TURNSTILE_SECRET_KEY) {
+    const ok = await verificarTurnstile(env, b.turnstileToken, request.headers.get("cf-connecting-ip"));
+    if (!ok) return responderJson({ erro: "turnstile", turnstile: true, mensagem: "Não consegui validar que você não é um robô. Recarregue a página e tente de novo." }, 403, origem);
+  }
+
+  // Resolve a unidade pelo bloco + número.
+  let unidadeId = null;
+  try {
+    const us = await sbGet(env, "unidades?select=id&bloco_nome=ilike." + encodeURIComponent(bloco) + "&numero=eq." + encodeURIComponent(numero));
+    if (us[0]) unidadeId = us[0].id;
+  } catch (e) { /* segue sem unidade -> pendente */ }
+
+  // Cruza com um morador existente (CPF na unidade, ainda sem login).
+  let moradorId = null, matchExato = false;
+  if (unidadeId) {
+    try {
+      const ms = await sbGet(env, "moradores?select=id,nome,cpf,user_id&unidade_id=eq." + unidadeId);
+      for (const m of ms) {
+        if (soDigitos(m.cpf) === cpf && !m.user_id) {
+          moradorId = m.id;
+          if (normNome(m.nome) === normNome(nome)) matchExato = true;
+          break;
+        }
+      }
+    } catch (e) { /* segue -> pendente */ }
+  }
+  const motivo = matchExato ? "CPF, unidade e nome batem 100% (auto-aprovado)"
+    : (moradorId ? "CPF e unidade batem; nome diverge — revisar"
+      : (unidadeId ? "Unidade encontrada; CPF não corresponde a um morador cadastrado" : "Unidade não localizada pelos dados informados"));
+
+  const base = {
+    nome: nome, cpf: cpf, bloco_nome: bloco, numero: numero, unidade_id: unidadeId,
+    morador_id: moradorId, email: email, telefone: telefone || null, tipo: tipo,
+    motivo_match: motivo, consent_versao: String(b.consent_versao || "1.0"), consent_em: new Date().toISOString()
+  };
+
+  if (matchExato) {
+    const r = await criarLoginConvite(env, email, nome, "morador", unidadeId);
+    if (r.erro === "email_ja_tem_conta") {
+      return responderJson({ erro: "Este e-mail já possui acesso ao portal. Use “Entrar” ou recupere a senha." }, 400, origem);
+    }
+    if (r.erro) {
+      // Convite falhou (ex.: SMTP): não trava o morador — cai para pendente.
+      await sbPost(env, "cadastros_solicitacoes", Object.assign({ status: "pendente" }, base), "return=minimal");
+      await notificarGestaoNovoCadastro(env, base, false);
+      return responderJson({ ok: true, status: "pendente" }, 200, origem);
+    }
+    await fetch(env.SUPABASE_URL + "/rest/v1/moradores?id=eq." + moradorId, {
+      method: "PATCH", headers: cabecalhoServico(env),
+      body: JSON.stringify({ user_id: r.userId, email: email, telefone: telefone || null })
+    });
+    await registrarConsentimentoCadastro(env, moradorId, unidadeId, base.consent_versao);
+    await sbPost(env, "cadastros_solicitacoes", Object.assign({ status: "auto_aprovado", decidido_em: new Date().toISOString() }, base), "return=minimal");
+    await notificarGestaoNovoCadastro(env, base, true);
+    return responderJson({ ok: true, status: "auto_aprovado" }, 200, origem);
+  }
+
+  await sbPost(env, "cadastros_solicitacoes", Object.assign({ status: "pendente" }, base), "return=minimal");
+  await notificarGestaoNovoCadastro(env, base, false);
+  return responderJson({ ok: true, status: "pendente" }, 200, origem);
+}
+
+// POST /api/cadastro/decidir (gestão + supervisor): aprova (convite + liga/gera
+// morador + consentimento) ou recusa (avisa o solicitante).
+async function tratarCadastroDecidir(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["sindico", "subsindico", "supervisor", "gestao"].indexOf(papel) === -1) {
+    return responderJson({ erro: "sem permissão" }, 403, origem);
+  }
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const decisao = b.decisao === "aprovar" ? "aprovar" : (b.decisao === "recusar" ? "recusar" : null);
+  if (!b.id || !decisao) return responderJson({ erro: "informe a solicitação e a decisão" }, 400, origem);
+
+  const linhas = await sbGet(env, "cadastros_solicitacoes?id=eq." + encodeURIComponent(b.id));
+  const s = linhas[0];
+  if (!s) return responderJson({ erro: "solicitação não encontrada" }, 404, origem);
+  if (s.status !== "pendente") return responderJson({ erro: "esta solicitação já foi decidida" }, 400, origem);
+
+  if (decisao === "recusar") {
+    await fetch(env.SUPABASE_URL + "/rest/v1/cadastros_solicitacoes?id=eq." + s.id, {
+      method: "PATCH", headers: cabecalhoServico(env),
+      body: JSON.stringify({ status: "recusado", decidido_por: u.id, decidido_em: new Date().toISOString(), observacao: b.motivo || null })
+    });
+    if (s.email) {
+      await enviarEmail(env, s.email, "Cadastro não aprovado — " + TENANT.nome,
+        "<p>Olá " + escHtml(s.nome || "morador") + ",</p><p>Sua solicitação de cadastro no portal <strong>não foi aprovada</strong>.</p>" +
+        (b.motivo ? "<p><strong>Motivo:</strong> " + escHtml(b.motivo) + "</p>" : "") +
+        "<p>Se achar que houve engano, fale com a administração pelo WhatsApp " + TENANT.whatsapp + ".</p><p>— " + escHtml(TENANT.nome) + "</p>");
+    }
+    return responderJson({ ok: true, status: "recusado" }, 200, origem);
+  }
+
+  // Aprovar.
+  const r = await criarLoginConvite(env, s.email, s.nome, "morador", s.unidade_id);
+  if (r.erro === "email_ja_tem_conta") return responderJson({ erro: "Este e-mail já possui conta." }, 400, origem);
+  if (r.erro) return responderJson({ erro: "falha ao criar o convite: " + r.erro }, 400, origem);
+
+  let moradorId = s.morador_id;
+  if (moradorId) {
+    await fetch(env.SUPABASE_URL + "/rest/v1/moradores?id=eq." + moradorId, {
+      method: "PATCH", headers: cabecalhoServico(env),
+      body: JSON.stringify({ user_id: r.userId, email: s.email, telefone: s.telefone || null })
+    });
+  } else if (s.unidade_id) {
+    try {
+      const tipoMorador = (s.tipo === "inquilino") ? "inquilino" : "proprietario";
+      const novo = await sbPost(env, "moradores", {
+        unidade_id: s.unidade_id, tipo: tipoMorador, nome: s.nome, cpf: s.cpf,
+        email: s.email, telefone: s.telefone || null, user_id: r.userId
+      });
+      if (novo && novo[0]) moradorId = novo[0].id;
+    } catch (e) { /* login criado; morador pode ser vinculado manualmente depois */ }
+  }
+  await registrarConsentimentoCadastro(env, moradorId, s.unidade_id, s.consent_versao);
+  await fetch(env.SUPABASE_URL + "/rest/v1/cadastros_solicitacoes?id=eq." + s.id, {
+    method: "PATCH", headers: cabecalhoServico(env),
+    body: JSON.stringify({ status: "aprovado", morador_id: moradorId || null, decidido_por: u.id, decidido_em: new Date().toISOString() })
+  });
+  return responderJson({ ok: true, status: "aprovado" }, 200, origem);
+}
+
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
 async function tratarComunicadoEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
@@ -2258,6 +2465,16 @@ export default {
     if (url.pathname === "/api/chat") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarChat(request, env, ctx);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/cadastro/solicitar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarCadastroSolicitar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/cadastro/decidir") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarCadastroDecidir(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     // Arquivos antigos de documentos/ agora ficam na área do morador (bucket privado):

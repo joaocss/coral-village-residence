@@ -72,6 +72,11 @@ PAGINAS = {
         "Espaço reservado aos moradores cadastrados do Coral Village Residence: financeiro detalhado, documentos e comunicados.",
         pag_c.AREA_MORADOR,
     ),
+    "cadastro.html": (
+        "Cadastro do Morador — Coral Village Residence",
+        "Crie o seu acesso ao Portal do Morador do Coral Village Residence: cadastro com aprovação da administração e consentimento LGPD.",
+        pag_c.CADASTRO,
+    ),
     "privacidade.html": (
         "Política de Privacidade — Coral Village Residence",
         "Como o Coral Village Residence trata os seus dados pessoais conforme a LGPD (Lei nº 13.709/2018): dados coletados, finalidades, direitos do titular e canal do Encarregado (DPO).",

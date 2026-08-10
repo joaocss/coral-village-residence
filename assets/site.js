@@ -247,6 +247,58 @@
     });
   }
 
+  /* ---- Autocadastro do morador (cadastro.html) ---- */
+  var formCadastro = document.getElementById("formCadastro");
+  if (formCadastro) {
+    formCadastro.addEventListener("submit", function (evento) {
+      evento.preventDefault();
+      var ok = document.getElementById("okCadastro");
+      var erro = document.getElementById("erroCadastro");
+      if (ok) { ok.classList.add("oculto"); ok.textContent = ""; }
+      if (erro) { erro.classList.add("oculto"); erro.textContent = ""; }
+
+      function val(id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; }
+      var consent = document.getElementById("cadConsent");
+      if (!consent || !consent.checked) {
+        if (erro) { erro.textContent = "É necessário aceitar o termo de tratamento de dados (LGPD)."; erro.classList.remove("oculto"); }
+        return;
+      }
+      var corpo = {
+        nome: val("cadNome"), cpf: val("cadCpf"),
+        bloco_nome: val("cadBloco"), numero: val("cadNumero"),
+        email: val("cadEmail"), telefone: val("cadTelefone"),
+        tipo: val("cadTipo"), consentimento: true, consent_versao: "1.0"
+      };
+      var botao = formCadastro.querySelector('button[type="submit"]');
+      var rotulo = botao ? botao.textContent : "";
+      if (botao) { botao.disabled = true; botao.textContent = "Enviando…"; }
+
+      obterTokenTurnstile().then(function (tsToken) {
+        if (tsToken) corpo.turnstileToken = tsToken;
+        return fetch("/api/cadastro/solicitar", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo)
+        });
+      }).then(function (r) {
+        return r.json().then(function (d) { return { status: r.status, d: d }; });
+      }).then(function (res) {
+        if (res.status >= 200 && res.status < 300 && res.d && res.d.ok) {
+          var msg = res.d.status === "auto_aprovado"
+            ? "✓ Acesso liberado! Enviamos um e-mail para você definir a sua senha. Confira a caixa de entrada (e o spam)."
+            : "✓ Solicitação enviada! A administração vai conferir os seus dados e você receberá o acesso por e-mail.";
+          if (ok) { ok.textContent = msg; ok.classList.remove("oculto"); }
+          formCadastro.reset();
+        } else {
+          var m = (res.d && res.d.mensagem) || (res.d && res.d.erro) || "Não consegui enviar agora. Tente novamente ou fale com a administração.";
+          if (erro) { erro.textContent = m; erro.classList.remove("oculto"); }
+        }
+      }).catch(function () {
+        if (erro) { erro.textContent = "Falha de conexão. Tente novamente em instantes."; erro.classList.remove("oculto"); }
+      }).then(function () {
+        if (botao) { botao.disabled = false; botao.textContent = rotulo; }
+      });
+    });
+  }
+
   /* ============================================================
      CORAL ASSIST — base de respostas OFFLINE (fallback)
      O assistente responde pelo RAG real (/api/chat). Esta base local só
