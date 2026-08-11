@@ -1582,6 +1582,97 @@
       </div>
     </div>
 
+    <!-- Veículos (morador / portaria / gestão) -->
+    <div id="bloco-veiculos" class="secao">
+      <h2>Veículos</h2>
+      <p class="sub" id="vc-sub">Cadastro de veículos das unidades e busca de responsável pela placa.</p>
+
+      <!-- Cadastro de veículo -->
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px">Cadastrar veículo</h2>
+        <!-- Unidade + morador (só gestão/portaria) -->
+        <div class="linha-form" id="vc-uni-wrap" style="display:none">
+          <div class="campo"><label>Unidade</label><select id="vc-unidade"></select></div>
+          <div class="campo"><label>Morador (opcional)</label><select id="vc-morador"></select></div>
+        </div>
+        <!-- Morador da própria unidade (morador comum) -->
+        <div class="campo" id="vc-morador-simples-wrap" style="display:none">
+          <label>Morador (opcional)</label><select id="vc-morador-simples"></select>
+        </div>
+        <div class="campo"><label>Placa</label>
+          <input id="vc-placa" type="text" placeholder="Ex.: ABC1D23" maxlength="8" style="text-transform:uppercase">
+        </div>
+        <div class="campo"><label>Foto da placa (opcional)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input id="vc-foto" type="file" accept="image/*" style="max-width:240px">
+            <button class="acao" id="vc-cam" style="background:var(--turq);padding:6px 12px;font-size:12.5px">📷 Câmera</button>
+            <button class="acao" id="vc-ler" style="background:var(--marinho);padding:6px 12px;font-size:12.5px">✨ Ler placa</button>
+          </div>
+          <div id="vc-cam-wrap" style="display:none;margin-top:10px">
+            <video id="vc-cam-video" autoplay playsinline muted style="width:260px;max-width:100%;border-radius:8px;background:#000"></video>
+            <div style="margin-top:6px">
+              <button class="acao" id="vc-cam-tirar" style="padding:6px 12px;font-size:12.5px">Capturar</button>
+              <button class="acao" id="vc-cam-cancelar" style="padding:6px 12px;font-size:12.5px;background:var(--suave);margin-left:6px">Cancelar</button>
+            </div>
+          </div>
+          <img id="vc-foto-prev" alt="" style="display:none;max-width:140px;border-radius:8px;margin-top:8px">
+          <p class="sub" id="vc-ia-msg" style="margin:6px 0 0"></p>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label>Marca</label><input id="vc-marca" type="text" placeholder="Ex.: Fiat"></div>
+          <div class="campo"><label>Modelo</label><input id="vc-modelo" type="text" placeholder="Ex.: Argo"></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label>Cor</label><input id="vc-cor" type="text" placeholder="Ex.: Prata"></div>
+          <div class="campo"><label>Ano</label><input id="vc-ano" type="number" placeholder="Ex.: 2022"></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label>Tipo</label><select id="vc-tipo">
+            <option value="carro">Carro</option><option value="moto">Moto</option>
+            <option value="caminhonete">Caminhonete</option><option value="van">Van</option>
+            <option value="outro">Outro</option></select></div>
+          <div class="campo"><label>Observação (opcional)</label><input id="vc-obs" type="text" placeholder="Ex.: vaga 12"></div>
+        </div>
+        <button class="acao" id="vc-add">Cadastrar</button>
+        <p class="msg" id="vc-msg"></p>
+      </div>
+
+      <!-- Lista de veículos -->
+      <div class="cartao" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 8px" id="vc-lista-titulo">Veículos</h2>
+        <div class="mon-tabwrap"><table id="tab-vc"><tbody></tbody></table></div>
+        <div id="sem-vc" class="vazio">Nenhum veículo cadastrado.</div>
+      </div>
+
+      <!-- Buscar dono pela placa (só portaria/gestão) -->
+      <div class="cartao" id="vc-busca-wrap" style="display:none">
+        <h2 style="font-size:17px;margin:0 0 8px">Buscar responsável pela placa</h2>
+        <p class="sub" style="margin:0 0 8px">Fotografe a placa ou digite para localizar a unidade e o morador.</p>
+        <div class="campo"><label>Foto da placa (opcional)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input id="vb-foto" type="file" accept="image/*" style="max-width:240px">
+            <button class="acao" id="vb-cam" style="background:var(--turq);padding:6px 12px;font-size:12.5px">📷 Câmera</button>
+            <button class="acao" id="vb-ler" style="background:var(--marinho);padding:6px 12px;font-size:12.5px">🔎 Buscar pela foto da placa</button>
+          </div>
+          <div id="vb-cam-wrap" style="display:none;margin-top:10px">
+            <video id="vb-cam-video" autoplay playsinline muted style="width:260px;max-width:100%;border-radius:8px;background:#000"></video>
+            <div style="margin-top:6px">
+              <button class="acao" id="vb-cam-tirar" style="padding:6px 12px;font-size:12.5px">Capturar</button>
+              <button class="acao" id="vb-cam-cancelar" style="padding:6px 12px;font-size:12.5px;background:var(--suave);margin-left:6px">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label>Placa</label><input id="vb-placa" type="text" placeholder="Ex.: ABC1D23" maxlength="8" style="text-transform:uppercase"></div>
+          <div class="campo" style="display:flex;align-items:flex-end">
+            <button class="acao" id="vb-buscar" style="background:var(--marinho)">Buscar</button>
+          </div>
+        </div>
+        <p class="sub" id="vb-ia-msg" style="margin:0 0 8px"></p>
+        <div id="vb-resultado"></div>
+      </div>
+    </div>
+
   </div>
 
   <script src="assets/config.js"></script>
@@ -1731,6 +1822,7 @@
           { id: "bloco-chamados",      rotulo: "Chamados",                 mod: "chamados",       visivel: ehMoradorComum || admin || ehGestao },
           { id: "bloco-mural",         rotulo: "Mural",                    mod: "mural",          visivel: !ehEngenheiro },
           { id: "bloco-portaria",      rotulo: "Encomendas & visitantes",  mod: "encomendas",     visivel: ehMoradorComum || ehPortaria || admin },
+          { id: "bloco-veiculos",      rotulo: "Veículos",                 mod: "veiculos",       visivel: ehMoradorComum || ehPortaria || admin },
           { id: "bloco-cadastro",      rotulo: "Moradores",                mod: null,             visivel: admin },
           { id: "bloco-cadastros",     rotulo: "Solicitações de cadastro", mod: null,             visivel: admin },
           { id: "bloco-manutencao",    rotulo: "Manutenções",              mod: null,             visivel: ehGestor || ehGestao || papel === "supervisor" || ehEngenheiro },
@@ -1778,6 +1870,7 @@
         if (mostrar("bloco-administradora")) iniciarAdministradora();
         if (mostrar("bloco-chamados")) iniciarChamados(ehMoradorComum, admin);
         if (mostrar("bloco-portaria")) iniciarPortaria(ehMoradorComum, ehPortaria || admin);
+        if (mostrar("bloco-veiculos")) iniciarVeiculos(admin || ehPortaria, ehMoradorComum);
         if (mostrar("bloco-financeiro")) iniciarFinanceiro();
         if (mostrar("bloco-mural")) iniciarComunidade(admin || ehAdministradora, ehPortaria || admin);
         if (mostrar("bloco-cobranca")) iniciarCobranca(admin);
@@ -6074,6 +6167,237 @@
     }
 
     // ==================================================================
+    // VEÍCULOS — cadastro por unidade + leitura de placa (IA) + busca de dono
+    // ==================================================================
+    var VC_GESTAO = false, VC_MORADOR = false, VC_MAP = {};
+    var VC_CAM_STREAM = null, VB_CAM_STREAM = null;
+
+    // Normaliza a placa: maiúsculas e só letras/números (compara os dois lados na busca).
+    function normPlaca(p) { return (p || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+
+    async function iniciarVeiculos(ehGestao, ehMorador) {
+      VC_GESTAO = !!ehGestao; VC_MORADOR = !!(ehMorador && !ehGestao);
+      // Gestão/portaria: selects de unidade+morador e a busca de responsável liberada.
+      $("vc-uni-wrap").style.display = VC_GESTAO ? "flex" : "none";
+      $("vc-busca-wrap").style.display = VC_GESTAO ? "block" : "none";
+      // Morador comum: apenas o select de moradores da própria unidade (opcional).
+      $("vc-morador-simples-wrap").style.display = VC_MORADOR ? "block" : "none";
+
+      if (VC_GESTAO) {
+        await garantirUnidades();
+        $("vc-unidade").innerHTML = optsUnidades("", true);
+        $("vc-unidade").addEventListener("change", carregarMoradoresVeiculo);
+        carregarMoradoresVeiculo();
+        $("vb-cam").addEventListener("click", iniciarWebcamBuscaVeiculo);
+        $("vb-cam-tirar").addEventListener("click", capturarBuscaVeiculoCam);
+        $("vb-cam-cancelar").addEventListener("click", pararWebcamBuscaVeiculo);
+        $("vb-ler").addEventListener("click", function () { lerPlacaVeiculo("vb-foto", "busca"); });
+        $("vb-buscar").addEventListener("click", buscarDonoVeiculo);
+      } else if (VC_MORADOR) {
+        await carregarMoradoresMinhaUnidade();
+      }
+
+      $("vc-foto").addEventListener("change", function () {
+        const f = this.files[0];
+        if (f) { $("vc-foto-prev").src = URL.createObjectURL(f); $("vc-foto-prev").style.display = "block"; }
+        else { $("vc-foto-prev").style.display = "none"; }
+      });
+      $("vc-cam").addEventListener("click", iniciarWebcamVeiculo);
+      $("vc-cam-tirar").addEventListener("click", capturarVeiculoCam);
+      $("vc-cam-cancelar").addEventListener("click", pararWebcamVeiculo);
+      $("vc-ler").addEventListener("click", function () { lerPlacaVeiculo("vc-foto", "cadastro"); });
+      $("vc-add").addEventListener("click", cadastrarVeiculo);
+
+      await carregarVeiculos();
+    }
+
+    async function carregarMoradoresVeiculo() {
+      const uid = $("vc-unidade").value;
+      if (!uid) { $("vc-morador").innerHTML = '<option value="">— opcional —</option>'; return; }
+      const { data } = await sb.from("moradores").select("id,nome").eq("unidade_id", uid).order("nome");
+      $("vc-morador").innerHTML = '<option value="">— opcional —</option>' +
+        (data || []).map(function (m) { return '<option value="' + m.id + '">' + esc(m.nome) + "</option>"; }).join("");
+    }
+
+    async function carregarMoradoresMinhaUnidade() {
+      const sel = $("vc-morador-simples");
+      if (!PERFIL.unidade_id) { sel.innerHTML = '<option value="">— opcional —</option>'; return; }
+      const { data } = await sb.from("moradores").select("id,nome").eq("unidade_id", PERFIL.unidade_id).order("nome");
+      sel.innerHTML = '<option value="">— opcional —</option>' +
+        (data || []).map(function (m) { return '<option value="' + m.id + '">' + esc(m.nome) + "</option>"; }).join("");
+    }
+
+    async function cadastrarVeiculo() {
+      const msg = $("vc-msg"); msg.className = "msg"; msg.textContent = "";
+      const placa = normPlaca($("vc-placa").value);
+      if (!placa) { msg.textContent = "Informe a placa."; msg.className = "msg err"; return; }
+      let unidadeId, moradorId;
+      if (VC_GESTAO) {
+        if (!$("vc-unidade").value) { msg.textContent = "Escolha a unidade."; msg.className = "msg err"; return; }
+        unidadeId = Number($("vc-unidade").value);
+        moradorId = $("vc-morador").value ? Number($("vc-morador").value) : null;
+      } else {
+        if (!PERFIL.unidade_id) { msg.textContent = "Sua unidade não está vinculada. Fale com a administração."; msg.className = "msg err"; return; }
+        unidadeId = PERFIL.unidade_id;
+        moradorId = $("vc-morador-simples").value ? Number($("vc-morador-simples").value) : null;
+      }
+      const reg = { placa: placa, marca: $("vc-marca").value.trim() || null, modelo: $("vc-modelo").value.trim() || null,
+        cor: $("vc-cor").value.trim() || null, ano: $("vc-ano").value ? Number($("vc-ano").value) : null,
+        tipo: $("vc-tipo").value, observacao: $("vc-obs").value.trim() || null,
+        unidade_id: unidadeId, morador_id: moradorId, criado_por: PERFIL.id };
+      $("vc-add").disabled = true; msg.textContent = "Cadastrando…";
+      const { error } = await sb.from("veiculos").insert(reg);
+      $("vc-add").disabled = false;
+      if (error) {
+        const dup = (error.code === "23505") || /duplicate|unique|already exists|já está|placa/i.test(error.message || "");
+        msg.textContent = dup ? "Essa placa já está cadastrada." : "Erro: " + error.message;
+        msg.className = "msg err"; return;
+      }
+      const uni = UNIDADES.find(function (u) { return String(u.id) === String(unidadeId); });
+      registrarAuditoria("registrar", "veiculo", null, "Placa " + placa + (uni ? " — " + uni.identificador : ""));
+      msg.textContent = "Veículo cadastrado."; msg.className = "msg ok";
+      $("vc-placa").value = ""; $("vc-marca").value = ""; $("vc-modelo").value = ""; $("vc-cor").value = "";
+      $("vc-ano").value = ""; $("vc-tipo").value = "carro"; $("vc-obs").value = "";
+      $("vc-foto").value = ""; $("vc-foto-prev").style.display = "none"; $("vc-ia-msg").textContent = "";
+      carregarVeiculos();
+    }
+
+    async function carregarVeiculos() {
+      const { data, error } = await sb.from("veiculos")
+        .select("*, unidades(identificador), moradores(nome)").order("criado_em", { ascending: false });
+      const tb = $("tab-vc").querySelector("tbody");
+      if (error || !data || !data.length) { tb.innerHTML = ""; $("sem-vc").style.display = "block"; return; }
+      $("sem-vc").style.display = "none"; VC_MAP = {};
+      const tipoRot = { carro: "Carro", moto: "Moto", caminhonete: "Caminhonete", van: "Van", outro: "Outro" };
+      tb.innerHTML = "<tr><th>Placa</th><th>Veículo</th><th>Tipo</th><th>Morador</th><th>Unidade</th><th></th></tr>" + data.map(function (v) {
+        VC_MAP[v.id] = v;
+        const desc = [v.marca, v.modelo].filter(Boolean).join(" ") + (v.cor ? " · " + v.cor : "") + (v.ano ? " · " + v.ano : "");
+        const podeExcluir = VC_GESTAO || (VC_MORADOR && String(v.unidade_id) === String(PERFIL.unidade_id));
+        const acao = podeExcluir ? '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--suave)" data-vcdel="' + v.id + '">Excluir</button>' : "";
+        return "<tr><td><strong>" + esc(v.placa) + "</strong></td><td>" + esc(desc || "—") + "</td><td>" + esc(tipoRot[v.tipo] || v.tipo || "—") +
+          "</td><td>" + esc(v.moradores ? v.moradores.nome : "—") + "</td><td>" + esc(v.unidades ? v.unidades.identificador : "—") + "</td><td>" + acao + "</td></tr>";
+      }).join("");
+      tb.querySelectorAll("[data-vcdel]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          const v = VC_MAP[b.dataset.vcdel]; if (!v) return;
+          if (!confirm("Excluir o veículo de placa " + v.placa + "?")) return;
+          const { error } = await sb.from("veiculos").delete().eq("id", v.id);
+          if (error) { alert("Não foi possível excluir: " + error.message); return; }
+          registrarAuditoria("excluir", "veiculo", v.id, "Placa " + v.placa + (v.unidades ? " — " + v.unidades.identificador : ""));
+          carregarVeiculos();
+        });
+      });
+    }
+
+    // Lê a placa com IA. alvo="cadastro" faz autofill dos campos; alvo="busca" preenche e busca o dono.
+    async function lerPlacaVeiculo(inputFileId, alvo) {
+      const ehBusca = alvo === "busca";
+      const iaMsg = ehBusca ? $("vb-ia-msg") : $("vc-ia-msg");
+      const btn = ehBusca ? $("vb-ler") : $("vc-ler");
+      iaMsg.style.color = "var(--suave)";
+      const f = $(inputFileId).files[0];
+      if (!f) { iaMsg.textContent = "Escolha a foto da placa primeiro."; return; }
+      btn.disabled = true; iaMsg.textContent = "Lendo a placa…";
+      try {
+        const b64 = await new Promise(function (res, rej) {
+          const fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(f);
+        });
+        const r = await api("/api/veiculo/ler-placa", "POST", { imagem: b64 });
+        btn.disabled = false;
+        if (!r.ok) { iaMsg.style.color = "#c0392b"; iaMsg.textContent = "Não consegui ler: " + esc((r.dados && r.dados.erro) || "erro"); return; }
+        const d = r.dados || {};
+        if (ehBusca) {
+          if (d.placa) {
+            $("vb-placa").value = normPlaca(d.placa);
+            iaMsg.style.color = "var(--turq)"; iaMsg.textContent = "Placa lida: " + normPlaca(d.placa) + " — buscando…";
+            buscarDonoVeiculo();
+          } else { iaMsg.style.color = "#c0392b"; iaMsg.textContent = "Não identifiquei a placa na foto. Digite manualmente."; }
+        } else {
+          if (d.placa && !$("vc-placa").value) $("vc-placa").value = normPlaca(d.placa);
+          if (d.cor && !$("vc-cor").value) $("vc-cor").value = d.cor;
+          if (d.marca && !$("vc-marca").value) $("vc-marca").value = d.marca;
+          if (d.modelo && !$("vc-modelo").value) $("vc-modelo").value = d.modelo;
+          if (d.tipo && ["carro", "moto", "caminhonete", "van", "outro"].indexOf(String(d.tipo).toLowerCase()) > -1) $("vc-tipo").value = String(d.tipo).toLowerCase();
+          iaMsg.style.color = "var(--turq)"; iaMsg.textContent = "Placa lida — confira os campos.";
+        }
+      } catch (e) {
+        btn.disabled = false; iaMsg.style.color = "#c0392b"; iaMsg.textContent = "Falha ao processar a imagem.";
+      }
+    }
+
+    async function buscarDonoVeiculo() {
+      const out = $("vb-resultado");
+      const placa = normPlaca($("vb-placa").value);
+      if (!placa) { out.innerHTML = '<p class="sub" style="color:#c0392b">Informe ou fotografe a placa.</p>'; return; }
+      out.innerHTML = '<p class="sub">Buscando…</p>';
+      // A coluna guarda a placa como digitada; normalizamos os dois lados no cliente.
+      const { data, error } = await sb.from("veiculos").select("*, unidades(identificador), moradores(nome)");
+      if (error) { out.innerHTML = '<p class="sub" style="color:#c0392b">Erro ao buscar: ' + esc(error.message) + "</p>"; return; }
+      const achados = (data || []).filter(function (v) { return normPlaca(v.placa) === placa; });
+      if (!achados.length) { out.innerHTML = '<p class="sub">Nenhum veículo encontrado com essa placa.</p>'; return; }
+      const tipoRot = { carro: "Carro", moto: "Moto", caminhonete: "Caminhonete", van: "Van", outro: "Outro" };
+      out.innerHTML = achados.map(function (v) {
+        const desc = [v.marca, v.modelo].filter(Boolean).join(" ") + (v.cor ? " · " + v.cor : "") + (v.ano ? " · " + v.ano : "");
+        return '<div style="border:1px solid var(--linha);border-radius:10px;padding:12px;margin-top:8px;background:#f6f9f8">' +
+          '<div style="font-size:18px;font-weight:700">' + esc(v.placa) + "</div>" +
+          '<div style="margin-top:4px">' + esc(desc || "—") + " · " + esc(tipoRot[v.tipo] || v.tipo || "—") + "</div>" +
+          '<div style="margin-top:6px"><strong>Morador:</strong> ' + esc(v.moradores ? v.moradores.nome : "—") +
+          " &nbsp;·&nbsp; <strong>Unidade:</strong> " + esc(v.unidades ? v.unidades.identificador : "—") + "</div></div>";
+      }).join("");
+    }
+
+    // Câmera do cadastro de veículo (reusa o padrão da encomenda).
+    function iniciarWebcamVeiculo() {
+      const iaMsg = $("vc-ia-msg"); iaMsg.style.color = "var(--suave)"; iaMsg.textContent = "";
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { iaMsg.style.color = "#c0392b"; iaMsg.textContent = "Este navegador não permite câmera aqui."; return; }
+      $("vc-cam-wrap").style.display = "block";
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+        .then(function (s) { VC_CAM_STREAM = s; $("vc-cam-video").srcObject = s; })
+        .catch(function (e) { $("vc-cam-wrap").style.display = "none"; iaMsg.style.color = "#c0392b"; iaMsg.textContent = "Não foi possível acessar a câmera: " + (e.message || e); });
+    }
+    function pararWebcamVeiculo() {
+      if (VC_CAM_STREAM) { VC_CAM_STREAM.getTracks().forEach(function (t) { t.stop(); }); VC_CAM_STREAM = null; }
+      const w = $("vc-cam-wrap"); if (w) w.style.display = "none";
+    }
+    function capturarVeiculoCam() {
+      const v = $("vc-cam-video");
+      const c = document.createElement("canvas"); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) {
+        if (!blob) return;
+        const file = new File([blob], "veiculo-" + Date.now() + ".jpg", { type: "image/jpeg" });
+        try { const dt = new DataTransfer(); dt.items.add(file); $("vc-foto").files = dt.files; } catch (e) {}
+        $("vc-foto").dispatchEvent(new Event("change"));
+        pararWebcamVeiculo();
+      }, "image/jpeg", 0.85);
+    }
+    // Câmera da busca de responsável (lê a placa direto ao capturar).
+    function iniciarWebcamBuscaVeiculo() {
+      const iaMsg = $("vb-ia-msg"); iaMsg.style.color = "var(--suave)"; iaMsg.textContent = "";
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { iaMsg.style.color = "#c0392b"; iaMsg.textContent = "Este navegador não permite câmera aqui."; return; }
+      $("vb-cam-wrap").style.display = "block";
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+        .then(function (s) { VB_CAM_STREAM = s; $("vb-cam-video").srcObject = s; })
+        .catch(function (e) { $("vb-cam-wrap").style.display = "none"; iaMsg.style.color = "#c0392b"; iaMsg.textContent = "Não foi possível acessar a câmera: " + (e.message || e); });
+    }
+    function pararWebcamBuscaVeiculo() {
+      if (VB_CAM_STREAM) { VB_CAM_STREAM.getTracks().forEach(function (t) { t.stop(); }); VB_CAM_STREAM = null; }
+      const w = $("vb-cam-wrap"); if (w) w.style.display = "none";
+    }
+    function capturarBuscaVeiculoCam() {
+      const v = $("vb-cam-video");
+      const c = document.createElement("canvas"); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) {
+        if (!blob) return;
+        const file = new File([blob], "placa-" + Date.now() + ".jpg", { type: "image/jpeg" });
+        try { const dt = new DataTransfer(); dt.items.add(file); $("vb-foto").files = dt.files; } catch (e) {}
+        pararWebcamBuscaVeiculo();
+        lerPlacaVeiculo("vb-foto", "busca");
+      }, "image/jpeg", 0.85);
+    }
+
+    // ==================================================================
     // COMUNIDADE — mural + enquetes + achados e perdidos
     // ==================================================================
     var CO_GERIR = false, CO_OBJETOS = false;
@@ -6450,7 +6774,7 @@
         cancelar: "Cancelou", resolver: "Resolveu", atualizar: "Atualizou", excluir: "Excluiu" };
       const rotEnt = { encomenda: "Encomenda", reserva: "Reserva", chamado: "Chamado", cobranca: "Cobrança",
         advertencia: "Advertência", visitante: "Visitante", morador: "Morador", funcionario: "Funcionário",
-        area: "Área comum", documento: "Documento", comunicado: "Comunicado" };
+        area: "Área comum", documento: "Documento", comunicado: "Comunicado", veiculo: "Veículo" };
       tb.innerHTML = "<tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Item</th></tr>" + lista.map(function (a) {
         const quando = a.criado_em ? dataBR(a.criado_em) + " " + String(a.criado_em).slice(11, 16) : "";
         const quem = esc(a.ator_nome || "—") + (a.papel ? " <span style='font-size:11px;color:var(--suave)'>(" + esc(a.papel) + ")</span>" : "");

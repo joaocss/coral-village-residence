@@ -1385,6 +1385,76 @@ async function tratarEncomendaLerEtiqueta(request, env) {
   }
 }
 
+// Lê a PLACA de um veículo a partir de uma foto (visão). Serve tanto para o
+// cadastro (autofill) quanto para a portaria/gestão buscar o dono pela placa.
+// Qualquer usuário autenticado pode fazer o OCR; a busca do DONO é limitada por
+// RLS (morador só enxerga os veículos da própria unidade).
+async function tratarVeiculoLerPlaca(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  let img = (b && b.imagem ? String(b.imagem) : "").trim();
+  if (!img) return responderJson({ erro: "imagem ausente" }, 400, origem);
+  if (img.indexOf("data:") !== 0) img = "data:image/jpeg;base64," + img;
+  const instrucao =
+    "Você lê PLACAS de veículos brasileiros a partir de uma foto. Extraia e responda APENAS um JSON com as chaves: " +
+    "placa (a placa em MAIÚSCULAS, sem espaços nem traços; formato Mercosul ABC1D23 ou antigo ABC1234 — vazio se ilegível), " +
+    "cor (cor predominante do veículo, se visível), " +
+    "tipo (um de: carro, moto, caminhonete, van, outro), " +
+    "marca (só se o logotipo/modelo for claramente identificável), " +
+    "modelo (só se claramente identificável). " +
+    "NÃO invente marca/modelo/cor se não tiver certeza — deixe vazio. O campo mais importante é a placa.";
+  try {
+    const chat = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0, max_tokens: 200,
+        response_format: { type: "json_object" },
+        messages: [{ role: "system", content: instrucao },
+          { role: "user", content: [
+            { type: "text", text: "Leia a placa deste veículo:" },
+            { type: "image_url", image_url: { url: img } }
+          ] }] })
+    });
+    if (!chat.ok) { const t = await chat.text(); throw new Error("chat " + chat.status + " " + t.slice(0, 200)); }
+    const cj = await chat.json();
+    let out = {};
+    try { out = JSON.parse(cj.choices[0].message.content); } catch (e) { out = {}; }
+    const placa = (out.placa ? String(out.placa) : "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    return responderJson({
+      placa: placa,
+      cor: (out.cor ? String(out.cor) : "").slice(0, 40),
+      tipo: (out.tipo ? String(out.tipo) : "").slice(0, 20),
+      marca: (out.marca ? String(out.marca) : "").slice(0, 40),
+      modelo: (out.modelo ? String(out.modelo) : "").slice(0, 60)
+    }, 200, origem);
+  } catch (e) {
+    return responderJson({ erro: "falha ao ler a placa", detalhe: String(e.message || e) }, 500, origem);
+  }
+}
+
+// Consulta de marca/modelo/ano por placa via provedor externo (ex.: apiplacas).
+// SEMIPRONTO / INERTE até configurar o secret PLACA_API_KEY no Worker — segue o
+// mesmo padrão de /api/cobranca/sincronizar e /api/acesso/sincronizar.
+async function tratarVeiculoConsultarPlaca(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const placa = (b && b.placa ? String(b.placa) : "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  if (!placa) return responderJson({ erro: "placa ausente" }, 400, origem);
+  if (!env.PLACA_API_KEY) {
+    return responderJson({ ok: true, configurado: false,
+      mensagem: "Consulta automática de marca/modelo/ano por placa ainda não conectada. Preencha os dados manualmente. Para ativar, escolha um provedor (ex.: apiplacas.com.br) e configure o secret PLACA_API_KEY no Worker." }, 200, origem);
+  }
+  // Espaço reservado: com a credencial, chamar a API do provedor escolhido e
+  // devolver { marca, modelo, ano, cor }. Mantido inerte até implementar o provedor.
+  return responderJson({ ok: true, configurado: true,
+    mensagem: "Credencial detectada. Falta implementar o provedor de consulta de placa selecionado." }, 200, origem);
+}
+
 // Notificações de reserva de área comum.
 //   solicitada -> avisa gestão (síndico/subsíndico/supervisor/administradora) p/ aprovar,
 //                 e confirma ao morador que a solicitação foi recebida.
@@ -2895,6 +2965,16 @@ export default {
     if (url.pathname === "/api/encomenda/ler-etiqueta") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarEncomendaLerEtiqueta(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/veiculo/ler-placa") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarVeiculoLerPlaca(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/veiculo/consultar-placa") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarVeiculoConsultarPlaca(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/contratos/ingerir") {
