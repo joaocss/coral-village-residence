@@ -743,6 +743,21 @@
         #bloco-manutencao .mt-kpi .l { font-size:12px; color:#6b7280; }
         #bloco-manutencao .mt-row { border:1px solid #eceef4; border-radius:12px; padding:12px 14px; margin:8px 0; }
         #bloco-manutencao .mt-row.off { opacity:.55; }
+        /* Lista compacta: 1 linha por item + detalhes recolhidos */
+        #bloco-manutencao .mt-item { border:1px solid #eceef4; border-radius:10px; margin:6px 0; background:#fff; }
+        #bloco-manutencao .mt-item.off { opacity:.6; }
+        #bloco-manutencao .mt-head { display:flex; align-items:center; gap:10px; padding:9px 12px; }
+        #bloco-manutencao .mt-head-l { display:flex; align-items:center; gap:9px; min-width:0; flex:1; }
+        #bloco-manutencao .mt-head-txt { min-width:0; display:flex; flex-direction:column; line-height:1.25; }
+        #bloco-manutencao .mt-head-txt b { font-size:14px; }
+        #bloco-manutencao .mt-acao { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        #bloco-manutencao .mt-head-r { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+        #bloco-manutencao .mt-prox { font-size:12px; color:#556; white-space:nowrap; }
+        #bloco-manutencao .mt-mini { padding:5px 10px !important; font-size:12.5px !important; }
+        #bloco-manutencao .mt-toggle { background:#eef0f6; color:#334; border:none; border-radius:8px; padding:5px 10px; font-size:12.5px; cursor:pointer; }
+        #bloco-manutencao .mt-toggle:hover { background:#e2e5ef; }
+        #bloco-manutencao .mt-det { display:none; padding:2px 12px 12px; border-top:1px solid #f1f2f7; }
+        @media (max-width:640px){ #bloco-manutencao .mt-prox{ display:none; } #bloco-manutencao .mt-acao{ display:none; } }
         #bloco-manutencao .mt-badge { display:inline-block; font-size:11px; font-weight:700; padding:2px 9px; border-radius:100px; color:#fff; }
         #bloco-manutencao .mt-b-venc { background:#c0392b; }
         #bloco-manutencao .mt-b-prox { background:#c99700; }
@@ -3466,15 +3481,26 @@
         lista.forEach(function (it) {
           var st = statusItem(it);
           var row = document.createElement("div");
-          row.className = "mt-row" + (it.ativo ? "" : " off");
-          row.innerHTML =
-            '<div><b>' + esc(it.sistema) + '</b> ' + (it.ativo ? badge(st) : '<span class="mt-badge mt-b-nunca">Desativada</span>') +
+          row.className = "mt-item" + (it.ativo ? "" : " off");
+          var acaoCurta = (it.acao || ""); if (acaoCurta.length > 80) acaoCurta = acaoCurta.slice(0, 80) + "…";
+          // Cabecalho compacto (sempre visivel): status + sistema + acao curta + proxima.
+          var head = document.createElement("div"); head.className = "mt-head";
+          head.innerHTML =
+            '<div class="mt-head-l">' + (it.ativo ? badge(st) : '<span class="mt-badge mt-b-nunca">Desativada</span>') +
+              '<div class="mt-head-txt"><b>' + esc(it.sistema) + '</b><span class="mt-acao">' + esc(acaoCurta) + '</span></div>' +
+            '</div><div class="mt-head-r"><span class="mt-prox">' +
+              (it.proximo_vencimento ? 'Próxima ' + fmt(it.proximo_vencimento) : 'Nunca feita') + '</span></div>';
+          var headR = head.querySelector(".mt-head-r");
+          var bDet = document.createElement("button"); bDet.type = "button"; bDet.className = "mt-toggle"; bDet.textContent = "Detalhes ▾";
+          // Painel de detalhes (recolhido): descricao, periodicidade/norma, datas, avisar, desativar, form de execucao.
+          var det = document.createElement("div"); det.className = "mt-det";
+          det.innerHTML =
             '<div class="mt-meta">' + esc(it.acao) + '</div>' +
             '<div class="mt-meta">' + (it.periodicidade_rotulo ? esc(it.periodicidade_rotulo) + ' · ' : '') + (it.responsavel ? esc(it.responsavel) : '') + (it.norma ? ' · ' + esc(it.norma) : '') + '</div>' +
             '<div class="mt-meta">Última: ' + fmt(it.ultima_execucao) + ' · Próxima: <b>' + fmt(it.proximo_vencimento) + '</b>' + (it.responsavel_designado ? ' · ' + esc(it.responsavel_designado) : '') + '</div>' +
-            (it.ativo ? '<div class="mt-meta">Avisar <input type="number" min="0" class="mt-alerta" value="' + (it.alerta_dias != null ? it.alerta_dias : 7) + '" style="width:64px;padding:2px 6px"> dias antes do vencimento (e-mail)</div>' : '') +
-            '</div>';
-          var alertaInp = row.querySelector(".mt-alerta");
+            (it.ativo ? '<div class="mt-meta">Avisar <input type="number" min="0" class="mt-alerta" value="' + (it.alerta_dias != null ? it.alerta_dias : 7) + '" style="width:64px;padding:2px 6px"> dias antes do vencimento (e-mail)</div>' : '');
+          bDet.addEventListener("click", function () { var vis = det.style.display === "block"; det.style.display = vis ? "none" : "block"; bDet.textContent = vis ? "Detalhes ▾" : "Detalhes ▴"; });
+          var alertaInp = det.querySelector(".mt-alerta");
           if (alertaInp) alertaInp.addEventListener("change", async function () {
             var v = Math.max(0, parseInt(alertaInp.value, 10) || 0);
             alertaInp.value = v; alertaInp.disabled = true;
@@ -3484,9 +3510,9 @@
           });
           var acoes = document.createElement("div"); acoes.className = "mt-acoes";
           if (it.ativo) {
-            var bFeita = document.createElement("button"); bFeita.className = "acao"; bFeita.textContent = "Marcar como feita";
+            var bFeita = document.createElement("button"); bFeita.className = "acao mt-mini"; bFeita.textContent = "Marcar feita";
             var bOff = document.createElement("button"); bOff.className = "acao"; bOff.style.background = "#8a94a6"; bOff.textContent = "Desativar";
-            acoes.appendChild(bFeita); acoes.appendChild(bOff);
+            acoes.appendChild(bOff);
             bOff.addEventListener("click", async function () { try { await sb.from("manutencao_itens").update({ ativo: false }).eq("id", it.id); } catch (e) {} carregar(); });
             var exec = document.createElement("div"); exec.className = "mt-exec";
             exec.innerHTML =
@@ -3500,7 +3526,7 @@
               '<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0"><input type="checkbox" class="mt-e-fin" checked> Lançar o custo no financeiro (manutenção corretiva)</label>' +
               '<div class="campo"><label>Laudo técnico (opcional — será vetorizado p/ a IA)</label><input type="file" class="mt-e-laudo" accept=".pdf,.txt,.csv,.xlsx"></div>' +
               '<button class="acao mt-e-salvar">Confirmar</button>';
-            bFeita.addEventListener("click", function () { exec.style.display = exec.style.display === "block" ? "none" : "block"; });
+            bFeita.addEventListener("click", function () { det.style.display = "block"; bDet.textContent = "Detalhes ▴"; exec.style.display = exec.style.display === "block" ? "none" : "block"; });
             exec.querySelector(".mt-e-extrair").addEventListener("click", async function () {
               var f = exec.querySelector(".mt-e-doc").files[0];
               var stx = exec.querySelector(".mt-e-status");
@@ -3534,12 +3560,14 @@
               }
               carregar();
             });
-            row.appendChild(acoes); row.appendChild(exec);
+            headR.appendChild(bFeita); det.appendChild(acoes); det.appendChild(exec);
           } else {
             var bOn = document.createElement("button"); bOn.className = "acao"; bOn.textContent = "Reativar";
             bOn.addEventListener("click", async function () { try { await sb.from("manutencao_itens").update({ ativo: true }).eq("id", it.id); } catch (e) {} carregar(); });
-            acoes.appendChild(bOn); row.appendChild(acoes);
+            acoes.appendChild(bOn); det.appendChild(acoes);
           }
+          headR.appendChild(bDet);
+          row.appendChild(head); row.appendChild(det);
           elLista.appendChild(row);
         });
       }
