@@ -309,7 +309,7 @@ CONDOMINIO = topo_pagina(
       <div class="card"><span class="icone-caixa turq">__PISCINA__</span><h3>Conceito resort</h3><p>Piscinas, campinho, beach tennis e áreas verdes integradas ao dia a dia.</p></div>
       <div class="card"><span class="icone-caixa">__CASA__</span><h3>Blocos temáticos</h3><p>192 unidades distribuídas em Bali, Capri e Maldivas.</p></div>
       <div class="card"><span class="icone-caixa turq">__HALTER__</span><h3>Academia 24 horas</h3><p>Espaço fitness equipado, disponível a qualquer momento.</p></div>
-      <div class="card"><span class="icone-caixa">__CARRINHO__</span><h3>Minimercado autônomo</h3><p>Loja de conveniência interna, aberta 24 horas.</p></div>
+      <div class="card"><span class="icone-caixa">__CARRINHO__</span><h3>Minimercado autônomo</h3><p>Loja de conveniência interna Home Market, aberta 24 horas.</p></div>
       <div class="card"><span class="icone-caixa turq">__CAMERA__</span><h3>Segurança e CFTV</h3><p>Circuito fechado de câmeras e monitoramento contínuo da área comum.</p></div>
       <div class="card"><span class="icone-caixa">__PESSOAS__</span><h3>Gestão profissionalizada</h3><p>Síndico, subsíndico, dois conselhos e supervisor próprio.</p></div>
     </div>
@@ -350,7 +350,8 @@ ESTRUTURA = topo_pagina(
           <h3>Piscinas</h3>
           <p>Área aquática para toda a família, ao lado do campinho e da quadra de beach tennis.</p>
           <ul class="regra-lista">
-            <li>Terça a domingo, das <strong>8h às 23h</strong>. Segunda fechada para tratamento.</li>
+            <li>Terça a domingo, das <strong>8h às 23h</strong>. Segunda fechada para tratamento (se for feriado, a limpeza passa para o próximo dia útil).</li>
+            <li>Visitantes/hóspedes: até 5 por apartamento, com identificação prévia na portaria.</li>
             <li>Menores de 12 anos somente acompanhados.</li>
             <li><strong>Proibido vidro</strong> (copos, garrafas, taças) — sujeito a multa.</li>
             <li>Proibido som, animais, alimentos, mobiliário e churrasqueira móvel.</li>
@@ -440,7 +441,7 @@ ESTRUTURA = topo_pagina(
     <div class="grade g3 mt-40">
       <div class="card"><span class="icone-caixa turq">__I_BEACH__</span><h3>Quadra de beach tennis</h3><p>Das 5h30 às 22h, todos os dias, sem interdição semanal fixa.</p><span class="tag tag-agua">Uso diário</span></div>
       <div class="card"><span class="icone-caixa">__I_CARRO__</span><h3>Car wash</h3><p>Espaço para lavagem de veículos, com reserva de 48h de antecedência e uso de até 2 horas.</p><span class="tag">Sem taxa</span></div>
-      <div class="card"><span class="icone-caixa turq">__I_CARRINHO__</span><h3>Minimercado autônomo</h3><p>Loja de conveniência interna operada pela Home Market, aberta 24 horas.</p><span class="tag tag-agua">24h</span></div>
+      <div class="card"><span class="icone-caixa turq">__I_CARRINHO__</span><h3>Minimercado autônomo</h3><p>Loja de conveniência operada pela Home Market, ao lado do Espaço Mulher, aberta 24 horas.</p><span class="tag tag-agua">24h</span></div>
       <div class="card"><span class="icone-caixa">__I_CAMERA__</span><h3>Segurança &amp; CFTV</h3><p>Circuito fechado de câmeras cobrindo as áreas comuns, com portaria 24 horas.</p></div>
       <div class="card"><span class="icone-caixa turq">__I_CASA__</span><h3>Elevadores</h3><p>Presentes nos três blocos, com contrato de manutenção preventiva mensal.</p></div>
       <div class="card"><span class="icone-caixa">__I_ARVORE__</span><h3>Áreas verdes</h3><p>Paisagismo com manutenção contínua em todo o perímetro do condomínio.</p></div>
@@ -464,7 +465,7 @@ ESTRUTURA = topo_pagina(
           <tr><td><strong>Churrasqueira</strong></td><td>9h às 22h</td><td>11 pessoas</td><td>Reserva de 5 a 60 dias · sem taxa</td></tr>
           <tr><td><strong>Salão de festas</strong></td><td>Sob reserva</td><td>80 pessoas</td><td>Reserva de 24h a 90 dias · taxa de 20% · silêncio às 22h</td></tr>
           <tr><td><strong>Car wash</strong></td><td>Sob reserva</td><td>1 veículo</td><td>Antecedência de 48h · uso de até 2h · sem taxa</td></tr>
-          <tr><td><strong>Minimercado</strong></td><td>24 horas</td><td>—</td><td>Autônomo, sem operador</td></tr>
+          <tr><td><strong>Minimercado</strong></td><td>24 horas</td><td>—</td><td>Home Market · autônomo, ao lado do Espaço Mulher</td></tr>
           <tr><td><strong>Espaço Mulher</strong></td><td>Seg a sex 8h–17h · sáb e dom 8h–14h</td><td>—</td><td>Reserva com 48h · mín. 3h · sem taxa · chave na portaria</td></tr>
         </tbody>
       </table>

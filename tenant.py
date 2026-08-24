@@ -54,3 +54,9 @@ CONSELHO_CONSULTIVO = [
     ("ana", "Ana Carolina Menezes Moura", "AM"),
     ("david", "David Anderson de Barros Rodrigues", "DR"),
 ]
+
+# Suplentes eleitos na Assembleia Geral Extraordinária de 27/05/2026.
+SUPLENTES_FISCAL = [
+    ("__sem__", "Rebeca Nunes de Jesus", "RN"),
+    ("__sem__", "Jailsson dos Santos", "JD"),
+]

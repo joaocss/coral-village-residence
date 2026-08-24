@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Páginas: governança, transparência, portais, contato, Coral Assist, área do morador."""
 from build import ic, foto, topo_pagina
-from tenant import GESTAO, CONSELHO_FISCAL, CONSELHO_CONSULTIVO
+from tenant import GESTAO, CONSELHO_FISCAL, CONSELHO_CONSULTIVO, SUPLENTES_FISCAL
 
 
 def brl(v):
@@ -73,6 +73,12 @@ __GESTAO__
     <div class="pessoas mt-24" style="max-width:880px;margin-left:auto;margin-right:auto;grid-template-columns:repeat(3,1fr)">
 __FISCAL__
     </div>
+
+    <div class="grupo-titulo mt-32"><span class="tag">Suplentes do Conselho Fiscal</span></div>
+    <div class="pessoas mt-24" style="max-width:560px;margin-left:auto;margin-right:auto;grid-template-columns:repeat(2,1fr)">
+__SUPLENTES_FISCAL__
+    </div>
+    <p class="nota centro mt-16">Eleitos em Assembleia Geral Extraordinária de 27/05/2026.</p>
 
     <div class="grupo-titulo mt-52"><span class="tag tag-agua">Conselho Consultivo</span></div>
     <div class="pessoas mt-24" style="max-width:880px;margin-left:auto;margin-right:auto;grid-template-columns:repeat(3,1fr)">
@@ -151,6 +157,9 @@ __CONSULTIVO__
 GOVERNANCA = (GOVERNANCA
               .replace("__GESTAO__", _gestao_destaque())
               .replace("__FISCAL__", "\n".join(_pessoa(a, n, i, "Conselho Fiscal") for a, n, i in CONSELHO_FISCAL))
+              .replace("__SUPLENTES_FISCAL__", "\n".join(
+                  _pessoa(a, n, i, f"{ordinal} suplente · Conselho Fiscal")
+                  for ordinal, (a, n, i) in zip(("1ª", "2º"), SUPLENTES_FISCAL)))
               .replace("__CONSULTIVO__", "\n".join(_pessoa(a, n, i, "Conselho Consultivo") for a, n, i in CONSELHO_CONSULTIVO))
               .replace("__I_BAL__", ic("balanca")).replace("__I_PESS__", ic("pessoas"))
               .replace("__I_PESS2__", ic("pessoas")).replace("__I_FERR__", ic("ferramenta"))

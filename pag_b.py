@@ -7,8 +7,8 @@ from build import ic, topo_pagina
 # ==================================================================
 BLOCOS_NORMA = [
     ("silencio", "Horário de silêncio", [
-        "<strong>Dias úteis:</strong> das 22h às 7h.",
-        "<strong>Sábados, domingos e feriados:</strong> das 22h às 9h.",
+        "<strong>Aparelhos sonoros e instrumentos musicais:</strong> proibidos das 22h às 8h em dias úteis, e das 22h às 9h aos sábados, domingos e feriados.",
+        "Fora desse período, uso permitido desde que não perturbe os vizinhos.",
         "Som alto que incomode o vizinho deve ser comunicado à portaria, que interfona a unidade.",
         "Persistindo, trata-se de infração legal, passível de acionamento da Polícia Militar (190).",
     ]),
@@ -18,12 +18,13 @@ BLOCOS_NORMA = [
         "<strong>Domingos e feriados:</strong> proibido.",
         "Alterações estruturais exigem a apresentação de <strong>ART ou RRT</strong>.",
         "Comunique a obra previamente pelo e-mail condominiocoralvillage@gmail.com.",
+        "Não sabe se sua reforma exige ART/RRT? Veja o passo a passo em <a href='guia.html'>Guia do Morador</a> ou pergunte ao <a href='coral-assist.html'>Coral Assist</a>.",
     ]),
     ("pata", "Animais de estimação", [
-        "Permitidos nas unidades.",
-        "Nas áreas comuns: obrigatório <strong>coleira e guia curta</strong>.",
-        "Proibidos nas áreas de lazer (piscina, salão, churrasqueira, campinho e academia).",
-        "Raças consideradas perigosas: uso obrigatório de <strong>focinheira</strong>.",
+        "Permitidos nas unidades, desde que não causem risco à higiene, segurança ou sossego dos vizinhos.",
+        "Nas áreas comuns: obrigatório <strong>coleira e guia curta</strong>; preferir o elevador de serviço quando disponível.",
+        "Proibidos em: piscina, salão de festas, churrasqueira, sala de jogos, academia, campinho, quadra de beach tennis, Espaço Mulher e parque infantil.",
+        "Raças de condução controlada (Lei Municipal nº 968/2019): coleira, guia curta, enforcador e <strong>focinheira</strong> obrigatórios.",
         "O tutor deve recolher as fezes do animal.",
     ]),
     ("carro", "Garagem e estacionamento", [
@@ -33,7 +34,8 @@ BLOCOS_NORMA = [
         "Proibido lavar veículos ou fazer reparos na garagem — utilize o car wash.",
     ]),
     ("piscina", "Piscina", [
-        "Funcionamento de terça a domingo, das 8h às 23h. Segunda fechada para tratamento.",
+        "Funcionamento de terça a domingo, das 8h às 23h. Segunda fechada para tratamento (se for feriado, a limpeza passa para o próximo dia útil).",
+        "Visitantes/hóspedes: até 5 por apartamento, com identificação prévia na portaria.",
         "Menores de 12 anos somente acompanhados.",
         "<strong>Proibido vidro</strong> de qualquer tipo na área da piscina — sujeito a multa.",
         "Proibido som, alimentos, bebidas, mobiliário e churrasqueira móvel.",
@@ -277,6 +279,10 @@ FAQ = [
     ("Onde encontro a convenção e o regimento interno?",
      "<p>Os documentos normativos (convenção, regimento interno e atas de assembleia) estão disponíveis no aplicativo <strong>GRUVI</strong>. Manual do proprietário, garantias e plantas estão em <a href='documentos.html'>Documentos</a>.</p>"
      "<p>Você também pode perguntar diretamente ao <a href='coral-assist.html'>Coral Assist</a>.</p>"),
+    ("Vou reformar meu apartamento. Preciso de Engenheiro/Arquiteto com ART/RRT?",
+     "<p><strong>NÃO precisa</strong> de responsável técnico nem ART: remover a bancada de granito (passa-prato) ou fechar o passa-prato com drywall/bloco de gesso; substituir a pia da cozinha; trocar as pias dos banheiros por bancada em granito fixada por parafusos; instalar forro de gesso ou sanca; pintura de paredes e teto; rede de proteção ou película nas janelas; box nos banheiros; armários planejados e itens de decoração fixados com furadeira; trocar torneiras, acabamentos sanitários ou elétricos.</p>"
+     "<p><strong>PRECISA</strong> de Engenheiro ou Arquiteto com ART/RRT: trocar revestimento de parede e/ou piso (mesmo que só complemento); remover a esquadria de alumínio da varanda ou instalar cortina de vidro; gerar resíduos de reforma; alterar a fiação elétrica (tomada/interruptor novo ou aumento de carga); acrescentar/alterar pontos de água; trocar a bacia sanitária; alterar o ponto de gás; alterar a tubulação de cobre do ar-condicionado da construtora; ou alterar o nível do piso com novo contrapiso.</p>"
+     "<p>Nesses casos, envie o plano de reforma, a ART/RRT e o projeto com as alterações na planta baixa para <strong>condominiocoralvillage@gmail.com</strong>, informando torre e apartamento no assunto — a assessoria técnica analisa em até <strong>3 dias úteis</strong>. Dúvida pontual? Pergunte ao <a href='coral-assist.html'>Coral Assist</a>.</p>"),
 ]
 
 
