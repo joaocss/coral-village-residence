@@ -173,7 +173,7 @@ INDEX = """
 AREAS = [
     ("lazer-aereo", "Piscinas", "8h–23h", "Área aquática para toda a família. Segunda-feira fechada para tratamento.", "Proibido vidro e animais"),
     ("academia", "Academia", "24h", "Espaço fitness equipado, aberto a qualquer hora do dia.", "Proibido menores de 12 anos"),
-    ("confraria", "Espaço gourmet", "Reservável", "Ambiente de confraternização com churrasqueira, para até 11 pessoas.", "9h às 22h"),
+    ("confraria", "Espaço gourmet", "Reservável", "Ambiente de confraternização com churrasqueira, para até 11 pessoas.", "8h às 22h"),
     ("espaco-mulher", "Espaço Mulher", "Reservável", "Espaço de estética e bem-estar das moradoras: massagem, lavagem, escovação e manicure.", "Sem taxa"),
 ]
 
@@ -380,7 +380,7 @@ ESTRUTURA = topo_pagina(
           <h3>Espaço gourmet &amp; churrasqueira</h3>
           <p>Ambiente de confraternização com churrasqueira, para encontros menores.</p>
           <ul class="regra-lista">
-            <li>Funcionamento das <strong>9h às 22h</strong>.</li>
+            <li>Funcionamento das <strong>8h às 22h</strong>.</li>
             <li>Capacidade para <strong>11 pessoas</strong>.</li>
             <li>Reserva de 5 a 60 dias de antecedência.</li>
             <li>Reserva sem taxa.</li>
@@ -462,7 +462,7 @@ ESTRUTURA = topo_pagina(
           <tr><td><strong>Academia</strong></td><td>24 horas</td><td>—</td><td>Proibido menores de 12 anos</td></tr>
           <tr><td><strong>Campinho</strong></td><td>5h30 às 22h</td><td>—</td><td>Uso com chuteira · segunda interditado</td></tr>
           <tr><td><strong>Beach tennis</strong></td><td>5h30 às 22h</td><td>—</td><td>Uso diário, sem interdição fixa</td></tr>
-          <tr><td><strong>Churrasqueira</strong></td><td>9h às 22h</td><td>11 pessoas</td><td>Reserva de 5 a 60 dias · sem taxa</td></tr>
+          <tr><td><strong>Churrasqueira</strong></td><td>8h às 22h</td><td>11 pessoas</td><td>Reserva de 5 a 60 dias · sem taxa</td></tr>
           <tr><td><strong>Salão de festas</strong></td><td>Sob reserva</td><td>80 pessoas</td><td>Reserva de 24h a 90 dias · taxa de 20% · silêncio às 22h</td></tr>
           <tr><td><strong>Car wash</strong></td><td>Sob reserva</td><td>1 veículo</td><td>Antecedência de 48h · uso de até 2h · sem taxa</td></tr>
           <tr><td><strong>Minimercado</strong></td><td>24 horas</td><td>—</td><td>Home Market · autônomo, ao lado do Espaço Mulher</td></tr>

@@ -175,7 +175,7 @@ RESERVAS = topo_pagina(
           <li><strong>Capacidade:</strong> 11 pessoas</li>
           <li><strong>Antecedência:</strong> de 5 a 60 dias</li>
           <li><strong>Taxa:</strong> sem taxa de reserva</li>
-          <li><strong>Horário:</strong> das 9h às 22h</li>
+          <li><strong>Horário:</strong> das 8h às 22h</li>
         </ul>
       </div>
 
@@ -211,7 +211,7 @@ RESERVAS = topo_pagina(
         <thead><tr><th>Área</th><th>Antecedência mínima</th><th>Antecedência máxima</th><th class="num">Taxa</th><th>Observação</th></tr></thead>
         <tbody>
           <tr><td><strong>Salão de festas</strong></td><td>24 horas</td><td>90 dias</td><td class="num">20%</td><td>Até 80 pessoas · silêncio às 22h</td></tr>
-          <tr><td><strong>Churrasqueira</strong></td><td>5 dias</td><td>60 dias</td><td class="num">Grátis</td><td>Até 11 pessoas · 9h às 22h</td></tr>
+          <tr><td><strong>Churrasqueira</strong></td><td>5 dias</td><td>60 dias</td><td class="num">Grátis</td><td>Até 11 pessoas · 8h às 22h</td></tr>
           <tr><td><strong>Car wash</strong></td><td>48 horas</td><td>—</td><td class="num">Grátis</td><td>Uso de até 2 horas</td></tr>
           <tr><td><strong>Espaço Mulher</strong></td><td>48 horas</td><td>—</td><td class="num">Grátis</td><td>Mín. 3h · seg a sex 8h–17h, sáb e dom 8h–14h · chave na portaria</td></tr>
           <tr><td><strong>Mudança</strong></td><td>Conforme app</td><td>—</td><td class="num">—</td><td>Agendamento obrigatório pelo GRUVI</td></tr>

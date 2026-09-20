@@ -337,7 +337,7 @@
     },
     {
       chaves: ["churrasqueira", "churrasco", "espaco gourmet", "gourmet"],
-      resposta: "<p>A churrasqueira funciona das <strong>9h às 22h</strong> e comporta <strong>11 pessoas</strong>.</p><ul><li>Reserva de <strong>5 a 60 dias</strong> de antecedência</li><li>Reserva sem taxa</li></ul><p>A reserva é feita pelo aplicativo GRUVI.</p>",
+      resposta: "<p>A churrasqueira funciona das <strong>8h às 22h</strong> e comporta <strong>11 pessoas</strong>.</p><ul><li>Reserva de <strong>5 a 60 dias</strong> de antecedência</li><li>Reserva sem taxa</li></ul><p>A reserva é feita pelo aplicativo GRUVI.</p>",
       fonte: "Regimento Interno · Reservas"
     },
     {
