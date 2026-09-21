@@ -293,6 +293,7 @@ db/financeiro-assistente.sql
 db/comunidade.sql
 db/cobrancas.sql
 db/advertencia-provas-arquivo.sql
+db/seguranca-acesso.sql      # perfil ativo + alcance valendo tambem no bucket
 ```
 
 Aplicar pelo **SQL Editor do Supabase** (copiar/colar) ou por `python db/aplicar.py <arquivo.sql>`
@@ -392,9 +393,36 @@ aparecer no liga/desliga, e a aba no `painel.html` deve ser _gated_ por `modOn('
 - **Buckets privados** + URL assinada (nunca link público de arquivo sensível).
 - **Repositório privado** (fecha vazamento de PDFs pelo GitHub, inclusive histórico).
 - **Service key / chave OpenAI** só em secrets e `.env` locais.
-- **Resíduo conhecido:** os números do demonstrativo financeiro em `transparencia.html`
-  ainda ficam no HTML público (revelados por sessão no client). Blindagem real = mover o
-  demonstrativo para PDF na área logada e tirar os números do HTML.
+- **Regra de ouro do Worker:** ele fala com o banco pela **service key**, que ignora a
+  RLS. Logo, a autorização de rota é responsabilidade do Worker — token válido **não** é
+  autorização. Toda rota da área logada passa por `exigirPerfilAtivo()` (perfil existente
+  em `perfis` **e** `ativo = true`) ou por um gate de papel (`papelGestao`, `exigirAdmin`,
+  `papelCobranca`), que hoje também herdam a checagem de `ativo` via `papelDoUsuario()`.
+- **Nunca** escrever política nova como `to authenticated using (true)`: "tem token" não é
+  "é morador". Um token do Supabase Auth criado direto na API com a chave publishable não
+  tem linha em `perfis`. Use `perfil_ativo()` (ver `db/seguranca-acesso.sql`).
+- **Alcance de documento vale para o arquivo, não só para a linha.** A política de
+  `storage.objects` do bucket `documentos-portal` espelha a de `documentos_portal`; ao criar
+  bucket novo com escopo por papel/unidade, replicar o mesmo espelhamento.
+
+**Corrigido em 21/09/2026** (`db/seguranca-acesso.sql` + `src/index.js`), achados de uma
+revisão de acesso:
+
+| Brecha | Efeito | Correção |
+|---|---|---|
+| `perfis.ativo` nunca era verificado | login revogado seguia com o papel e o acesso de antes | `meu_papel()`/`minha_unidade()` exigem `ativo`; `papelDoUsuario()` devolve null |
+| Rotas do Worker gated só por token válido (`/api/financeiro`, chamados, veículos, reservas, push) | qualquer identidade autenticada lia taxa condominial, saldo, receita e despesas por fornecedor | `exigirPerfilAtivo()` em todas elas (403) |
+| `/api/chat` elevava para o nível `morador` com qualquer token | acervo restrito exposto a conta sem cadastro aprovado | elevação só com perfil ativo |
+| `storage_docs_portal_ler` liberava o bucket inteiro a qualquer autenticado | morador comum listava e baixava (URL assinada) documento de alcance `sindico` | política do bucket espelha o `alcance` |
+| `unidades`, `documento_portal_alvos` com `using (true)` | leitura por token sem perfil | passam a exigir `perfil_ativo()` |
+
+- **Resíduo conhecido:** `POST /api/senha/existe` responde **sem autenticação** se um e-mail
+  tem login no condomínio (e se está ativo). Serve à mensagem amigável do `entrar.html`, mas
+  permite enumerar moradores. Decidir entre proteger com Turnstile ou uniformizar a resposta.
+- **Verificar no painel do Supabase:** *Authentication → Providers → Email →* "Allow new users
+  to sign up" deve estar **desligado**. O portal só cria login por convite; com o signup
+  aberto, qualquer pessoa obtém um token válido pela chave publishable — as correções acima
+  neutralizam o efeito, mas o signup aberto não tem uso legítimo aqui.
 - **Pendência histórica:** rotacionar a chave OpenAI e a senha do banco que apareceram em
   prints antigos (higiene).
 
