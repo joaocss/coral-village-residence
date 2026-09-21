@@ -12,6 +12,7 @@
 | **`MANUTENCAO.md`** | Manutenção nível dev: referência **módulo a módulo**, tarefas comuns, testes, troubleshooting |
 | **`PROVISIONAMENTO.md`** | Runbook para **clonar o portal para outro condomínio** (passo a passo) |
 | **`REPLICACAO-COMERCIAL.md`** | Estratégia de reuso/generalização comercial |
+| **`MASCOTE.md`** | Especificação e prompt do mascote do Coral Assist |
 | **`saas/`** | Estratégia SaaS, cronograma de onboarding, orçamentos |
 
 ---
@@ -445,7 +446,23 @@ mural/enquetes/achados e perdidos; financeiro (assistente NL) e cobrança/inadim
 - **WhatsApp:** protótipo validado; falta a **verificação da empresa no Meta** para entregar
   no Brasil (bloqueio administrativo, não de código).
 - **Manuais** (morador e gestão) e **slide de apresentação** — atualizar com os módulos novos.
-- **Resíduo de segurança** (§10): números do demonstrativo ainda no HTML de `transparencia.html`.
+**A executar (levantado em 21/09/2026):**
+
+1. **Aplicar `db/seguranca-acesso.sql`** no SQL Editor — fecha as brechas da §10. Fazer
+   ANTES de subir documento de alcance `sindico`, senão o arquivo no bucket segue aberto.
+2. **Merge da correção na `main`** — o Workers Builds publica sozinho.
+3. **Conferir o signup do Supabase** (§10): *Authentication → Providers → Email* deve estar
+   com "Allow new users to sign up" desligado.
+4. **`python db/subir-documentos.py`** — sobe os documentos de manutenção e financeiro.
+5. **Reingerir o Regimento Interno alterado** no RAG. O acervo indexado tem a versão
+   anterior, e é dela que sai o horário errado da confraria:
+   `python rag/remover_documento.py --listar` → remover o antigo → colocar o novo em
+   `rag/corpus/` → `python rag/ingerir.py --pasta rag/corpus --nao-limpar`.
+6. **Mascote do Coral Assist** — gerar pela `MASCOTE.md` e salvar em
+   `imagens/coral-assist-mascote.png`.
+
+**Resíduo aberto** (§10): `POST /api/senha/existe` responde sem autenticação se um e-mail
+tem login no condomínio — decidir entre Turnstile ou resposta uniforme.
 - Integrações externas: DSC (boletos), GRUVI (reservas), Codify (facial). Condfy é o sistema
   concorrente hoje em uso — este portal cobre o mesmo escopo e adiciona os diferenciais de IA.
 - Fotos faltantes de áreas; `apple-touch-icon` do logo novo.
