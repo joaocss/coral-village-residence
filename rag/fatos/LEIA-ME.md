@@ -36,6 +36,17 @@ python rag/ingerir.py --pasta rag/fatos --nao-limpar
 > busca com os novos. Serve para tapar um buraco rápido, não para corrigir um
 > documento que mudou.
 
+## Quando o documento oficial mudou
+
+Apague os trechos da versão antiga antes de ingerir a nova — senão as duas
+disputam a busca e o assistente pode responder pela velha, citando o artigo:
+
+```bash
+python rag/remover_documento.py --listar                       # ver o que está indexado
+python rag/remover_documento.py --documento regimento-interno-2025-11-25.md
+python rag/ingerir.py --pasta rag/corpus --nao-limpar          # ingere a versão nova
+```
+
 ## Conteúdo
 
 | Arquivo | Fato |

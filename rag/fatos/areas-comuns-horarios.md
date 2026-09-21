@@ -3,6 +3,8 @@ NIVEL: publico
 
 # Horários de funcionamento das áreas comuns
 
+**Vigente em setembro de 2026**, após a alteração do Regimento Interno. Este quadro prevalece sobre qualquer horário de área comum publicado antes dessa data.
+
 Cada área comum tem horário próprio. O horário de uma área **não** vale para
 outra: o silêncio a partir das 22h e as regras do salão de festas não definem o
 funcionamento da confraria, das piscinas, da academia nem de qualquer outra área.
