@@ -14,3 +14,4 @@ documentos/
 .assetsignore
 wrangler.jsonc
 .nojekyll
+docs

@@ -2621,8 +2621,13 @@ function mascararTel(t) { t = String(t || ""); return t.length > 4 ? "***" + t.s
 
 async function tratarWhatsappPost(request, env, ctx) {
   const rawBody = await request.text();
-  // Rejeita payloads sem assinatura válida quando o APP_SECRET está configurado.
+  // Sem APP_SECRET não há como provar que o POST veio do Meta: recusa em vez de
+  // processar, senão qualquer um dispara mensagens pagas e chamadas à OpenAI.
   const valida = await assinaturaWhatsappValida(request, rawBody, env);
+  if (valida === null) {
+    console.log("[wpp] POST recusado: WHATSAPP_APP_SECRET não configurado");
+    return new Response("webhook não configurado", { status: 503 });
+  }
   if (valida === false) return new Response("assinatura inválida", { status: 401 });
   let body; try { body = JSON.parse(rawBody); } catch (e) { return new Response("ok", { status: 200 }); }
   const mensagens = [];
