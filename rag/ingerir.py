@@ -100,7 +100,10 @@ def ler_documentos(pasta):
                 fonte = cabecalho.split(":", 1)[1].strip()
             elif chave.startswith("NIVEL:"):
                 candidato = cabecalho.split(":", 1)[1].strip().lower()
-                nivel = candidato if candidato in NIVEIS_VALIDOS else "publico"
+                # Nivel com erro de digitacao nao pode cair no chat publico: para a ingestao.
+                if candidato not in NIVEIS_VALIDOS:
+                    sys.exit(f"{nome}: NIVEL '{candidato}' invalido. Use um de: {', '.join(sorted(NIVEIS_VALIDOS))}.")
+                nivel = candidato
             else:
                 break
             texto = partes[1] if len(partes) > 1 else ""

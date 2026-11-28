@@ -22,6 +22,8 @@ begin
     where schemaname = 'public'
       and rowsecurity = true
       and tablename <> 'perfis'
+      -- prova de auditoria e de consentimento: superadmin so le (seguranca-lote3.sql)
+      and tablename not in ('auditoria', 'consentimentos')
   loop
     execute format('drop policy if exists zz_superadmin_tudo on public.%I', t.tablename);
     execute format(
