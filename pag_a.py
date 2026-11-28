@@ -389,7 +389,7 @@ ESTRUTURA = topo_pagina(
       </article>
 
       <article class="card-foto">
-        <div class="foto"><span class="selo-canto">Reservável</span><div class="foto-vazia">__I_FESTA__<b>Foto em breve</b></div></div>
+        <div class="foto"><span class="selo-canto">Reservável</span>__F_FESTA__</div>
         <div class="corpo">
           <h3>Salão de festas</h3>
           <p>O maior espaço de eventos do condomínio, para aniversários e confraternizações.</p>
@@ -430,6 +430,21 @@ ESTRUTURA = topo_pagina(
         </div>
       </article>
 
+    </div>
+  </div>
+</section>
+
+<section class="secao">
+  <div class="container">
+    <span class="olho">Galeria</span>
+    <h2 class="centro">Outros cantos do condomínio</h2>
+    <div class="grade g3 mt-40">
+      <article class="card-foto"><div class="foto">__G_JOGOS__</div><div class="corpo"><h3>Sala de jogos</h3><p>Pebolim e aero hockey ao lado do espaço gourmet.</p></div></article>
+      <article class="card-foto"><div class="foto"><span class="selo-canto">5h30 – 22h</span>__G_BEACH__</div><div class="corpo"><h3>Quadra de beach tennis</h3><p>Quadra de areia cercada, de uso diário.</p></div></article>
+      <article class="card-foto"><div class="foto"><span class="selo-canto coral">24 horas</span>__G_MERCADO__</div><div class="corpo"><h3>Minimercado autônomo</h3><p>Home Market, ao lado do Espaço Mulher.</p></div></article>
+      <article class="card-foto"><div class="foto">__G_JARDINS__</div><div class="corpo"><h3>Jardins</h3><p>Caminhos, palmeiras e pergolado com bancos entre os blocos.</p></div></article>
+      <article class="card-foto"><div class="foto">__G_PERGOLADO__</div><div class="corpo"><h3>Pergolado</h3><p>Área de convivência com bancos e paisagismo.</p></div></article>
+      <article class="card-foto"><div class="foto">__G_EXTERNA__</div><div class="corpo"><h3>Área externa do salão</h3><p>Gramado com balanço junto ao salão de festas.</p></div></article>
     </div>
   </div>
 </section>
@@ -479,7 +494,13 @@ ESTRUTURA = (ESTRUTURA
              .replace("__F_PISCINA__", foto("lazer-aereo", "Piscinas e quadras vistas do alto"))
              .replace("__F_ACADEMIA__", foto("academia", "Academia do Coral Village"))
              .replace("__F_CONFRARIA__", foto("confraria", "Espaço gourmet e churrasqueira"))
-             .replace("__I_FESTA__", ic("festa"))
+             .replace("__F_FESTA__", foto("salao-festas", "Salão de festas do Coral Village"))
+             .replace("__G_JOGOS__", foto("sala-jogos", "Sala de jogos com pebolim e aero hockey", extra='loading="lazy"'))
+             .replace("__G_BEACH__", foto("beach-tennis", "Quadra de beach tennis", extra='loading="lazy"'))
+             .replace("__G_MERCADO__", foto("minimercado", "Minimercado autônomo Home Market", extra='loading="lazy"'))
+             .replace("__G_JARDINS__", foto("jardins", "Jardins entre os blocos", extra='loading="lazy"'))
+             .replace("__G_PERGOLADO__", foto("pergolado", "Pergolado com bancos", extra='loading="lazy"'))
+             .replace("__G_EXTERNA__", foto("area-externa-salao", "Área externa do salão de festas", extra='loading="lazy"'))
              .replace("__F_CAMPINHO__", foto("campinho", "Campinho society do Coral Village"))
              .replace("__F_MULHER__", foto("espaco-mulher", "Espaço Mulher"))
              .replace("__I_BEACH__", ic("piscina"))
