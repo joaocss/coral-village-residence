@@ -179,11 +179,15 @@
         <h2 style="font-size:17px;margin:0 0 4px">Importar em massa (planilha)</h2>
         <p class="sub" style="margin:0 0 12px">Envie um arquivo <strong>.xlsx</strong> ou <strong>.csv</strong> com as colunas
           <strong>unidade, nome, cpf, email, telefone</strong> (e opcionalmente <strong>tipo</strong> = proprietario/inquilino/dependente; sem a coluna, entra como proprietário).
-          A coluna <strong>unidade</strong> precisa bater com o apartamento (ex.: "Bali 101"). <a href="#" id="imp-modelo">Baixar modelo</a></p>
+          A unidade pode vir como "Bali 101", "Bloco Bali Apto 101", "Bloco 1 - 101" ou em duas colunas, <strong>bloco</strong> e <strong>apartamento</strong>. Quem já está cadastrado é ignorado. <a href="#" id="imp-modelo">Baixar modelo</a></p>
         <input id="imp-arquivo" type="file" accept=".xlsx,.xls,.csv">
         <div id="imp-previa" style="margin-top:12px;overflow-x:auto"></div>
         <button class="acao" id="imp-confirmar" style="display:none;margin-top:10px">Importar os válidos</button>
         <p class="msg" id="imp-msg"></p>
+        <p class="sub" style="margin:14px 0 6px">Depois de importar, ligue os logins de morador ao cadastro da unidade (mesmo e-mail e mesma unidade).</p>
+        <button class="acao" id="vinc-ver" type="button">Ver logins para ligar</button>
+        <button class="acao" id="vinc-aplicar" type="button" style="display:none;margin-left:8px">Ligar agora</button>
+        <div id="vinc-resultado" class="msg" style="white-space:pre-line"></div>
       </div>
 
       <div class="cartao">
@@ -2081,6 +2085,8 @@
       $("bm-nome").addEventListener("input", buscarMoradores);
       $("bm-tipo").addEventListener("change", buscarMoradores);
       $("imp-arquivo").addEventListener("change", previaImportacao);
+      if ($("vinc-ver")) $("vinc-ver").addEventListener("click", function () { vincularLogins(false); });
+      if ($("vinc-aplicar")) $("vinc-aplicar").addEventListener("click", function () { vincularLogins(true); });
       $("imp-confirmar").addEventListener("click", confirmarImportacao);
       $("imp-modelo").addEventListener("click", baixarModeloImportacao);
       $("dm-add").addEventListener("click", anexarDocMorador);
@@ -2222,6 +2228,28 @@
       return out;
     }
 
+    // Acha a unidade em formatos comuns de planilha: "Bali 101", "Bloco Bali Apto 101",
+    // "BALI-101", "Bloco 1 - 101", colunas separadas de bloco e apartamento, "1" para "001".
+    function acharUnidadeImportacao(r) {
+      const bloco = String(r.bloco || r.torre || "").trim();
+      const apto = String(r.apartamento || r.apto || r.numero || "").trim();
+      let texto = String(r.unidade || "").trim();
+      if (!texto) texto = (bloco + " " + apto).trim();
+      else if (bloco && !/[a-z]/i.test(texto)) texto = bloco + " " + texto;
+      const t = semAcento(texto).toLowerCase();
+      const blocos = Array.from(new Set(UNIDADES.map(function (u) { return u.bloco_nome; })));
+      let achados = blocos.filter(function (b) { return new RegExp("\\b" + semAcento(b).toLowerCase() + "\\b").test(t); });
+      let resto = t;
+      const porNumero = t.match(/bloco\s*0?(\d)\b/);
+      if (!achados.length && porNumero) {
+        const u0 = UNIDADES.find(function (u) { return String(u.bloco_num) === porNumero[1]; });
+        if (u0) { achados = [u0.bloco_nome]; resto = t.replace(porNumero[0], " "); }
+      }
+      if (achados.length !== 1) return { texto: texto, u: null };
+      const numeros = (resto.match(/\d{1,4}/g) || []).map(function (n) { return n.length < 3 ? ("00" + n).slice(-3) : n; });
+      const cands = UNIDADES.filter(function (u) { return u.bloco_nome === achados[0] && numeros.indexOf(String(u.numero)) >= 0; });
+      return { texto: texto, u: cands.length === 1 ? cands[0] : null };
+    }
     async function previaImportacao() {
       const msg = $("imp-msg"); msg.textContent = ""; msg.className = "msg";
       IMP_VALIDAS = [];
@@ -2230,9 +2258,14 @@
       if (!arq) { $("imp-previa").innerHTML = ""; return; }
       if (typeof XLSX === "undefined") { msg.textContent = "Leitor de planilha indisponível. Recarregue a página."; msg.className = "msg err"; return; }
       await garantirUnidades();
-      const porIdent = {};
-      UNIDADES.forEach(function (u) { porIdent[semAcento(u.identificador).trim().toLowerCase()] = u; });
-
+      // Quem já está cadastrado (mesma unidade e mesmo nome, ou mesmo CPF) não entra de novo.
+      const { data: existentes } = await sb.from("moradores").select("unidade_id,nome,cpf");
+      const jaTem = {}, cpfsExistentes = {};
+      (existentes || []).forEach(function (m) {
+        jaTem[m.unidade_id + "|" + semAcento(m.nome).trim().toLowerCase()] = true;
+        const c = String(m.cpf || "").replace(/\D/g, ""); if (c) cpfsExistentes[c] = true;
+      });
+      const naPlanilha = {};
       let linhas;
       try { linhas = await lerPlanilha(arq); }
       catch (e) { msg.textContent = "Não consegui ler a planilha: " + (e.message || e); msg.className = "msg err"; return; }
@@ -2240,19 +2273,28 @@
 
       const previa = linhas.map(function (bruta) {
         const r = chaveNormalizada(bruta);
-        const nome = String(r.nome || "").trim();
-        const uniTxt = String(r.unidade || r.apartamento || r.apto || "").trim();
-        const u = porIdent[semAcento(uniTxt).toLowerCase()];
+        const nome = String(r.nome || r["nome completo"] || r.morador || r.proprietario || "").trim();
+        const achado = acharUnidadeImportacao(r);
+        const uniTxt = achado.texto, u = achado.u;
         const tipo = normalizarTipo(r.tipo);
+        const cpf = String(r.cpf || "").replace(/\D/g, "");
+        const email = String(r.email || r["e-mail"] || "").trim().toLowerCase();
+        const chave = u ? u.id + "|" + semAcento(nome).trim().toLowerCase() : "";
         let erro = "";
         if (!nome) erro = "sem nome";
         else if (!uniTxt) erro = "sem unidade";
         else if (!u) erro = "unidade não encontrada";
+        else if (cpf && cpf.length !== 11) erro = "CPF com " + cpf.length + " dígitos";
+        else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) erro = "e-mail inválido";
+        else if (jaTem[chave] || (cpf && cpfsExistentes[cpf])) erro = "já cadastrado";
+        else if (naPlanilha[chave]) erro = "repetido na planilha";
         const ok = !erro;
-        if (ok) IMP_VALIDAS.push({ unidade_id: u.id, tipo: tipo, nome: nome,
-          cpf: String(r.cpf || "").trim() || null, email: String(r.email || "").trim() || null,
-          telefone: String(r.telefone || r.tel || "").trim() || null });
-        return { nome: nome || "—", uniTxt: uniTxt || "—", tipo: tipo, ok: ok, erro: erro };
+        if (ok) {
+          naPlanilha[chave] = true;
+          IMP_VALIDAS.push({ unidade_id: u.id, tipo: tipo, nome: nome, cpf: cpf || null, email: email || null,
+            telefone: String(r.telefone || r.tel || r.celular || "").trim() || null });
+        }
+        return { nome: nome || "—", uniTxt: (u ? u.identificador : uniTxt) || "—", tipo: tipo, ok: ok, erro: erro };
       });
       const validos = previa.filter(function (p) { return p.ok; }).length;
       $("imp-previa").innerHTML = "<table><tr><th>Nome</th><th>Unidade</th><th>Tipo</th><th>Situação</th></tr>" +
@@ -2293,6 +2335,16 @@
       if ($("unidade").value) carregarMoradores();
     }
 
+    async function vincularLogins(aplicar) {
+      const out = $("vinc-resultado"); out.className = "msg"; out.textContent = aplicar ? "Ligando…" : "Conferindo…";
+      const r = await api("/api/admin/vincular-moradores", "POST", { aplicar: aplicar });
+      if (!r.ok) { out.className = "msg err"; out.textContent = "Erro: " + ((r.dados && r.dados.erro) || "falha"); return; }
+      const d = r.dados;
+      let txt = aplicar ? d.ligados + " login(s) ligado(s) ao cadastro." : d.a_ligar + " login(s) prontos para ligar" + (d.nomes.length ? ": " + d.nomes.join(", ") : "") + ".";
+      if (d.pendencias.length) txt += "\n\nPara conferir:\n" + d.pendencias.map(function (p) { return "• " + p.login + " (" + p.motivo + ")"; }).join("\n");
+      out.textContent = txt; out.className = "msg ok";
+      $("vinc-aplicar").style.display = !aplicar && d.a_ligar ? "inline-block" : "none";
+    }
     function baixarModeloImportacao(e) {
       e.preventDefault();
       const exemplo = (UNIDADES[0] && UNIDADES[0].identificador) || "Bali 101";

@@ -1263,6 +1263,42 @@ async function tratarAdmin(request, env, url) {
     return responderJson({ ok: pr.ok }, pr.ok ? 200 : 500, origem);
   }
 
+  // Liga cada login de morador ao cadastro da unidade pelo e-mail. Sem "aplicar"
+  // só mostra o que faria; a ligação exige o mesmo e-mail E a mesma unidade, e
+  // o que não bate volta como pendência para a gestão conferir.
+  if (url.pathname === "/api/admin/vincular-moradores" && request.method === "POST") {
+    let b; try { b = await request.json(); } catch (e) { b = {}; }
+    const aplicar = !!(b && b.aplicar);
+    const perfis = await sbGet(env, "perfis?select=id,nome,email,unidade_id&papel=eq.morador&ativo=eq.true");
+    const moradores = await sbGet(env, "moradores?select=id,nome,email,unidade_id,user_id");
+    const jaLigados = {};
+    moradores.forEach(function (m) { if (m.user_id) jaLigados[m.user_id] = true; });
+    const ligar = [], pendencias = [];
+    perfis.forEach(function (p) {
+      if (jaLigados[p.id]) return;
+      const email = String(p.email || "").trim().toLowerCase();
+      if (!email) { pendencias.push({ login: p.nome || "(sem nome)", motivo: "login sem e-mail" }); return; }
+      const mesmos = moradores.filter(function (m) { return !m.user_id && String(m.email || "").trim().toLowerCase() === email; });
+      const naUnidade = mesmos.filter(function (m) { return String(m.unidade_id) === String(p.unidade_id); });
+      if (naUnidade.length === 1) ligar.push({ perfil_id: p.id, morador_id: naUnidade[0].id, nome: naUnidade[0].nome });
+      else if (naUnidade.length > 1) pendencias.push({ login: email, motivo: "mais de um cadastro com esse e-mail na unidade" });
+      else if (mesmos.length) pendencias.push({ login: email, motivo: "cadastro com esse e-mail está em outra unidade" });
+      else pendencias.push({ login: email, motivo: "nenhum cadastro de morador com esse e-mail" });
+    });
+    let ligados = 0;
+    if (aplicar) {
+      for (const l of ligar) {
+        const r = await fetch(env.SUPABASE_URL + "/rest/v1/moradores?id=eq." + encodeURIComponent(l.morador_id) + "&user_id=is.null", {
+          method: "PATCH", headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=minimal" }),
+          body: JSON.stringify({ user_id: l.perfil_id })
+        });
+        if (r.ok) ligados++;
+      }
+    }
+    return responderJson({ ok: true, aplicado: aplicar, a_ligar: ligar.length, ligados: ligados,
+      nomes: ligar.map(function (l) { return l.nome; }), pendencias: pendencias }, 200, origem);
+  }
+
   if (url.pathname === "/api/admin/notificar" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
     const destino = await emailCadastrado(env, b.email);
