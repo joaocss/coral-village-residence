@@ -282,7 +282,7 @@ def render_rodape(com_assistente=True):
     rod = RODAPE.replace("__ZAP__", ic("zap")).replace("__EMAIL__", ic("email")).replace("__TEL__", ic("telefone"))
     if com_assistente:
         wid = (ASSIST_WIDGET.replace("__FAISCA__", ic("faisca"))
-                            .replace("__CHAT__", ic("chat"))
+                            .replace("__CHAT__", mascote())
                             .replace("__ENVIA__", ic("envia")))
     else:
         wid = ""
@@ -293,6 +293,27 @@ def foto(nome, alt, classe="", extra=""):
     """Bloco <picture> com webp + jpg."""
     return (f'<picture><source srcset="imagens/{nome}.webp" type="image/webp">'
             f'<img src="imagens/{nome}.jpg" alt="{alt}" class="{classe}" {extra}></picture>')
+
+
+# Mascote do Coral Assist: imagens/coral-assist-mascote.(webp|png).
+MASCOTE = "coral-assist-mascote"
+
+
+def mascote(alt="Mascote do Coral Assist", classe="av-mascote"):
+    """Avatar do assistente: o mascote quando o arquivo existe, senão o ícone.
+
+    Evita imagem quebrada enquanto o arquivo não está no repositório — basta
+    soltar o PNG (ou WebP) em imagens/ com esse nome e rodar build.py de novo.
+    """
+    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "imagens")
+    tem_png = os.path.exists(os.path.join(base, MASCOTE + ".png"))
+    tem_webp = os.path.exists(os.path.join(base, MASCOTE + ".webp"))
+    if not (tem_png or tem_webp):
+        return ic("chat")
+    fonte = f'<source srcset="imagens/{MASCOTE}.webp" type="image/webp">' if tem_webp else ""
+    arquivo = f"{MASCOTE}.png" if tem_png else f"{MASCOTE}.webp"
+    return (f'<picture>{fonte}'
+            f'<img src="imagens/{arquivo}" alt="{alt}" class="{classe}"></picture>')
 
 
 def topo_pagina(titulo, sub, migalha, imagem=None):

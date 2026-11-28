@@ -1,12 +1,14 @@
--- Testes do lote 2 de seguranca: perfil inativo e bucket documentos-portal por alcance.
+-- Testes de db/seguranca-acesso.sql: perfil inativo e bucket documentos-portal por alcance.
 -- Roda dentro de uma transacao desfeita no fim; ver db/testes/rodar.sh.
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(12);
+select plan(13);
 
--- Duas unidades, um morador em cada, um sindico.
+-- Duas unidades, um morador em cada, um sindico e uma conta sem perfil
+-- (criada direto no Supabase Auth, sem convite).
 insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000e0', 'sem.perfil@teste.local'),
   ('00000000-0000-0000-0000-00000000000a', 'morador.a@teste.local'),
   ('00000000-0000-0000-0000-00000000000b', 'morador.b@teste.local'),
   ('00000000-0000-0000-0000-00000000000c', 'sindico@teste.local');
@@ -36,6 +38,12 @@ $$;
 create function pg_temp.arquivos_visiveis() returns text language sql as $$
   select coalesce(string_agg(name, ',' order by name), '') from storage.objects where bucket_id = 'documentos-portal';
 $$;
+
+-- Conta sem perfil nao le nem a lista de unidades.
+select pg_temp.entrar('00000000-0000-0000-0000-0000000000e0');
+set local role authenticated;
+select is((select count(*) from unidades)::int, 0, 'conta sem perfil nao le unidades');
+reset role;
 
 -- Morador ativo da unidade 1.
 select pg_temp.entrar('00000000-0000-0000-0000-00000000000a');

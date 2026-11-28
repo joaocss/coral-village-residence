@@ -1,5 +1,5 @@
 -- Coral Village Residence: correcoes de seguranca (lote 3).
--- Rode DEPOIS de todas as migracoes anteriores, inclusive seguranca-lote2.sql.
+-- Rode DEPOIS de todas as migracoes anteriores, inclusive seguranca-acesso.sql.
 -- Idempotente: pode ser reexecutado.
 --
 -- O painel grava direto no Supabase com a sessao do usuario, entao o que o

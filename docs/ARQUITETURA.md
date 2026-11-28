@@ -12,6 +12,7 @@
 | **`MANUTENCAO.md`** | Manutenção nível dev: referência **módulo a módulo**, tarefas comuns, testes, troubleshooting |
 | **`PROVISIONAMENTO.md`** | Runbook para **clonar o portal para outro condomínio** (passo a passo) |
 | **`REPLICACAO-COMERCIAL.md`** | Estratégia de reuso/generalização comercial |
+| **`MASCOTE.md`** | Especificação e prompt do mascote do Coral Assist |
 | **`saas/`** | Estratégia SaaS, cronograma de onboarding, orçamentos |
 
 ---
@@ -294,7 +295,7 @@ db/comunidade.sql
 db/cobrancas.sql
 db/advertencia-provas-arquivo.sql
 ... (demais arquivos de db/ na ordem em que entraram no git)
-db/seguranca-lote2.sql       # perfil inativo sem acesso + documentos-portal por alcance no Storage
+db/seguranca-acesso.sql      # perfil ativo + alcance valendo tambem no bucket
 db/seguranca-lote3.sql       # o que o morador grava (reservas, chamados, visitantes, família, votos),
                              # auditoria e consentimento como prova, RPCs da IA só para o Worker
 ```
@@ -401,9 +402,36 @@ aparecer no liga/desliga, e a aba no `painel.html` deve ser _gated_ por `modOn('
 - **Buckets privados** + URL assinada (nunca link público de arquivo sensível).
 - **Repositório privado** (fecha vazamento de PDFs pelo GitHub, inclusive histórico).
 - **Service key / chave OpenAI** só em secrets e `.env` locais.
-- **Resíduo conhecido:** os números do demonstrativo financeiro em `transparencia.html`
-  ainda ficam no HTML público (revelados por sessão no client). Blindagem real = mover o
-  demonstrativo para PDF na área logada e tirar os números do HTML.
+- **Regra de ouro do Worker:** ele fala com o banco pela **service key**, que ignora a
+  RLS. Logo, a autorização de rota é responsabilidade do Worker — token válido **não** é
+  autorização. Toda rota da área logada passa por `exigirPerfilAtivo()` (perfil existente
+  em `perfis` **e** `ativo = true`) ou por um gate de papel (`papelGestao`, `exigirAdmin`,
+  `papelCobranca`), que hoje também herdam a checagem de `ativo` via `papelDoUsuario()`.
+- **Nunca** escrever política nova como `to authenticated using (true)`: "tem token" não é
+  "é morador". Um token do Supabase Auth criado direto na API com a chave publishable não
+  tem linha em `perfis`. Use `perfil_ativo()` (ver `db/seguranca-acesso.sql`).
+- **Alcance de documento vale para o arquivo, não só para a linha.** A política de
+  `storage.objects` do bucket `documentos-portal` espelha a de `documentos_portal`; ao criar
+  bucket novo com escopo por papel/unidade, replicar o mesmo espelhamento.
+
+**Corrigido em 21/09/2026** (`db/seguranca-acesso.sql` + `src/index.js`), achados de uma
+revisão de acesso:
+
+| Brecha | Efeito | Correção |
+|---|---|---|
+| `perfis.ativo` nunca era verificado | login revogado seguia com o papel e o acesso de antes | `meu_papel()`/`minha_unidade()` exigem `ativo`; `papelDoUsuario()` devolve null |
+| Rotas do Worker gated só por token válido (`/api/financeiro`, chamados, veículos, reservas, push) | qualquer identidade autenticada lia taxa condominial, saldo, receita e despesas por fornecedor | `exigirPerfilAtivo()` em todas elas (403) |
+| `/api/chat` elevava para o nível `morador` com qualquer token | acervo restrito exposto a conta sem cadastro aprovado | elevação só com perfil ativo |
+| `storage_docs_portal_ler` liberava o bucket inteiro a qualquer autenticado | morador comum listava e baixava (URL assinada) documento de alcance `sindico` | política do bucket espelha o `alcance` |
+| `unidades`, `documento_portal_alvos` com `using (true)` | leitura por token sem perfil | passam a exigir `perfil_ativo()` |
+
+- **Resíduo conhecido:** `POST /api/senha/existe` responde **sem autenticação** se um e-mail
+  tem login no condomínio (e se está ativo). Serve à mensagem amigável do `entrar.html`, mas
+  permite enumerar moradores. Decidir entre proteger com Turnstile ou uniformizar a resposta.
+- **Verificar no painel do Supabase:** *Authentication → Providers → Email →* "Allow new users
+  to sign up" deve estar **desligado**. O portal só cria login por convite; com o signup
+  aberto, qualquer pessoa obtém um token válido pela chave publishable — as correções acima
+  neutralizam o efeito, mas o signup aberto não tem uso legítimo aqui.
 - **Pendência histórica:** rotacionar a chave OpenAI e a senha do banco que apareceram em
   prints antigos (higiene).
 
@@ -426,7 +454,23 @@ mural/enquetes/achados e perdidos; financeiro (assistente NL) e cobrança/inadim
 - **WhatsApp:** protótipo validado; falta a **verificação da empresa no Meta** para entregar
   no Brasil (bloqueio administrativo, não de código).
 - **Manuais** (morador e gestão) e **slide de apresentação** — atualizar com os módulos novos.
-- **Resíduo de segurança** (§10): números do demonstrativo ainda no HTML de `transparencia.html`.
+**A executar (levantado em 21/09/2026):**
+
+1. **Aplicar `db/seguranca-acesso.sql`** no SQL Editor — fecha as brechas da §10. Fazer
+   ANTES de subir documento de alcance `sindico`, senão o arquivo no bucket segue aberto.
+2. **Merge da correção na `main`** — o Workers Builds publica sozinho.
+3. **Conferir o signup do Supabase** (§10): *Authentication → Providers → Email* deve estar
+   com "Allow new users to sign up" desligado.
+4. **`python db/subir-documentos.py`** — sobe os documentos de manutenção e financeiro.
+5. **Reingerir o Regimento Interno alterado** no RAG. O acervo indexado tem a versão
+   anterior, e é dela que sai o horário errado da confraria:
+   `python rag/remover_documento.py --listar` → remover o antigo → colocar o novo em
+   `rag/corpus/` → `python rag/ingerir.py --pasta rag/corpus --nao-limpar`.
+6. **Mascote do Coral Assist** — gerar pela `MASCOTE.md` e salvar em
+   `imagens/coral-assist-mascote.png`.
+
+**Resíduo aberto** (§10): `POST /api/senha/existe` responde sem autenticação se um e-mail
+tem login no condomínio — decidir entre Turnstile ou resposta uniforme.
 - Integrações externas: DSC (boletos), GRUVI (reservas), Codify (facial). Condfy é o sistema
   concorrente hoje em uso — este portal cobre o mesmo escopo e adiciona os diferenciais de IA.
 - Fotos faltantes de áreas; `apple-touch-icon` do logo novo.

@@ -66,6 +66,14 @@ const INSTRUCAO_SISTEMA = [
   "da DSC, forneça o SITE da DSC e o WhatsApp da DSC como LINKS CLICÁVEIS.",
   "(d) RESERVAS de áreas comuns são feitas pelo aplicativo GRUVI, não pelo portal do",
   "site; oriente o morador a usar o GRUVI.",
+  "(e) HORÁRIO DE ÁREA COMUM: cada área tem o seu. NUNCA aplique a uma área o",
+  "horário, a capacidade ou a regra de outra — o salão de festas, a confraria",
+  "(espaço gourmet/churrasqueira), as piscinas, a academia, o campinho, o beach",
+  "tennis, o car wash e o Espaço Mulher são independentes entre si. Se os trechos",
+  "não trouxerem o horário DAQUELA área especificamente, diga que não encontrou e",
+  "oriente confirmar com a administração; não deduza por analogia nem pelo horário",
+  "geral de silêncio. Quando dois trechos derem horários diferentes para a mesma",
+  "área, use o do documento mais recente e diga qual é a data/versão que valeu.",
   "Sempre que um trecho trouxer um site oficial (URL) ou um número de WhatsApp,",
   "apresente-o como LINK CLICÁVEL (<a href=\"...\">). Para WhatsApp, use https://wa.me/<DDI><numero>.",
   "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li>, <strong> e <a>.",
@@ -411,11 +419,13 @@ async function tratarChat(request, env, ctx) {
   let instrucao = INSTRUCAO_PUBLICA;
   let usuarioId = null, papel = null;
   if (request.headers.get("Authorization")) {
-    const u = await usuarioDoToken(request, env);
-    if (u && u.id) {
-      usuarioId = u.id; papel = await papelDoUsuario(env, u.id);
-      // So login com perfil ativo ve o nivel 'morador'; token sem perfil fica no publico.
-      if (papel) { niveis = ["publico", "morador"]; instrucao = INSTRUCAO_SISTEMA; }
+    // Só um PERFIL aprovado e ativo abre o nível 'morador' do acervo. Um token
+    // válido sem perfil (conta criada direto no Supabase Auth, sem convite da
+    // administração) continua vendo apenas o nível 'publico'.
+    const perfil = await exigirPerfilAtivo(request, env);
+    if (perfil) {
+      niveis = ["publico", "morador"]; instrucao = INSTRUCAO_SISTEMA;
+      usuarioId = perfil.id; papel = perfil.papel;
     }
   }
   // Anti-bot: anônimo (sem login) precisa passar no Turnstile, se configurado.
@@ -910,8 +920,8 @@ async function tratarIaRedigir(request, env) {
 // ------------------------------------------------------------------
 async function tratarChamadosTriar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
-  const u = await usuarioDoToken(request, env);
-  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const u = await exigirPerfilAtivo(request, env);
+  if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   const titulo = (b && b.titulo ? String(b.titulo) : "").trim().slice(0, 200);
@@ -1072,15 +1082,32 @@ async function usuarioDoToken(request, env) {
   return await r.json();
 }
 
-// Login desativado (perfis.ativo = false) fica sem papel: o token continua valido
-// no Auth ate expirar, entao a checagem precisa acontecer aqui e na RLS.
+// Papel do usuário logado. Perfil inexistente ou DESATIVADO (ativo = false)
+// devolve null — quem não tem cadastro aprovado e ativo não assume papel nenhum,
+// e todo gate que compara papel (exigirAdmin, papelGestao, papelCobranca...) nega
+// por consequência. Sem isso, um login revogado continuava valendo.
 async function papelDoUsuario(env, userId) {
   const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?select=papel,ativo&id=eq." + encodeURIComponent(userId),
     { headers: cabecalhoServico(env) });
   if (!r.ok) return null;
   const linhas = await r.json();
-  if (!linhas[0] || linhas[0].ativo === false) return null;
-  return linhas[0].papel;
+  const perfil = linhas[0];
+  if (!perfil || perfil.ativo === false) return null;
+  return perfil.papel || null;
+}
+
+// Gate padrão das rotas da área logada: token válido NÃO basta.
+// O Worker fala com o banco pela service key, que ignora a RLS; então a
+// autorização precisa acontecer aqui. Exige perfil aprovado (linha em `perfis`)
+// e ativo. Uma conta criada direto no Supabase Auth com a chave publishable
+// — sem passar pelo convite da administração — tem token válido e nenhum
+// perfil: é barrada aqui.
+async function exigirPerfilAtivo(request, env) {
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return null;
+  const papel = await papelDoUsuario(env, u.id);
+  if (!papel) return null;
+  return { id: u.id, email: u.email, papel: papel };
 }
 
 async function exigirAdmin(request, env) {
@@ -1433,8 +1460,8 @@ async function tratarEncomendaLerEtiqueta(request, env) {
 // RLS (morador só enxerga os veículos da própria unidade).
 async function tratarVeiculoLerPlaca(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
-  const u = await usuarioDoToken(request, env);
-  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const u = await exigirPerfilAtivo(request, env);
+  if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   let img = (b && b.imagem ? String(b.imagem) : "").trim();
@@ -1482,8 +1509,8 @@ async function tratarVeiculoLerPlaca(request, env) {
 // mesmo padrão de /api/cobranca/sincronizar e /api/acesso/sincronizar.
 async function tratarVeiculoConsultarPlaca(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
-  const u = await usuarioDoToken(request, env);
-  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const u = await exigirPerfilAtivo(request, env);
+  if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   const placa = (b && b.placa ? String(b.placa) : "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
   if (!placa) return responderJson({ erro: "placa ausente" }, 400, origem);
@@ -1504,8 +1531,8 @@ async function tratarVeiculoConsultarPlaca(request, env) {
 //   recusada   -> avisa o morador com o motivo.
 async function tratarReservaNotificar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
-  const u = await usuarioDoToken(request, env);
-  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const u = await exigirPerfilAtivo(request, env);
+  if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   const evento = ["solicitada", "confirmada", "recusada"].indexOf(b.evento) === -1 ? "solicitada" : b.evento;
   const linha = function (rot, val) { return val ? "<p><strong>" + rot + ":</strong> " + escHtml(val) + "</p>" : ""; };
@@ -2385,8 +2412,8 @@ async function tratarWhatsappAssinarCampo(request, env) {
 // Financeiro do condomínio — só para usuários autenticados (qualquer papel).
 async function tratarFinanceiro(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
-  const u = await usuarioDoToken(request, env);
-  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const u = await exigirPerfilAtivo(request, env);
+  if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   return responderJson(FINANCEIRO, 200, origem);
 }
 
@@ -2888,8 +2915,8 @@ async function tratarPushInscrever(request, env) {
 }
 async function tratarPushCancelar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
-  const u = await usuarioDoToken(request, env);
-  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const u = await exigirPerfilAtivo(request, env);
+  if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   if (!b || !b.endpoint) return responderJson({ erro: "endpoint ausente" }, 400, origem);
   await fetch(env.SUPABASE_URL + "/rest/v1/push_inscricoes?endpoint=eq." + encodeURIComponent(b.endpoint),

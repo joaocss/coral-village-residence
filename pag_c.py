@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Páginas: governança, transparência, portais, contato, Coral Assist, área do morador."""
-from build import ic, foto, topo_pagina
+from build import ic, foto, mascote, topo_pagina
 from tenant import GESTAO, CONSELHO_FISCAL, CONSELHO_CONSULTIVO, SUPLENTES_FISCAL
 
 
@@ -578,7 +578,7 @@ ASSIST = topo_pagina(
 </section>
 """
 
-ASSIST = (ASSIST.replace("__I_CHAT__", ic("chat")).replace("__I_CHAT2__", ic("chat"))
+ASSIST = (ASSIST.replace("__I_CHAT__", mascote()).replace("__I_CHAT2__", ic("chat"))
           .replace("__I_ENV__", ic("envia")).replace("__I_LIVRO__", ic("livro"))
           .replace("__I_ESC2__", ic("escudo")).replace("__I_REL__", ic("relogio"))
           .replace("__I_DOC4__", ic("documento")).replace("__I_BUS__", ic("busca"))
