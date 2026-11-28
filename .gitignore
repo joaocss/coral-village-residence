@@ -24,6 +24,7 @@
 # Backend do chat + config do Worker (Cloudflare) — precisam ir pro deploy
 !/src/
 !/wrangler.jsonc
+!/_headers
 !/.assetsignore
 
 # Schema e seeds do banco (cadastro — Fase 2)

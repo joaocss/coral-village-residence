@@ -1,0 +1,7 @@
+# Cabecalhos aplicados pela Cloudflare a todos os arquivos do site (HTML, CSS, imagens).
+# Os arquivos estaticos nao passam pelo codigo do Worker, entao a protecao fica aqui.
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
