@@ -86,6 +86,10 @@ def ler_documentos(pasta):
     for nome in sorted(os.listdir(pasta)):
         if not nome.lower().endswith((".md", ".txt")):
             continue
+        # LEIA-ME e arquivos com "_" na frente sao notas internas, nao acervo:
+        # sem isso iam parar no chat publico.
+        if nome.startswith("_") or nome.upper().startswith("LEIA-ME"):
+            continue
         caminho = os.path.join(pasta, nome)
         with open(caminho, encoding="utf-8") as arquivo:
             texto = arquivo.read().lstrip()
