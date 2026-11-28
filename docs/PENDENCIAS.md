@@ -42,20 +42,9 @@ cd /Users/joaosena/Projetos/coral-village-residence && .venv/bin/python db/subir
 cd /Users/joaosena/Projetos/coral-village-residence && .venv/bin/python rag/ingerir.py --pasta rag/corpus && .venv/bin/python rag/ingerir.py --pasta rag/fatos --nao-limpar
 ```
 
-## Rodada de 28/11 à noite (sem commit)
+## Rodada de 28/11 à noite (publicada)
 
-Nova análise de segurança em `docs/ANALISE-SEGURANCA-2026-11-28.md`, com as correções; mascote do Coral Assist; beach tennis, car wash e minimercado como cards principais; página inicial com 8 áreas.
-
-1. Aplicar `db/seguranca-lote4.sql` no SQL Editor do Supabase (com a tradução do Chrome desligada).
-2. Commit e push:
-
-```bash
-cd /Users/joaosena/Projetos/coral-village-residence && git add -A . && git status --short && git commit -m "Seguranca lote 4, destinatarios de e-mail travados, etiqueta validada, mascote do Coral Assist e areas reorganizadas"
-```
-
-```bash
-cd /Users/joaosena/Projetos/coral-village-residence && git push origin melhorias-portal && git checkout main && git merge --ff-only melhorias-portal && git push origin main && git checkout melhorias-portal
-```
+Nova análise de segurança em `docs/ANALISE-SEGURANCA-2026-11-28.md`, com as correções; `db/seguranca-lote4.sql` aplicado e conferido no Supabase; mascote do Coral Assist; beach tennis, car wash e minimercado como cards principais; página inicial com 8 áreas; beach tennis das 5h30 às 22h com uso livre (Regimento, arts. 106 e 107); botão "Instalar app" no canto esquerdo; cabeçalhos anti-clickjacking (`_headers`). Último commit: `536de75`.
 
 ## Pendências que dependem do João
 
