@@ -298,6 +298,7 @@ db/advertencia-provas-arquivo.sql
 db/seguranca-acesso.sql      # perfil ativo + alcance valendo tambem no bucket
 db/seguranca-lote3.sql       # o que o morador grava (reservas, chamados, visitantes, família, votos),
                              # auditoria e consentimento como prova, RPCs da IA só para o Worker
+db/seguranca-mfa.sql         # quem ativou o 2FA só tem acesso com a sessão em aal2 (também no Worker)
 ```
 
 **Testes do banco:** `bash db/testes/rodar.sh` sobe um Postgres do Supabase descartável no

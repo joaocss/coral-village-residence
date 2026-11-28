@@ -1079,7 +1079,20 @@ async function usuarioDoToken(request, env) {
     headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: "Bearer " + token }
   });
   if (!r.ok) return null;
-  return await r.json();
+  const usuario = await r.json();
+  // Quem ativou o 2FA so passa com a sessao em aal2, como na RLS (seguranca-mfa.sql).
+  // O token ja foi validado pelo /auth/v1/user acima; aqui so se le o claim.
+  const temFator = Array.isArray(usuario.factors) &&
+    usuario.factors.some(function (f) { return f && f.status === "verified"; });
+  if (temFator && nivelDoToken(token) !== "aal2") return null;
+  return usuario;
+}
+
+function nivelDoToken(token) {
+  try {
+    const parte = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(parte + "===".slice((parte.length + 3) % 4))).aal || "aal1";
+  } catch (e) { return "aal1"; }
 }
 
 // Papel do usuário logado. Perfil inexistente ou DESATIVADO (ativo = false)

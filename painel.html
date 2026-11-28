@@ -1794,7 +1794,7 @@
         $("nome").textContent = PERFIL.nome || session.user.email;
         $("papel").textContent = PERFIL.papel;
         // Verificação em duas etapas: se a conta tem 2FA ativa, exige o código antes de abrir.
-        await exigirMfaSeNecessario();
+        if (!(await exigirMfaSeNecessario())) return;
         $("carregando").style.display = "none";
         $("app").style.display = "block";
 
@@ -4533,10 +4533,18 @@
 
     // ---- Acompanhamento inteligente dos contratos (IA, só gestão) ----
     // Sanitiza o HTML vindo do modelo: mantém só tags simples, sem atributos.
+    // Mantém só tags simples sem atributos e escapa todo o resto. Antes, uma tag
+    // sem ">" no fim (ex.: "<img src=x onerror=...") passava pelo regex e era
+    // completada pelo HTML que vinha depois.
     function limparHtmlIa(html) {
-      return String(html == null ? "" : html).replace(/<(\/?)([a-zA-Z0-9]+)[^>]*>/g, function (m, barra, tag) {
-        return ["p", "ul", "li", "strong", "br", "em"].indexOf(tag.toLowerCase()) === -1 ? "" : "<" + barra + tag.toLowerCase() + ">";
-      });
+      const permitidas = ["p", "ul", "li", "strong", "br", "em"];
+      return String(html == null ? "" : html).split(/(<\/?[a-zA-Z0-9]+[^<>]*>)/).map(function (parte, i) {
+        if (i % 2 === 1) {
+          const m = /^<(\/?)([a-zA-Z0-9]+)/.exec(parte);
+          return permitidas.indexOf(m[2].toLowerCase()) === -1 ? "" : "<" + m[1] + m[2].toLowerCase() + ">";
+        }
+        return parte.replace(/&(?!(amp|lt|gt|quot|#39|nbsp);)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }).join("");
     }
     // Multi-turno (mesmo padrão da Base de Conhecimento), escopado só aos contratos.
     let CIA_HIST = [];
@@ -4759,7 +4767,8 @@
     async function exigirMfaSeNecessario() {
       try {
         const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (error || !data) return true;
+        // Falha na checagem nao libera a entrada: o banco tambem exige aal2 de quem tem 2FA.
+        if (error || !data) { $("carregando").textContent = "Não foi possível verificar a segurança da conta. Recarregue a página."; return false; }
         if (!(data.nextLevel === "aal2" && data.currentLevel !== "aal2")) return true;
         return await new Promise(function (resolve) {
           const gate = $("mfa-gate"), inp = $("mfa-gate-codigo"), msg = $("mfa-gate-msg");
@@ -4783,7 +4792,10 @@
           inp.onkeydown = function (e) { if (e.key === "Enter") tentar(); };
           $("mfa-gate-sair").onclick = async function () { try { await sb.auth.signOut(); } catch (e) {} location.replace("entrar.html"); };
         });
-      } catch (e) { return true; }
+      } catch (e) {
+        $("carregando").textContent = "Não foi possível verificar a segurança da conta. Recarregue a página.";
+        return false;
+      }
     }
     var MFA_ENROLL_ID = null;
     async function mfaAtualizarStatus() {

@@ -1,16 +1,22 @@
 // Coral Village Residence — Service Worker (PWA).
 // Faz o app instalável funcionar: cacheia a "casca" (abre rápido/offline no básico),
 // nunca cacheia a API, e recebe as notificações push (etapa 2).
-const CACHE = "coral-v1";
+// Trocar a versao limpa o cache antigo de quem ja tem o app instalado.
+const CACHE = "coral-v2";
+// Enderecos sem extensao: o site redireciona /painel.html para /painel, e uma
+// resposta redirecionada guardada no cache nao serve para navegacao offline.
 const SHELL = [
-  "/", "/index.html", "/entrar.html", "/painel.html", "/definir-senha.html",
-  "/estilo.css", "/manifest.json", "/logo-simbolo.svg", "/favicon.svg", "/icon-192.png"
+  "/", "/entrar", "/painel", "/definir-senha",
+  "/estilo.css", "/assets/site.js", "/assets/config.js", "/manifest.json",
+  "/logo-simbolo.svg", "/favicon.svg", "/icon-192.png"
 ];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(SHELL).catch(function () {}); })
-      .then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (c) {
+      // Um arquivo que falhe nao impede os outros de entrar no cache.
+      return Promise.allSettled(SHELL.map(function (u) { return c.add(u); }));
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
@@ -22,24 +28,32 @@ self.addEventListener("activate", function (e) {
   );
 });
 
+function guardar(req, res) {
+  if (res && res.ok && !res.redirected) {
+    const copia = res.clone();
+    caches.open(CACHE).then(function (c) { c.put(req, copia); });
+  }
+  return res;
+}
+
+// Pagina, JS, CSS e manifest: rede primeiro, para nunca rodar HTML novo com JS
+// velho depois de um deploy; o cache so entra sem conexao.
+function redePrimeiro(req, reserva) {
+  return fetch(req).then(function (res) { return guardar(req, res); }).catch(function () {
+    return caches.match(req).then(function (r) { return r || (reserva ? caches.match(reserva) : undefined); });
+  });
+}
+
 self.addEventListener("fetch", function (e) {
   const req = e.request;
   const url = new URL(req.url);
-  // Nunca intercepta API, outros domínios (Supabase/OpenAI/fontes) ou não-GET.
+  // Nunca intercepta API, outros dominios (Supabase/OpenAI/fontes) ou nao-GET.
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname.indexOf("/api/") === 0) return;
-  // Navegação de página: rede primeiro; sem rede, cai no cache (ou no index).
-  if (req.mode === "navigate") {
-    e.respondWith(fetch(req).catch(function () {
-      return caches.match(req).then(function (r) { return r || caches.match("/index.html"); });
-    }));
-    return;
-  }
-  // Estáticos: cache primeiro, atualiza em segundo plano (stale-while-revalidate).
+  if (req.mode === "navigate") { e.respondWith(redePrimeiro(req, "/")); return; }
+  if (/\.(js|css|json)$/.test(url.pathname)) { e.respondWith(redePrimeiro(req)); return; }
+  // Imagens, fontes e bibliotecas: cache primeiro, atualiza em segundo plano.
   e.respondWith(caches.match(req).then(function (cached) {
-    const net = fetch(req).then(function (res) {
-      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
-      return res;
-    }).catch(function () { return cached; });
+    const net = fetch(req).then(function (res) { return guardar(req, res); }).catch(function () { return cached; });
     return cached || net;
   }));
 });

@@ -472,8 +472,9 @@
   // Defesa contra HTML malicioso que pudesse chegar via conteúdo indexado.
   function limparHtml(html) {
     var permitidas = { P: 1, UL: 1, OL: 1, LI: 1, STRONG: 1, EM: 1, B: 1, I: 1, BR: 1, A: 1 };
-    var raiz = document.createElement("div");
-    raiz.innerHTML = html || "";
+    // DOMParser monta um documento inerte: <img onerror> e afins nao executam
+    // durante a limpeza, como acontecia com innerHTML numa div do documento.
+    var raiz = htmlInerte(html);
     (function limpar(no) {
       Array.prototype.slice.call(no.childNodes).forEach(function (filho) {
         if (filho.nodeType === 1) {
@@ -502,9 +503,10 @@
   // Texto puro a partir de HTML (para o preview enquanto a resposta faz streaming
   // — evita mostrar tags/parciais quebradas) e para guardar no histórico.
   function textoDeHtml(html) {
-    var d = document.createElement("div");
-    d.innerHTML = String(html || "");
-    return (d.textContent || d.innerText || "").trim();
+    return (htmlInerte(html).textContent || "").trim();
+  }
+  function htmlInerte(html) {
+    return new DOMParser().parseFromString("<!doctype html><body>" + String(html || ""), "text/html").body;
   }
   function escaparTexto(t) {
     return String(t == null ? "" : t).replace(/[&<>]/g, function (c) {
