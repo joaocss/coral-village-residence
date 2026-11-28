@@ -379,6 +379,22 @@ async function verificarTurnstile(env, token, ip) {
   } catch (e) { return false; }
 }
 
+// Limite por IP para rotas publicas sensiveis (reaproveita o CHAT_LIMITER com
+// prefixo proprio, entao nao divide a cota com o chat). Falha do limitador libera.
+async function dentroDoLimite(env, request, prefixo) {
+  if (!env.CHAT_LIMITER) return true;
+  const ip = request.headers.get("cf-connecting-ip") || "anon";
+  try {
+    const { success } = await env.CHAT_LIMITER.limit({ key: prefixo + ":" + ip });
+    return success;
+  } catch (e) { return true; }
+}
+
+// Valor seguro para filtro PostgREST: sem curinga (* % _) nem separadores.
+function semCuringa(texto) {
+  return !/[*%_,()]/.test(String(texto));
+}
+
 async function tratarChat(request, env, ctx) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!env.OPENAI_API_KEY || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
@@ -397,8 +413,9 @@ async function tratarChat(request, env, ctx) {
   if (request.headers.get("Authorization")) {
     const u = await usuarioDoToken(request, env);
     if (u && u.id) {
-      niveis = ["publico", "morador"]; instrucao = INSTRUCAO_SISTEMA;
       usuarioId = u.id; papel = await papelDoUsuario(env, u.id);
+      // So login com perfil ativo ve o nivel 'morador'; token sem perfil fica no publico.
+      if (papel) { niveis = ["publico", "morador"]; instrucao = INSTRUCAO_SISTEMA; }
     }
   }
   // Anti-bot: anônimo (sem login) precisa passar no Turnstile, se configurado.
@@ -1055,19 +1072,40 @@ async function usuarioDoToken(request, env) {
   return await r.json();
 }
 
+// Login desativado (perfis.ativo = false) fica sem papel: o token continua valido
+// no Auth ate expirar, entao a checagem precisa acontecer aqui e na RLS.
 async function papelDoUsuario(env, userId) {
-  const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?select=papel&id=eq." + userId,
+  const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?select=papel,ativo&id=eq." + encodeURIComponent(userId),
     { headers: cabecalhoServico(env) });
   if (!r.ok) return null;
   const linhas = await r.json();
-  return linhas[0] ? linhas[0].papel : null;
+  if (!linhas[0] || linhas[0].ativo === false) return null;
+  return linhas[0].papel;
 }
 
 async function exigirAdmin(request, env) {
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return null;
   const papel = await papelDoUsuario(env, u.id);
-  return (papel === "sindico" || papel === "subsindico" || papel === "superadmin") ? u : null;
+  if (papel !== "sindico" && papel !== "subsindico" && papel !== "superadmin") return null;
+  u.papel = papel;
+  return u;
+}
+
+const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Quem pode alterar ou excluir o login alvo: ninguem mexe no superadmin (so ele
+// mesmo) e o subsindico nao rebaixa nem apaga o sindico. Alvo sem perfil e login
+// orfao do Auth, que a gestao pode limpar.
+async function podeMexerNoLogin(env, gestor, alvoId) {
+  const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?select=papel&id=eq." + alvoId,
+    { headers: cabecalhoServico(env) });
+  if (!r.ok) return false;
+  const linhas = await r.json();
+  const papelAlvo = linhas[0] ? linhas[0].papel : null;
+  if (papelAlvo === "superadmin" && gestor.papel !== "superadmin") return false;
+  if (papelAlvo === "sindico" && gestor.papel === "subsindico") return false;
+  return true;
 }
 
 function gerarSenha() {
@@ -1097,6 +1135,7 @@ async function tratarAdmin(request, env, url) {
     if (!b.email || !b.papel) return responderJson({ erro: "informe e-mail e papel" }, 400, origem);
     // O síndico não pode criar (nem elevar) o papel de vendedor do sistema.
     if (b.papel === "superadmin") return responderJson({ erro: "papel indisponível" }, 400, origem);
+    if (b.papel === "sindico" && gestor.papel === "subsindico") return responderJson({ erro: "só o síndico pode atribuir o papel de síndico" }, 403, origem);
 
     const msgDup = "Este e-mail já possui conta. Se o cadastro ficou incompleto, apague-o em Authentication → Users e tente de novo.";
     let userId = null, senhaGerada = null;
@@ -1149,8 +1188,10 @@ async function tratarAdmin(request, env, url) {
 
   if (url.pathname === "/api/admin/atualizar" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
-    if (!b.id) return responderJson({ erro: "id ausente" }, 400, origem);
+    if (!b.id || !RE_UUID.test(String(b.id))) return responderJson({ erro: "id ausente ou inválido" }, 400, origem);
     if (b.papel === "superadmin") return responderJson({ erro: "papel indisponível" }, 400, origem);
+    if (b.papel === "sindico" && gestor.papel === "subsindico") return responderJson({ erro: "só o síndico pode atribuir o papel de síndico" }, 403, origem);
+    if (!(await podeMexerNoLogin(env, gestor, b.id))) return responderJson({ erro: "você não pode alterar este login" }, 403, origem);
     const patch = {};
     if (b.papel) patch.papel = b.papel;
     if (typeof b.ativo === "boolean") patch.ativo = b.ativo;
@@ -1163,8 +1204,9 @@ async function tratarAdmin(request, env, url) {
 
   if (url.pathname === "/api/admin/excluir" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
-    if (!b.id) return responderJson({ erro: "id ausente" }, 400, origem);
+    if (!b.id || !RE_UUID.test(String(b.id))) return responderJson({ erro: "id ausente ou inválido" }, 400, origem);
     if (b.id === gestor.id) return responderJson({ erro: "você não pode excluir o próprio login" }, 400, origem);
+    if (!(await podeMexerNoLogin(env, gestor, b.id))) return responderJson({ erro: "você não pode excluir este login" }, 403, origem);
     // apaga o usuário de autenticação (ignora se já não existir) e depois o perfil
     await fetch(env.SUPABASE_URL + "/auth/v1/admin/users/" + b.id, { method: "DELETE", headers: cabecalhoServico(env) });
     const pr = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?id=eq." + b.id, { method: "DELETE", headers: cabecalhoServico(env) });
@@ -1593,6 +1635,12 @@ async function tratarCadastroSolicitar(request, env) {
   if (!nome || cpf.length !== 11 || !email || !bloco || !numero) {
     return responderJson({ erro: "preencha nome, CPF (11 dígitos), e-mail, bloco e número da unidade" }, 400, origem);
   }
+  if (nome.length > 120 || email.length > 254 || email.indexOf("@") === -1 || bloco.length > 40 ||
+      numero.length > 10 || telefone.length > 30 || !semCuringa(bloco) || !semCuringa(numero)) {
+    return responderJson({ erro: "confira os dados informados" }, 400, origem);
+  }
+  if (!(await dentroDoLimite(env, request, "cadastro")))
+    return responderJson({ erro: "limite", mensagem: "Muitas tentativas. Aguarde um minuto e tente de novo." }, 429, origem);
   if (!b.consentimento) return responderJson({ erro: "é necessário aceitar o termo de tratamento de dados (LGPD)" }, 400, origem);
   if (env.TURNSTILE_SECRET_KEY) {
     const ok = await verificarTurnstile(env, b.turnstileToken, request.headers.get("cf-connecting-ip"));
@@ -1606,23 +1654,28 @@ async function tratarCadastroSolicitar(request, env) {
     if (us[0]) unidadeId = us[0].id;
   } catch (e) { /* segue sem unidade -> pendente */ }
 
-  // Cruza com um morador existente (CPF na unidade, ainda sem login).
-  let moradorId = null, matchExato = false;
+  // Cruza com um morador existente (CPF na unidade, ainda sem login). So aprova
+  // sozinho se o e-mail tambem for o que a gestao ja tem no cadastro: CPF e nome
+  // de um vizinho nao bastam para ligar o login de outra pessoa a unidade dele.
+  let moradorId = null, matchExato = false, nomeBate = false;
   if (unidadeId) {
     try {
-      const ms = await sbGet(env, "moradores?select=id,nome,cpf,user_id&unidade_id=eq." + unidadeId);
+      const ms = await sbGet(env, "moradores?select=id,nome,cpf,email,user_id&unidade_id=eq." + unidadeId);
       for (const m of ms) {
         if (soDigitos(m.cpf) === cpf && !m.user_id) {
           moradorId = m.id;
-          if (normNome(m.nome) === normNome(nome)) matchExato = true;
+          nomeBate = normNome(m.nome) === normNome(nome);
+          const emailCadastrado = String(m.email || "").trim().toLowerCase();
+          if (nomeBate && emailCadastrado && emailCadastrado === email) matchExato = true;
           break;
         }
       }
     } catch (e) { /* segue -> pendente */ }
   }
-  const motivo = matchExato ? "CPF, unidade e nome batem 100% (auto-aprovado)"
-    : (moradorId ? "CPF e unidade batem; nome diverge — revisar"
-      : (unidadeId ? "Unidade encontrada; CPF não corresponde a um morador cadastrado" : "Unidade não localizada pelos dados informados"));
+  const motivo = matchExato ? "CPF, unidade, nome e e-mail do cadastro batem (auto-aprovado)"
+    : (moradorId && nomeBate ? "CPF, unidade e nome batem; e-mail diferente do cadastro ou ausente, revisar"
+      : (moradorId ? "CPF e unidade batem; nome diverge, revisar"
+        : (unidadeId ? "Unidade encontrada; CPF não corresponde a um morador cadastrado" : "Unidade não localizada pelos dados informados")));
 
   const base = {
     nome: nome, cpf: cpf, bloco_nome: bloco, numero: numero, unidade_id: unidadeId,
@@ -2276,12 +2329,19 @@ async function tratarSenhaExiste(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return responderJson({ erro: "backend não configurado" }, 500, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
-  const email = (b && b.email ? String(b.email) : "").trim();
-  if (!email || email.indexOf("@") === -1) return responderJson({ erro: "informe um e-mail válido" }, 400, origem);
-  const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?select=ativo&email=ilike." + encodeURIComponent(email),
+  const email = (b && b.email ? String(b.email) : "").trim().toLowerCase();
+  // Sem * e % o ilike nao vira busca por padrao (antes, "a*@*" enumerava os e-mails).
+  if (!email || email.length > 254 || email.indexOf("@") === -1 || /[*%,()\s]/.test(email))
+    return responderJson({ erro: "informe um e-mail válido" }, 400, origem);
+  if (!(await dentroDoLimite(env, request, "senha")))
+    return responderJson({ erro: "limite", mensagem: "Muitas tentativas. Aguarde um minuto e tente de novo." }, 429, origem);
+  const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?select=ativo,email&email=ilike." + encodeURIComponent(email),
     { headers: cabecalhoServico(env) });
-  const linhas = r.ok ? await r.json() : [];
-  if (!Array.isArray(linhas) || !linhas.length) return responderJson({ existe: false }, 200, origem);
+  // O "_" ainda casa qualquer caractere no ilike: confirma a igualdade aqui.
+  const linhas = (r.ok ? await r.json() : []).filter(function (p) {
+    return String(p.email || "").trim().toLowerCase() === email;
+  });
+  if (!linhas.length) return responderJson({ existe: false }, 200, origem);
   const algumAtivo = linhas.some(function (p) { return p.ativo !== false; });
   return responderJson({ existe: true, ativo: algumAtivo }, 200, origem);
 }

@@ -293,7 +293,16 @@ db/financeiro-assistente.sql
 db/comunidade.sql
 db/cobrancas.sql
 db/advertencia-provas-arquivo.sql
+... (demais arquivos de db/ na ordem em que entraram no git)
+db/seguranca-lote2.sql       # perfil inativo sem acesso + documentos-portal por alcance no Storage
+db/seguranca-lote3.sql       # o que o morador grava (reservas, chamados, visitantes, família, votos),
+                             # auditoria e consentimento como prova, RPCs da IA só para o Worker
 ```
+
+**Testes do banco:** `bash db/testes/rodar.sh` sobe um Postgres do Supabase descartável no
+Docker, aplica todas as migrações na ordem em que entraram no git e roda os testes pgTAP de
+`db/testes/*.test.sql`. Não toca no banco de produção. Rode antes de aplicar qualquer
+migração nova em produção.
 
 Aplicar pelo **SQL Editor do Supabase** (copiar/colar) ou por `python db/aplicar.py <arquivo.sql>`
 (exige `DATABASE_URL` em `db/.env`). Todas idempotentes (`if not exists`, `add column if
