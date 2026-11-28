@@ -19,6 +19,8 @@
   :root { --coral:#E8604C; --turq:#17706F; --marinho:#10333D; --areia:#FBF6F2; --linha:#e7dcd3;
     --tinta:#17303a; --suave:#5c6f76; --cartao:#fff; }
   * { box-sizing:border-box; }
+  /* No celular as tabelas largas rolam na horizontal em vez de alargar a página. */
+  @media (max-width:760px){ #app table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; } }
   body { margin:0; background:var(--areia); font-family:"Poppins",system-ui,sans-serif; color:var(--tinta); }
   .topo { background:var(--marinho); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; }
   .topo img { width:30px; }
@@ -1724,10 +1726,16 @@
       nav.innerHTML = disp.map(function (s) {
         return '<button data-aba="' + s.id + '">' + esc(s.rotulo) + "</button>"; }).join("");
       nav.querySelectorAll("[data-aba]").forEach(function (b) {
-        b.addEventListener("click", function () { mostrar(b.dataset.aba); });
+        b.addEventListener("click", function () {
+          mostrar(b.dataset.aba);
+          try { history.replaceState(null, "", "#" + b.dataset.aba); } catch (e) {}
+        });
       });
       nav.style.display = disp.length > 1 ? "flex" : "none";
-      if (disp.length) mostrar(disp[0].id);
+      // Abre direto na aba do endereço (#bloco-reservar), usada pelos atalhos do app.
+      const pedida = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+      const inicial = disp.some(function (s) { return s.id === pedida; }) ? pedida : (disp.length ? disp[0].id : null);
+      if (inicial) mostrar(inicial);
     }
 
     let PERFIL = null;

@@ -1,17 +1,37 @@
 {
+  "id": "/",
   "name": "Coral Village Residence",
-  "short_name": "Coral Village",
-  "description": "Portal do condomínio Coral Village Residence — reservas, comunicados, encomendas, cobranças e mais.",
+  "short_name": "Coral Village Residence",
+  "description": "Portal do condomínio Coral Village Residence: reservas, comunicados, encomendas, chamados, cobranças e o assistente Coral Assist.",
   "lang": "pt-BR",
-  "start_url": "/",
+  "dir": "ltr",
+  "start_url": "/painel",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FBF6F2",
   "theme_color": "#E8604C",
+  "categories": ["lifestyle", "productivity"],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Reservar área", "short_name": "Reservar", "url": "/painel#bloco-reservar",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Encomendas e visitantes", "short_name": "Encomendas", "url": "/painel#bloco-portaria",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Abrir chamado", "short_name": "Chamados", "url": "/painel#bloco-chamados",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Perguntar ao Coral Assist", "short_name": "Coral Assist", "url": "/coral-assist",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "imagens/app/tela-inicio.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Início do portal" },
+    { "src": "imagens/app/tela-lazer.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Áreas de lazer" },
+    { "src": "imagens/app/tela-assistente.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Coral Assist" },
+    { "src": "imagens/app/tela-reservas.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Reservas de áreas" }
   ]
 }

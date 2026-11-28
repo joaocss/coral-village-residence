@@ -48,6 +48,7 @@ rag/corpus/
 !/sw.js
 !/icon-192.png
 !/icon-512.png
+!/icon-maskable-*.png
 
 # Imagens otimizadas do site
 !/imagens/

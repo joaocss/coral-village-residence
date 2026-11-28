@@ -2937,6 +2937,23 @@ async function tratarPushCancelar(request, env) {
   return responderJson({ ok: true }, 200, origem);
 }
 
+// Digital Asset Links: prova ao Android que o app br.com.coralvillage.app e este
+// dominio sao do mesmo dono, para o app abrir o site em tela cheia (TWA) e os
+// links de convite e de senha abrirem dentro do app. As impressoes SHA-256 vem
+// da Play Console (assinatura do app e chave de upload) e ficam na variavel
+// ANDROID_SHA256, separadas por virgula; sem ela a rota responde 404.
+function linksDoApp(env) {
+  const impressoes = String(env.ANDROID_SHA256 || "").split(",")
+    .map(function (s) { return s.trim().toUpperCase(); })
+    .filter(function (s) { return /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(s); });
+  if (!impressoes.length) return new Response("nao configurado", { status: 404 });
+  return new Response(JSON.stringify([{
+    relation: ["delegate_permission/common.handle_all_urls"],
+    target: { namespace: "android_app", package_name: env.ANDROID_PACOTE || "br.com.coralvillage.app",
+      sha256_cert_fingerprints: impressoes }
+  }]), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
+}
+
 export default {
   // Cron diário (ver wrangler.jsonc): alerta de manutenções/licenças a vencer.
   async scheduled(event, env, ctx) {
@@ -2944,6 +2961,7 @@ export default {
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/.well-known/assetlinks.json") return linksDoApp(env);
     if (url.pathname === "/api/whatsapp") {
       if (request.method === "GET") {
         // Verificação do webhook (Meta envia hub.mode/hub.verify_token/hub.challenge)

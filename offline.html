@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#E8604C">
+<meta name="robots" content="noindex">
+<title>Sem conexão · Coral Village Residence</title>
+<link rel="icon" href="favicon.svg">
+<style>
+  :root { --coral:#E8604C; --marinho:#10333D; --areia:#FBF6F2; --suave:#5c6f76; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:var(--areia); font-family:"Poppins",system-ui,sans-serif; color:var(--marinho); padding:24px; }
+  .cartao { max-width:360px; text-align:center; }
+  .cartao img { width:72px; height:72px; }
+  h1 { font-size:20px; margin:16px 0 8px; }
+  p { color:var(--suave); font-size:15px; line-height:1.5; margin:0 0 20px; }
+  button { background:var(--coral); color:#fff; border:0; border-radius:10px; padding:12px 22px;
+    font:inherit; font-size:15px; font-weight:600; cursor:pointer; min-height:44px; }
+</style>
+</head>
+<body>
+  <div class="cartao">
+    <img src="logo-simbolo.svg" alt="">
+    <h1>Você está sem conexão</h1>
+    <p>O portal do Coral Village precisa de internet para mostrar reservas, encomendas e comunicados. Confira o Wi-Fi ou os dados móveis e tente de novo.</p>
+    <button type="button" onclick="location.reload()">Tentar de novo</button>
+  </div>
+</body>
+</html>

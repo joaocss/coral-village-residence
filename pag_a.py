@@ -491,7 +491,7 @@ ESTRUTURA = topo_pagina(
 """
 
 ESTRUTURA = (ESTRUTURA
-             .replace("__F_PISCINA__", foto("lazer-aereo", "Piscinas e quadras vistas do alto"))
+             .replace("__F_PISCINA__", foto("piscina", "Deck e piscina do Coral Village"))
              .replace("__F_ACADEMIA__", foto("academia", "Academia do Coral Village"))
              .replace("__F_CONFRARIA__", foto("confraria", "Espaço gourmet e churrasqueira"))
              .replace("__F_FESTA__", foto("salao-festas", "Salão de festas do Coral Village"))

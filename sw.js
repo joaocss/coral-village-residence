@@ -2,11 +2,11 @@
 // Faz o app instalável funcionar: cacheia a "casca" (abre rápido/offline no básico),
 // nunca cacheia a API, e recebe as notificações push (etapa 2).
 // Trocar a versao limpa o cache antigo de quem ja tem o app instalado.
-const CACHE = "coral-v2";
+const CACHE = "coral-v3";
 // Enderecos sem extensao: o site redireciona /painel.html para /painel, e uma
 // resposta redirecionada guardada no cache nao serve para navegacao offline.
 const SHELL = [
-  "/", "/entrar", "/painel", "/definir-senha",
+  "/", "/entrar", "/painel", "/definir-senha", "/offline",
   "/estilo.css", "/assets/site.js", "/assets/config.js", "/manifest.json",
   "/logo-simbolo.svg", "/favicon.svg", "/icon-192.png"
 ];
@@ -49,7 +49,7 @@ self.addEventListener("fetch", function (e) {
   const url = new URL(req.url);
   // Nunca intercepta API, outros dominios (Supabase/OpenAI/fontes) ou nao-GET.
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname.indexOf("/api/") === 0) return;
-  if (req.mode === "navigate") { e.respondWith(redePrimeiro(req, "/")); return; }
+  if (req.mode === "navigate") { e.respondWith(redePrimeiro(req, "/offline")); return; }
   if (/\.(js|css|json)$/.test(url.pathname)) { e.respondWith(redePrimeiro(req)); return; }
   // Imagens, fontes e bibliotecas: cache primeiro, atualiza em segundo plano.
   e.respondWith(caches.match(req).then(function (cached) {
