@@ -531,15 +531,15 @@ async function tratarContratosIngerir(request, env) {
 
   const cab = cabecalhoServico(env);
   try {
-    // reingestão limpa: apaga os trechos antigos deste contrato
-    await fetch(env.SUPABASE_URL + "/rest/v1/documentos?contrato_id=eq." + contratoId, {
-      method: "DELETE", headers: Object.assign({}, cab, { Prefer: "return=minimal" })
-    });
     const trechos = dividirTrechos(texto);
     if (!trechos.length) {
       return responderJson({ ok: true, trechos: 0, aviso: "PDF sem texto extraível (possivelmente digitalizado)." }, 200, origem);
     }
+    // Gera os vetores antes de apagar: se a OpenAI falhar, os trechos antigos continuam no RAG.
     const vetores = await embutirTrechos(env, trechos);
+    await fetch(env.SUPABASE_URL + "/rest/v1/documentos?contrato_id=eq." + encodeURIComponent(contratoId), {
+      method: "DELETE", headers: Object.assign({}, cab, { Prefer: "return=minimal" })
+    });
     const linhas = trechos.map(function (t, i) {
       return { conteudo: t, fonte: titulo, nivel_acesso: "contrato", contrato_id: contratoId, embedding: vetores[i] };
     });
@@ -1034,6 +1034,8 @@ async function tratarMonitorAcesso(request, env, ctx) {
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
+  // Sem perfil ativo nao registra: antes, qualquer token sujava o painel de monitoramento.
+  if (!papel) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   let nome = null;
   try { const b = await request.json(); nome = b && b.nome ? String(b.nome).slice(0, 120) : null; } catch (e) {}
   const p = inserirMonitor(env, "monitor_acessos", { usuario_id: u.id, papel: papel, nome: nome });
@@ -1263,14 +1265,15 @@ async function tratarAdmin(request, env, url) {
 
   if (url.pathname === "/api/admin/notificar" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
-    if (!b.email) return responderJson({ erro: "morador sem e-mail" }, 400, origem);
+    const destino = await emailCadastrado(env, b.email);
+    if (!destino) return responderJson({ erro: "morador sem e-mail cadastrado" }, 400, origem);
     if (!env.RESEND_API_KEY) return responderJson({ erro: "RESEND_API_KEY não configurada no Worker" }, 400, origem);
     const rotulo = b.tipo === "multa" ? "Multa" : "Advertência";
     const valorLinha = (b.tipo === "multa" && b.valor) ? "<p><strong>Valor:</strong> R$ " + Number(b.valor).toFixed(2) + "</p>" : "";
-    const html = "<p>Prezado(a) " + (b.nome || "morador") + ",</p>" +
+    const html = "<p>Prezado(a) " + escHtml(b.nome || "morador") + ",</p>" +
       "<p>Registramos uma <strong>" + rotulo.toLowerCase() + "</strong> referente à sua unidade no Coral Village Residence:</p>" +
-      "<p><strong>" + (b.titulo || "") + "</strong></p>" +
-      (b.descricao ? "<p>" + b.descricao + "</p>" : "") + valorLinha +
+      "<p><strong>" + escHtml(b.titulo || "") + "</strong></p>" +
+      (b.descricao ? "<p>" + escHtml(b.descricao) + "</p>" : "") + valorLinha +
       "<p>Em caso de dúvida ou recurso, procure a administração pelo WhatsApp " + TENANT.whatsapp + ".</p>" +
       "<p>— Administração · Coral Village Residence</p>";
     const r = await fetch("https://api.resend.com/emails", {
@@ -1278,7 +1281,7 @@ async function tratarAdmin(request, env, url) {
       headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         from: TENANT.emailFrom,
-        to: b.email, subject: rotulo + " — Coral Village Residence", html: html
+        to: destino, subject: rotulo + " — Coral Village Residence", html: html
       })
     });
     if (!r.ok) { let d = ""; try { d = JSON.stringify(await r.json()); } catch (e) {} return responderJson({ erro: "falha no envio: " + d }, 400, origem); }
@@ -1379,7 +1382,10 @@ async function tratarJuridicoNotificar(request, env) {
 
   let destinos = internos.slice();
   // No disparo, também vai o e-mail do morador (o conteúdo já é a notificação).
-  if (evento === "disparado" && b.morador_email) destinos.push(String(b.morador_email));
+  if (evento === "disparado" && b.morador_email) {
+    const doMorador = await emailCadastrado(env, b.morador_email);
+    if (doMorador) destinos.push(doMorador);
+  }
   destinos = Array.from(new Set(destinos));
   if (!destinos.length) return responderJson({ erro: "nenhum destinatário — cadastre e-mails de síndico/jurídico" }, 400, origem);
 
@@ -1396,7 +1402,8 @@ async function tratarEncomendaNotificar(request, env) {
   const papel = await papelDoUsuario(env, u.id);
   if (["portaria", "supervisor", "sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
-  if (!b.email) return responderJson({ ok: true, aviso: "morador sem e-mail cadastrado" }, 200, origem);
+  const destino = await emailCadastrado(env, b.email);
+  if (!destino) return responderJson({ ok: true, aviso: "morador sem e-mail cadastrado" }, 200, origem);
   const uni = b.unidade ? " (" + escHtml(b.unidade) + ")" : "";
   let assunto, html;
   if (b.tipo === "retirada") {
@@ -1421,13 +1428,32 @@ async function tratarEncomendaNotificar(request, env) {
       "<p>Retire na portaria no horário de funcionamento.</p>" +
       "<p>— Portaria · " + escHtml(TENANT.nome) + "</p>";
   }
-  const env_r = await enviarEmail(env, b.email, assunto, html);
+  const env_r = await enviarEmail(env, destino, assunto, html);
   if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
   return responderJson({ ok: true }, 200, origem);
 }
 
 // Lê a etiqueta da encomenda por IA de visão e devolve rastreio/transportadora/
 // unidade sugerida — a portaria só confere. Diferencial sobre concorrentes.
+// Acha "Bloco Numero" no texto lido da etiqueta e confere no cadastro. O mesmo
+// apartamento (ex.: 307) existe nos tres blocos: sem bloco identificado, ou se a
+// unidade nao existir, devolve vazio e a portaria escolhe a unidade.
+async function unidadeDaEtiqueta(env, texto) {
+  const t = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (!t.trim()) return "";
+  let unidades = [];
+  try { unidades = await sbGet(env, "unidades?select=bloco_nome,numero,identificador"); } catch (e) { return ""; }
+  const blocos = Array.from(new Set(unidades.map(function (u) { return u.bloco_nome; })));
+  const achados = blocos.filter(function (bl) {
+    const nome = bl.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return new RegExp("\\b" + nome + "\\b").test(t);
+  });
+  if (achados.length !== 1) return "";
+  const numeros = (t.match(/\b\d{1,4}\b/g) || []).map(function (n) { return n.length < 3 ? n.padStart(3, "0") : n; });
+  const candidatas = unidades.filter(function (u) { return u.bloco_nome === achados[0] && numeros.indexOf(String(u.numero)) >= 0; });
+  return candidatas.length === 1 ? candidatas[0].identificador : "";
+}
+
 async function tratarEncomendaLerEtiqueta(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
@@ -1446,7 +1472,9 @@ async function tratarEncomendaLerEtiqueta(request, env) {
     "transportadora (Correios, Mercado Livre, Amazon, Shopee, etc. — vazio se não souber), " +
     "unidade (bloco e número SOMENTE se o endereço na etiqueta trouxer explicitamente o apartamento, ex.: 'Bali 307' — " +
     "NÃO adivinhe a partir de códigos internos da transportadora como 'E-03', 'C 2/2', números de coleta; deixe vazio se não tiver certeza), " +
-    "descricao (breve, ex.: 'pacote pequeno'). Não invente; se não estiver legível, deixe vazio.";
+    "endereco (as linhas do endereço do destinatário exatamente como aparecem, incluindo bloco, torre e apartamento), " +
+    "descricao (só o que a etiqueta informa, como peso ou volume; vazio se não houver — não estime o tamanho). " +
+    "Não invente; se não estiver legível, deixe vazio.";
   try {
     const chat = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -1463,11 +1491,16 @@ async function tratarEncomendaLerEtiqueta(request, env) {
     const cj = await chat.json();
     let out = {};
     try { out = JSON.parse(cj.choices[0].message.content); } catch (e) { out = {}; }
+    const unidadeLida = [out.unidade, out.endereco].filter(Boolean).map(String).join(" ").slice(0, 300);
+    let rastreio = (out.rastreio ? String(out.rastreio) : "").trim();
+    if (/^[A-Za-z0-9 .-]+$/.test(rastreio)) rastreio = rastreio.replace(/[\s.-]+/g, "").toUpperCase();
     return responderJson({
       destinatario: (out.destinatario ? String(out.destinatario) : "").slice(0, 120),
-      rastreio: (out.rastreio ? String(out.rastreio) : "").slice(0, 60),
+      rastreio: rastreio.slice(0, 60),
       transportadora: (out.transportadora ? String(out.transportadora) : "").slice(0, 60),
-      unidade: (out.unidade ? String(out.unidade) : "").slice(0, 40),
+      // So devolve unidade que existe no cadastro; o texto lido vai a parte para a portaria conferir.
+      unidade: await unidadeDaEtiqueta(env, unidadeLida),
+      unidade_lida: (out.unidade ? String(out.unidade) : "").slice(0, 60),
       descricao: (out.descricao ? String(out.descricao) : "").slice(0, 120)
     }, 200, origem);
   } catch (e) {
@@ -1550,12 +1583,30 @@ async function tratarVeiculoConsultarPlaca(request, env) {
 //                 e confirma ao morador que a solicitação foi recebida.
 //   confirmada -> avisa o morador que foi aprovada.
 //   recusada   -> avisa o morador com o motivo.
+// E-mail de destinatario que vem da tela: um endereco so, e cadastrado como morador
+// ou login. Antes, qualquer endereco (ou lista) recebia e-mail com o remetente oficial.
+async function emailCadastrado(env, email) {
+  if (typeof email !== "string") return null;
+  const e = email.trim().toLowerCase();
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(e) || /[*%()]/.test(e)) return null;
+  const q = "?select=email&email=ilike." + encodeURIComponent(e);
+  const listas = await Promise.all([
+    sbGet(env, "moradores" + q).catch(function () { return []; }),
+    sbGet(env, "perfis" + q).catch(function () { return []; })
+  ]);
+  return listas[0].concat(listas[1]).some(function (x) { return String(x.email || "").trim().toLowerCase() === e; }) ? e : null;
+}
+
 async function tratarReservaNotificar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await exigirPerfilAtivo(request, env);
   if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   const evento = ["solicitada", "confirmada", "recusada"].indexOf(b.evento) === -1 ? "solicitada" : b.evento;
+  const gestaoReserva = ["portaria", "supervisor", "sindico", "subsindico", "administradora", "superadmin"].indexOf(u.papel) >= 0;
+  if (evento !== "solicitada" && !gestaoReserva) return responderJson({ erro: "sem permissão" }, 403, origem);
+  const destinoMorador = gestaoReserva ? await emailCadastrado(env, b.solicitante_email)
+    : (u.email ? String(u.email).toLowerCase() : null);
   const linha = function (rot, val) { return val ? "<p><strong>" + rot + ":</strong> " + escHtml(val) + "</p>" : ""; };
   const detalhes = linha("Área", b.area) + linha("Unidade", b.unidade) + linha("Data", b.data) + linha("Horário", b.hora) +
     linha("Solicitante", b.solicitante_nome);
@@ -1573,17 +1624,17 @@ async function tratarReservaNotificar(request, env) {
     await enviarPushParaPapeis(env, ["sindico", "subsindico", "supervisor", "administradora"],
       { title: "Nova reserva para aprovar", body: (b.area || "Reserva") + " · " + (b.unidade || ""), url: "/painel.html", tag: "reserva" });
     // 2) Confirmação ao morador.
-    if (b.solicitante_email) {
+    if (destinoMorador) {
       const htmlM = "<p>Olá " + escHtml(b.solicitante_nome || "morador") + ",</p>" +
         "<p>Recebemos a sua <strong>solicitação de reserva</strong>. Ela será analisada pela administração e você receberá o retorno por e-mail.</p>" +
         detalhes + "<p>— " + escHtml(TENANT.nome) + "</p>";
-      await enviarEmail(env, b.solicitante_email, "Solicitação de reserva recebida — " + TENANT.nome, htmlM);
+      await enviarEmail(env, destinoMorador, "Solicitação de reserva recebida — " + TENANT.nome, htmlM);
     }
     return responderJson({ ok: true, gestores: gestores.length }, 200, origem);
   }
 
   // confirmada / recusada -> ao morador.
-  if (!b.solicitante_email) return responderJson({ ok: true, aviso: "solicitante sem e-mail" }, 200, origem);
+  if (!destinoMorador) return responderJson({ ok: true, aviso: "solicitante sem e-mail cadastrado" }, 200, origem);
   let assunto, corpo;
   if (evento === "confirmada") {
     assunto = "Reserva aprovada — " + TENANT.nome;
@@ -1596,7 +1647,7 @@ async function tratarReservaNotificar(request, env) {
       (b.motivo ? "<p><strong>Motivo:</strong> " + escHtml(b.motivo) + "</p>" : "") +
       "<p>Em caso de dúvida, fale com a administração pelo WhatsApp " + TENANT.whatsapp + ".</p><p>— " + escHtml(TENANT.nome) + "</p>";
   }
-  const env_r = await enviarEmail(env, b.solicitante_email, assunto, corpo);
+  const env_r = await enviarEmail(env, destinoMorador, assunto, corpo);
   if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
   return responderJson({ ok: true }, 200, origem);
 }
@@ -1708,13 +1759,16 @@ async function tratarCadastroSolicitar(request, env) {
   let moradorId = null, matchExato = false, nomeBate = false;
   if (unidadeId) {
     try {
-      const ms = await sbGet(env, "moradores?select=id,nome,cpf,email,user_id&unidade_id=eq." + unidadeId);
+      const ms = await sbGet(env, "moradores?select=id,nome,cpf,email,tipo,user_id&unidade_id=eq." + unidadeId);
       for (const m of ms) {
         if (soDigitos(m.cpf) === cpf && !m.user_id) {
           moradorId = m.id;
           nomeBate = normNome(m.nome) === normNome(nome);
           const emailCadastrado = String(m.email || "").trim().toLowerCase();
-          if (nomeBate && emailCadastrado && emailCadastrado === email) matchExato = true;
+          // Só o cadastro de proprietário aprova sozinho: ele é feito pela gestão e o
+          // morador não consegue editá-lo. Inquilino e dependente podem ter sido
+          // cadastrados ou alterados por outro morador da unidade.
+          if (nomeBate && emailCadastrado && emailCadastrado === email && m.tipo === "proprietario") matchExato = true;
           break;
         }
       }
@@ -2453,8 +2507,8 @@ async function tratarFinanceiro(request, env) {
 // Assistente financeiro em linguagem natural — responde sobre os dados de FINANCEIRO.
 async function tratarFinanceiroPerguntar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
-  const u = await usuarioDoToken(request, env);
-  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const u = await exigirPerfilAtivo(request, env);
+  if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   let pergunta = (b && b.pergunta ? String(b.pergunta) : "").trim();
@@ -2591,11 +2645,12 @@ async function tratarCobrancaEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!(await papelCobranca(request, env))) return responderJson({ erro: "sem permissão" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
-  if (!b.email) return responderJson({ erro: "morador sem e-mail" }, 400, origem);
+  const destino = await emailCadastrado(env, b.email);
+  if (!destino) return responderJson({ erro: "morador sem e-mail cadastrado" }, 400, origem);
   const texto = (b && b.texto ? String(b.texto) : "").trim();
   if (!texto) return responderJson({ erro: "mensagem vazia" }, 400, origem);
   const html = "<div>" + texto.split("\n").map(function (p) { return p ? "<p>" + escHtml(p) + "</p>" : ""; }).join("") + "</div>";
-  const env_r = await enviarEmail(env, b.email, "Cobrança — " + TENANT.nome, html);
+  const env_r = await enviarEmail(env, destino, "Cobrança — " + TENANT.nome, html);
   if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
   return responderJson({ ok: true }, 200, origem);
 }
@@ -2984,19 +3039,26 @@ const ROTAS_COM_ARQUIVO = ["/api/encomenda/ler-etiqueta", "/api/veiculo/ler-plac
 const ROTAS_IA_LIMITADAS = ["/api/ia/redigir", "/api/chamados/triar", "/api/encomenda/ler-etiqueta",
   "/api/veiculo/ler-placa", "/api/financeiro/perguntar", "/api/financeiro/assistente", "/api/manutencao/assistente",
   "/api/contratos/chat", "/api/ia/chat", "/api/cobranca/regua", "/api/manutencao/extrair-doc",
-  "/api/manutencao/doc-extrair-plano", "/api/manutencao/doc-classificar", "/api/financeiro/extrair"];
+  "/api/manutencao/doc-extrair-plano", "/api/manutencao/doc-classificar", "/api/financeiro/extrair",
+  "/api/contratos/ingerir", "/api/ia/ingerir", "/api/manutencao/doc-ingerir"];
+// Rotas que disparam e-mail ou push com o remetente do condominio.
+const ROTAS_COM_EMAIL = ["/api/reserva/notificar", "/api/encomenda/notificar", "/api/cobranca/enviar",
+  "/api/admin/notificar", "/api/juridico/notificar", "/api/ocorrencia/notificar", "/api/comunicado/enviar"];
 
 async function barrarExcesso(request, env, caminho) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const teto = ROTAS_COM_ARQUIVO.indexOf(caminho) >= 0 ? 15 * 1024 * 1024 : 1024 * 1024;
-  if (Number(request.headers.get("content-length") || 0) > teto)
-    return responderJson({ erro: "conteúdo grande demais" }, 413, origem);
-  if (ROTAS_IA_LIMITADAS.indexOf(caminho) >= 0 && env.IA_LIMITER) {
+  // Sem Content-Length (corpo em stream) mede o corpo de uma copia; a rota le o original.
+  const tamanho = request.headers.get("content-length");
+  const bytes = tamanho !== null ? Number(tamanho) : (await request.clone().arrayBuffer()).byteLength;
+  if (bytes > teto) return responderJson({ erro: "conteúdo grande demais" }, 413, origem);
+  const tipoLimite = ROTAS_IA_LIMITADAS.indexOf(caminho) >= 0 ? "ia" : (ROTAS_COM_EMAIL.indexOf(caminho) >= 0 ? "email" : null);
+  if (tipoLimite && env.IA_LIMITER) {
     const ip = request.headers.get("cf-connecting-ip") || "anon";
     try {
-      const { success } = await env.IA_LIMITER.limit({ key: "ia:" + ip });
+      const { success } = await env.IA_LIMITER.limit({ key: tipoLimite + ":" + ip });
       if (!success) return responderJson({ erro: "limite",
-        mensagem: "Muitas solicitações à IA em pouco tempo. Aguarde um minuto e tente de novo." }, 429, origem);
+        mensagem: "Muitas solicitações em pouco tempo. Aguarde um minuto e tente de novo." }, 429, origem);
     } catch (e) { /* limitador indisponivel: nao bloqueia */ }
   }
   return null;
@@ -3275,6 +3337,13 @@ export default {
       return Response.redirect(url.origin + "/documentos.html", 302);
     }
     // Tudo mais: site estático
-    return env.ASSETS.fetch(request);
+    // Paginas do portal nao podem ser embutidas em outro site (clickjacking).
+    const pagina = await env.ASSETS.fetch(request);
+    const resposta = new Response(pagina.body, pagina);
+    resposta.headers.set("X-Frame-Options", "DENY");
+    resposta.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+    resposta.headers.set("X-Content-Type-Options", "nosniff");
+    resposta.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    return resposta;
   }
 };

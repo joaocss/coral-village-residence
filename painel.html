@@ -1733,7 +1733,7 @@
       });
       nav.style.display = disp.length > 1 ? "flex" : "none";
       // Abre direto na aba do endereço (#bloco-reservar), usada pelos atalhos do app.
-      const pedida = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+      let pedida = ""; try { pedida = decodeURIComponent((location.hash || "").replace(/^#/, "")); } catch (e) {}
       const inicial = disp.some(function (s) { return s.id === pedida; }) ? pedida : (disp.length ? disp[0].id : null);
       if (inicial) mostrar(inicial);
     }
@@ -1795,7 +1795,7 @@
         // (antes era redirecionado para admin-sistema.html — isso travava o painel para ele).
         // O atalho para a Administração do sistema (módulos) fica no topo (btn-admin-sys).
         if (PERFIL.ativo === false) {
-          await sb.auth.signOut();
+          await sairDoAparelho();
           $("carregando").textContent = "Seu acesso está desativado. Fale com a administração.";
           return;
         }
@@ -1913,7 +1913,7 @@
 
     // Sair deixa o aparelho limpo para o próximo usuário (tablet da portaria, celular
     // emprestado): cancela os avisos push deste aparelho e apaga os históricos da IA.
-    $("sair").addEventListener("click", async function () {
+    async function sairDoAparelho() {
       try {
         if ("serviceWorker" in navigator) {
           const reg = await navigator.serviceWorker.getRegistration();
@@ -1929,8 +1929,9 @@
           if (k.indexOf("cia_hist_") === 0 || k.indexOf("ia_hist_") === 0) localStorage.removeItem(k);
         });
       } catch (e) {}
-      await sb.auth.signOut(); location.replace("entrar.html");
-    });
+      try { await sb.auth.signOut(); } catch (e) {}
+    }
+    $("sair").addEventListener("click", async function () { await sairDoAparelho(); location.replace("entrar.html"); });
 
     // ---- Unidades + moradores ----
     async function carregarUnidades() {
@@ -4804,6 +4805,7 @@
             $("mfa-gate-ok").disabled = true; msg.textContent = "Verificando…"; msg.className = "msg";
             try {
               const fs = await sb.auth.mfa.listFactors();
+              if (fs.error) throw fs.error;
               const totp = fs.data && fs.data.totp && fs.data.totp[0];
               if (!totp) { gate.style.display = "none"; resolve(true); return; }
               const ch = await sb.auth.mfa.challenge({ factorId: totp.id });
@@ -4815,7 +4817,7 @@
           }
           $("mfa-gate-ok").onclick = tentar;
           inp.onkeydown = function (e) { if (e.key === "Enter") tentar(); };
-          $("mfa-gate-sair").onclick = async function () { try { await sb.auth.signOut(); } catch (e) {} location.replace("entrar.html"); };
+          $("mfa-gate-sair").onclick = async function () { await sairDoAparelho(); location.replace("entrar.html"); };
         });
       } catch (e) {
         $("carregando").textContent = "Não foi possível verificar a segurança da conta. Recarregue a página.";
@@ -6029,9 +6031,7 @@
       if (!f) { iaMsg.textContent = "Escolha a foto do pacote primeiro."; return; }
       $("pt-ler").disabled = true; iaMsg.textContent = "Lendo a etiqueta…";
       try {
-        const b64 = await new Promise(function (res, rej) {
-          const fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(f);
-        });
+        const b64 = await reduzirFoto(f, 1600);
         const r = await api("/api/encomenda/ler-etiqueta", "POST", { imagem: b64 });
         $("pt-ler").disabled = false;
         if (!r.ok) { iaMsg.textContent = "Não consegui ler: " + esc((r.dados && r.dados.erro) || "erro"); return; }
@@ -6040,28 +6040,27 @@
         if (d.transportadora && !$("pt-transp").value) $("pt-transp").value = d.transportadora;
         if (d.descricao && !$("pt-desc").value) $("pt-desc").value = d.descricao;
 
-        // 1) Caminho confiável: casar o NOME do destinatário com o cadastro de moradores
-        //    (a etiqueta da transportadora quase nunca traz o bloco/apto).
+        // 1) Unidade da etiqueta: o Worker só devolve uma que existe no cadastro.
         let casou = "";
+        const uni = d.unidade ? UNIDADES.find(function (x) { return (x.identificador || "").toLowerCase() === d.unidade.toLowerCase(); }) : null;
+        if (uni) {
+          $("pt-unidade").value = uni.id;
+          await carregarMoradoresPortaria();
+          casou = " Unidade: " + uni.identificador + ".";
+        }
+        // 2) Destinatário: dentro da unidade lida, ou no cadastro todo se a etiqueta não trouxe unidade.
         if (d.destinatario) {
-          const mor = await acharMoradorPorNome(d.destinatario);
+          const mor = await acharMoradorPorNome(d.destinatario, uni ? uni.id : null);
           if (mor) {
-            $("pt-unidade").value = mor.unidade_id;
-            await carregarMoradoresPortaria();      // popula PT_MORADORES + o select de morador
+            if (!uni) { $("pt-unidade").value = mor.unidade_id; await carregarMoradoresPortaria(); }
             $("pt-morador").value = mor.id;
-            const uni = UNIDADES.find(function (u) { return String(u.id) === String(mor.unidade_id); });
-            casou = " Destinatário: " + mor.nome + (uni ? " → " + uni.identificador : "") + " (confira).";
+            const u2 = UNIDADES.find(function (u) { return String(u.id) === String(mor.unidade_id); });
+            casou += " Destinatário: " + mor.nome + (u2 && !uni ? " → " + u2.identificador : "") + " (confira).";
           } else {
-            casou = ' Destinatário lido: "' + d.destinatario + '" — não encontrei no cadastro; selecione a unidade.';
+            casou += ' Destinatário lido: "' + d.destinatario + '"' + (uni ? " não está cadastrado nessa unidade; selecione o morador." : " não encontrei no cadastro; selecione a unidade.");
           }
         }
-        // 2) Fallback: só se não casou por nome, tenta a unidade textual (se a etiqueta trouxe).
-        if (!casou && d.unidade) {
-          const alvo = d.unidade.toLowerCase().replace(/\s+/g, " ").trim();
-          const u = UNIDADES.find(function (x) { return (x.identificador || "").toLowerCase() === alvo || (x.numero && alvo.indexOf(x.numero) > -1 && alvo.indexOf((x.bloco_nome || "").toLowerCase()) > -1); });
-          if (u) { $("pt-unidade").value = u.id; await carregarMoradoresPortaria(); casou = " Unidade sugerida: " + u.identificador + "."; }
-          else casou = " Sugestão de unidade: " + d.unidade + " (confira).";
-        }
+        if (!uni && d.unidade_lida) casou += " Endereço lido: " + d.unidade_lida + " (confira).";
         iaMsg.style.color = "var(--turq)";
         iaMsg.textContent = "Etiqueta lida — confira os campos." + casou;
       } catch (e) {
@@ -6101,21 +6100,36 @@
       return (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
         .replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
     }
-    async function acharMoradorPorNome(nomeEtiqueta) {
-      const alvo = normNome(nomeEtiqueta).split(" ").filter(function (w) { return w.length >= 2; });
+    // Casa o nome da etiqueta com o cadastro. Artigos ("da", "de") não contam: antes
+    // "Maria da Silva" casava com "Pedro da Silva". Exige 2 nomes iguais e um
+    // vencedor único; com unidade informada, procura só nela.
+    async function acharMoradorPorNome(nomeEtiqueta, unidadeId) {
+      const vazias = ["de", "da", "do", "das", "dos", "e", "di", "du"];
+      const significativas = function (t) { return normNome(t).split(" ").filter(function (w) { return w.length >= 2 && vazias.indexOf(w) === -1; }); };
+      const alvo = significativas(nomeEtiqueta);
       if (!alvo.length) return null;
-      const { data } = await sb.from("moradores").select("id,nome,email,unidade_id");
-      let melhor = null, melhorScore = 0;
+      let q = sb.from("moradores").select("id,nome,email,unidade_id");
+      if (unidadeId) q = q.eq("unidade_id", unidadeId);
+      const { data } = await q;
+      let melhor = null, melhorScore = 0, empate = false;
       (data || []).forEach(function (m) {
-        const palavras = normNome(m.nome).split(" ").filter(Boolean);
+        const palavras = significativas(m.nome);
         let score = 0;
         alvo.forEach(function (w) { if (palavras.indexOf(w) > -1) score++; });
-        if (score > melhorScore) { melhorScore = score; melhor = m; }
+        if (score > melhorScore) { melhorScore = score; melhor = m; empate = false; }
+        else if (score > 0 && score === melhorScore) empate = true;
       });
-      if (!melhor) return null;
-      // Aceita se casou >=2 nomes, ou 1 nome quando o cadastro tem nome curto (evita falso positivo).
-      const nPal = normNome(melhor.nome).split(" ").filter(Boolean).length;
-      return (melhorScore >= 2 || (melhorScore >= 1 && nPal <= 2)) ? melhor : null;
+      if (!melhor || empate) return null;
+      return (melhorScore >= 2 || (unidadeId && melhorScore >= 1)) ? melhor : null;
+    }
+    // Reduz a foto antes de mandar à IA: mais rápido, mais barato e sem dados do aparelho (EXIF).
+    async function reduzirFoto(arquivo, ladoMax) {
+      const bmp = await createImageBitmap(arquivo, { imageOrientation: "from-image" });
+      const escala = Math.min(1, ladoMax / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(bmp.width * escala); cv.height = Math.round(bmp.height * escala);
+      cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+      return cv.toDataURL("image/jpeg", 0.82);
     }
     var ENC_MAP = {};
     // Caminho da foto no bucket (novo = caminho direto; legado = extrai da URL pública).
@@ -6583,7 +6597,7 @@
       if (!data || !data.length) { tb.innerHTML = ""; $("sem-ob").style.display = "block"; return; }
       $("sem-ob").style.display = "none";
       tb.innerHTML = "<tr><th></th><th>Objeto</th><th>Local</th><th>Status</th><th></th></tr>" + data.map(function (o) {
-        const foto = o.foto_caminho ? '<a href="' + esc(o.foto_caminho) + '" target="_blank" rel="noopener"><img src="' + esc(o.foto_caminho) + '" style="width:44px;height:44px;object-fit:cover;border-radius:8px"></a>' : "—";
+        const foto = /^https?:\/\//i.test(o.foto_caminho || "") ? '<a href="' + esc(o.foto_caminho) + '" target="_blank" rel="noopener"><img src="' + esc(o.foto_caminho) + '" style="width:44px;height:44px;object-fit:cover;border-radius:8px"></a>' : "—";
         const chip = o.status === "entregue" ? '<span class="chip" style="color:#5c6f76;background:#eef1f0">Entregue' + (o.entregue_para ? " · " + esc(o.entregue_para) : "") + "</span>" : '<span class="chip" style="color:#17706F;background:#e7f3f1">Guardado</span>';
         let acao = "";
         if (CO_OBJETOS && o.status === "guardado") acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-obent="' + o.id + '">Marcar entregue</button> ';

@@ -171,10 +171,14 @@ INDEX = """
 """
 
 AREAS = [
-    ("lazer-aereo", "Piscinas", "8h–23h", "Área aquática para toda a família. Segunda-feira fechada para tratamento.", "Proibido vidro e animais"),
+    ("piscina", "Piscinas", "8h–23h", "Área aquática para toda a família. Segunda-feira fechada para tratamento.", "Proibido vidro e animais"),
     ("academia", "Academia", "24h", "Espaço fitness equipado, aberto a qualquer hora do dia.", "Proibido menores de 12 anos"),
     ("confraria", "Espaço gourmet", "Reservável", "Ambiente de confraternização com churrasqueira, para até 11 pessoas.", "8h às 22h"),
     ("espaco-mulher", "Espaço Mulher", "Reservável", "Espaço de estética e bem-estar das moradoras: massagem, lavagem, escovação e manicure.", "Sem taxa"),
+    ("beach-tennis", "Beach tennis", "5h30–22h", "Quadra de areia cercada, de uso diário, ao lado do campinho.", "Todos os dias"),
+    ("campinho", "Campinho", "5h30–22h", "Futebol society e atividades ao ar livre.", "Segunda em manutenção"),
+    ("salao-festas", "Salão de festas", "Reservável", "O maior espaço de eventos do condomínio, para até 80 pessoas.", "Silêncio a partir das 22h"),
+    ("car-wash", "Car wash", "Reservável", "Espaço com torneira e mangueira para lavar o carro, até 2 horas por reserva.", "Sem taxa"),
 ]
 
 BLOCOS = [
@@ -430,6 +434,42 @@ ESTRUTURA = topo_pagina(
         </div>
       </article>
 
+      <article class="card-foto">
+        <div class="foto"><span class="selo-canto">5h30 – 22h</span>__G_BEACH__</div>
+        <div class="corpo">
+          <h3>Quadra de beach tennis</h3>
+          <p>Quadra de areia cercada, ao lado do campinho.</p>
+          <ul class="regra-lista">
+            <li>Funcionamento das <strong>5h30 às 22h</strong>, todos os dias.</li>
+            <li>Sem interdição semanal fixa.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card-foto">
+        <div class="foto"><span class="selo-canto">Reservável</span>__G_CARWASH__</div>
+        <div class="corpo">
+          <h3>Car wash</h3>
+          <p>Espaço com torneira e mangueira para lavar o carro.</p>
+          <ul class="regra-lista">
+            <li>Reserva com <strong>48h de antecedência</strong>.</li>
+            <li>Uso de até <strong>2 horas</strong>, um veículo por vez.</li>
+            <li>Reserva <strong>sem taxa</strong>.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card-foto">
+        <div class="foto"><span class="selo-canto coral">24 horas</span>__G_MERCADO__</div>
+        <div class="corpo">
+          <h3>Minimercado autônomo</h3>
+          <p>Loja de conveniência operada pela Home Market, ao lado do Espaço Mulher.</p>
+          <ul class="regra-lista">
+            <li>Aberto <strong>24 horas</strong>, com pagamento no próprio terminal.</li>
+          </ul>
+        </div>
+      </article>
+
     </div>
   </div>
 </section>
@@ -440,12 +480,9 @@ ESTRUTURA = topo_pagina(
     <h2 class="centro">Outros cantos do condomínio</h2>
     <div class="grade g3 mt-40">
       <article class="card-foto"><div class="foto">__G_JOGOS__</div><div class="corpo"><h3>Sala de jogos</h3><p>Pebolim e aero hockey ao lado do espaço gourmet.</p></div></article>
-      <article class="card-foto"><div class="foto"><span class="selo-canto">5h30 – 22h</span>__G_BEACH__</div><div class="corpo"><h3>Quadra de beach tennis</h3><p>Quadra de areia cercada, de uso diário.</p></div></article>
-      <article class="card-foto"><div class="foto"><span class="selo-canto coral">24 horas</span>__G_MERCADO__</div><div class="corpo"><h3>Minimercado autônomo</h3><p>Home Market, ao lado do Espaço Mulher.</p></div></article>
       <article class="card-foto"><div class="foto">__G_JARDINS__</div><div class="corpo"><h3>Jardins</h3><p>Caminhos, palmeiras e pergolado com bancos entre os blocos.</p></div></article>
       <article class="card-foto"><div class="foto">__G_PERGOLADO__</div><div class="corpo"><h3>Pergolado</h3><p>Área de convivência com bancos e paisagismo.</p></div></article>
       <article class="card-foto"><div class="foto">__G_EXTERNA__</div><div class="corpo"><h3>Área externa do salão</h3><p>Gramado com balanço junto ao salão de festas.</p></div></article>
-      <article class="card-foto"><div class="foto"><span class="selo-canto">Reservável</span>__G_CARWASH__</div><div class="corpo"><h3>Car wash</h3><p>Espaço com torneira e mangueira para lavar o carro, reservado com 48h de antecedência.</p></div></article>
       <article class="card-foto"><div class="foto"><span class="selo-canto coral">24 horas</span>__G_ENTRADA__</div><div class="corpo"><h3>Entrada e portaria</h3><p>Acesso principal pela Alameda Barra Village, 163, com portaria 24 horas.</p></div></article>
       <article class="card-foto"><div class="foto">__G_ESTACIONAMENTO__</div><div class="corpo"><h3>Estacionamento</h3><p>Vagas em piso drenante e bicicletário junto às quadras.</p></div></article>
       <article class="card-foto"><div class="foto"><span class="selo-canto">Reservável</span>__G_SALAO__</div><div class="corpo"><h3>Salão de festas por fora</h3><p>Prédio do salão, ao lado do pergolado e do gramado com balanço.</p></div></article>
@@ -460,9 +497,6 @@ ESTRUTURA = topo_pagina(
     <span class="olho">Mais comodidades</span>
     <h2 class="centro">Serviços que completam o dia a dia</h2>
     <div class="grade g3 mt-40">
-      <div class="card"><span class="icone-caixa turq">__I_BEACH__</span><h3>Quadra de beach tennis</h3><p>Das 5h30 às 22h, todos os dias, sem interdição semanal fixa.</p><span class="tag tag-agua">Uso diário</span></div>
-      <div class="card"><span class="icone-caixa">__I_CARRO__</span><h3>Car wash</h3><p>Espaço para lavagem de veículos, com reserva de 48h de antecedência e uso de até 2 horas.</p><span class="tag">Sem taxa</span></div>
-      <div class="card"><span class="icone-caixa turq">__I_CARRINHO__</span><h3>Minimercado autônomo</h3><p>Loja de conveniência operada pela Home Market, ao lado do Espaço Mulher, aberta 24 horas.</p><span class="tag tag-agua">24h</span></div>
       <div class="card"><span class="icone-caixa">__I_CAMERA__</span><h3>Segurança &amp; CFTV</h3><p>Circuito fechado de câmeras cobrindo as áreas comuns, com portaria 24 horas.</p></div>
       <div class="card"><span class="icone-caixa turq">__I_CASA__</span><h3>Elevadores</h3><p>Presentes nos três blocos, com contrato de manutenção preventiva mensal.</p></div>
       <div class="card"><span class="icone-caixa">__I_ARVORE__</span><h3>Áreas verdes</h3><p>Paisagismo com manutenção contínua em todo o perímetro do condomínio.</p></div>
@@ -515,9 +549,6 @@ ESTRUTURA = (ESTRUTURA
              .replace("__G_MUSCULACAO__", foto("academia-musculacao", "Área de musculação da academia", extra='loading="lazy"'))
              .replace("__F_CAMPINHO__", foto("campinho", "Campinho society do Coral Village"))
              .replace("__F_MULHER__", foto("espaco-mulher", "Espaço Mulher"))
-             .replace("__I_BEACH__", ic("piscina"))
-             .replace("__I_CARRO__", ic("carro"))
-             .replace("__I_CARRINHO__", ic("carrinho"))
              .replace("__I_CAMERA__", ic("camera"))
              .replace("__I_CASA__", ic("casa"))
              .replace("__I_ARVORE__", ic("arvore")))

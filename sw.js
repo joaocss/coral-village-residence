@@ -2,7 +2,7 @@
 // Faz o app instalável funcionar: cacheia a "casca" (abre rápido/offline no básico),
 // nunca cacheia a API, e recebe as notificações push (etapa 2).
 // Trocar a versao limpa o cache antigo de quem ja tem o app instalado.
-const CACHE = "coral-v3";
+const CACHE = "coral-v4";
 // Enderecos sem extensao: o site redireciona /painel.html para /painel, e uma
 // resposta redirecionada guardada no cache nao serve para navegacao offline.
 const SHELL = [
@@ -29,7 +29,8 @@ self.addEventListener("activate", function (e) {
 });
 
 function guardar(req, res) {
-  if (res && res.ok && !res.redirected) {
+  // Endereco com query (ex.: definir-senha?token_hash=...) nao vai para o cache do aparelho.
+  if (res && res.ok && !res.redirected && !new URL(req.url).search) {
     const copia = res.clone();
     caches.open(CACHE).then(function (c) { c.put(req, copia); });
   }

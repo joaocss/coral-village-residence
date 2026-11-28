@@ -281,7 +281,7 @@ ASSIST_WIDGET = """<button class="assist-lanca" id="assistLanca" type="button" a
 def render_rodape(com_assistente=True):
     rod = RODAPE.replace("__ZAP__", ic("zap")).replace("__EMAIL__", ic("email")).replace("__TEL__", ic("telefone"))
     if com_assistente:
-        wid = (ASSIST_WIDGET.replace("__FAISCA__", ic("faisca"))
+        wid = (ASSIST_WIDGET.replace("__FAISCA__", mascote(alt="", classe="lanca-mascote") if tem_mascote() else ic("faisca"))
                             .replace("__CHAT__", mascote())
                             .replace("__ENVIA__", ic("envia")))
     else:
@@ -297,6 +297,11 @@ def foto(nome, alt, classe="", extra=""):
 
 # Mascote do Coral Assist: imagens/coral-assist-mascote.(webp|png).
 MASCOTE = "coral-assist-mascote"
+
+
+def tem_mascote():
+    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "imagens")
+    return any(os.path.exists(os.path.join(base, MASCOTE + ext)) for ext in (".png", ".webp"))
 
 
 def mascote(alt="Mascote do Coral Assist", classe="av-mascote"):

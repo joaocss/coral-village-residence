@@ -8,18 +8,18 @@ Atualizado em 28/11/2026. Para retomar o trabalho, comece por aqui.
 |---|---|
 | Segurança (lotes 1 a 3, 2FA no banco e no Worker, filtro da IA) | No ar e aplicado no Supabase |
 | Cadastro aberto no Supabase | Fechado |
-| Fotos novas das áreas comuns, galeria e foto da piscina | No ar |
+| Fotos novas: galeria com 12 fotos, piscina, entrada, capas dos blocos Capri e Maldivas | No ar |
 | Coral Assist | Reingerido; responde a confraria das 8h às 22h |
 | Preparação do app Android (manifest, ícone maskable, offline, atalhos, assetlinks) | No ar |
 | Troca do chat para o Claude Opus 5.5 | Pronta na branch local `ia-claude`, sem push |
-| Correções médias (limites de IA e tamanho, push, cron, erros) | Feitas, testadas, **sem commit** (ver abaixo) |
-| Documentos recebidos em 28/11 | Organizados em `documentos/`, **sem envio** ao portal |
+| Correções médias (limites de IA e tamanho, push, cron, erros) | No ar (commit `1c7f6bf`) |
+| Documentos recebidos em 28/11 | Organizados em `documentos/` e no git; **falta enviar** ao portal |
 
 Decisões tomadas: pacote do app `br.com.coralvillage.app`, nome "Coral Village Residence", conta pessoal na Google Play, confraria das 8h às 22h.
 
 Contas: Supabase do Coral na organização "Vila Coral" (perfil Escola do Chrome, `joao.sena.ufs@gmail.com`); Cloudflare na mesma conta; site e API no Cloudflare Workers (a Vercel não é usada).
 
-## O que ficou pronto e falta publicar
+## O que foi publicado em 28/11 (commit `1c7f6bf`)
 
 Correções médias da análise, testadas localmente:
 
@@ -32,17 +32,7 @@ Documentos copiados para `documentos/atas`, `documentos/comunicados` e `document
 
 Comunicados transcritos para o acervo local do Coral Assist (`rag/corpus/`, fora do git): crianças nas áreas comuns, mudanças pelo GRUVI, boletos da DSC e troca da terceirizada.
 
-Para publicar:
-
-```bash
-cd /Users/joaosena/Projetos/coral-village-residence && git add src/index.js painel.html wrangler.jsonc db/subir-documentos.py documentos/atas documentos/comunicados documentos/manutencao docs/PENDENCIAS.md pag_a.py estrutura.html imagens/entrada.jpg imagens/entrada.webp imagens/car-wash.jpg imagens/car-wash.webp imagens/estacionamento.jpg imagens/estacionamento.webp imagens/bloco-maldivas.jpg imagens/bloco-maldivas.webp imagens/bloco-capri.jpg imagens/bloco-capri.webp imagens/salao-fachada.jpg imagens/salao-fachada.webp imagens/espaco-mulher-massagem.jpg imagens/espaco-mulher-massagem.webp imagens/academia-musculacao.jpg imagens/academia-musculacao.webp && git commit -m "Limites de IA e tamanho, push seguro, cron sem alerta repetido, erros sem detalhe interno, documentos de 28/11 e fotos novas (car wash, entrada, estacionamento, blocos Capri e Maldivas, salão, massagem, musculação)"
-```
-
-```bash
-cd /Users/joaosena/Projetos/coral-village-residence && git push origin melhorias-portal && git checkout main && git merge --ff-only melhorias-portal && git push origin main && git checkout melhorias-portal
-```
-
-Depois do deploy, enviar os documentos ao portal e atualizar o Coral Assist (escrevem em produção):
+Falta rodar, porque escrevem em produção:
 
 ```bash
 cd /Users/joaosena/Projetos/coral-village-residence && .venv/bin/python db/subir-documentos.py
@@ -50,6 +40,21 @@ cd /Users/joaosena/Projetos/coral-village-residence && .venv/bin/python db/subir
 
 ```bash
 cd /Users/joaosena/Projetos/coral-village-residence && .venv/bin/python rag/ingerir.py --pasta rag/corpus && .venv/bin/python rag/ingerir.py --pasta rag/fatos --nao-limpar
+```
+
+## Rodada de 28/11 à noite (sem commit)
+
+Nova análise de segurança em `docs/ANALISE-SEGURANCA-2026-11-28.md`, com as correções; mascote do Coral Assist; beach tennis, car wash e minimercado como cards principais; página inicial com 8 áreas.
+
+1. Aplicar `db/seguranca-lote4.sql` no SQL Editor do Supabase (com a tradução do Chrome desligada).
+2. Commit e push:
+
+```bash
+cd /Users/joaosena/Projetos/coral-village-residence && git add -A . && git status --short && git commit -m "Seguranca lote 4, destinatarios de e-mail travados, etiqueta validada, mascote do Coral Assist e areas reorganizadas"
+```
+
+```bash
+cd /Users/joaosena/Projetos/coral-village-residence && git push origin melhorias-portal && git checkout main && git merge --ff-only melhorias-portal && git push origin main && git checkout melhorias-portal
 ```
 
 ## Pendências que dependem do João

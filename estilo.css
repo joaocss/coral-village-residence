@@ -571,6 +571,9 @@ table.dados .num { text-align: right; font-variant-numeric: tabular-nums; white-
 }
 .assist-lanca:hover { transform: translateY(-3px); box-shadow: 0 18px 44px rgba(232, 96, 76, .5); }
 .assist-lanca svg { width: 21px; height: 21px; }
+/* Mascote no botão flutuante: rosto do passarinho num círculo claro. */
+.assist-lanca picture { display: block; width: 34px; height: 34px; flex-shrink: 0; }
+.assist-lanca img.lanca-mascote { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; display: block; background: #FBF6F2; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
 .assist-lanca .ponto { width: 8px; height: 8px; border-radius: 50%; background: #6EE7A8; box-shadow: 0 0 0 3px rgba(110,231,168,.28); }
 
 .assist-painel {
