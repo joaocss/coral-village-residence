@@ -755,3 +755,14 @@ table.dados .num { text-align: right; font-variant-numeric: tabular-nums; white-
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   html { scroll-behavior: auto; }
 }
+
+/* Botão "Instalar app" (PWA): canto inferior esquerdo, longe do Coral Assist. */
+.pwa-instalar { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 890;
+  display: inline-flex; align-items: center; background: var(--marinho, #10333D); border-radius: 100px;
+  box-shadow: 0 8px 24px rgba(16, 51, 61, .28); }
+.pwa-instalar-btn { background: transparent; color: #fff; border: 0; cursor: pointer;
+  padding: 11px 6px 11px 16px; font: 600 14px "Poppins", system-ui, sans-serif; min-height: 44px; }
+.pwa-instalar-fechar { background: transparent; color: rgba(255,255,255,.75); border: 0; cursor: pointer;
+  width: 40px; min-height: 44px; font-size: 20px; line-height: 1; border-radius: 0 100px 100px 0; }
+.pwa-instalar-fechar:hover { color: #fff; }
+@media (max-width: 560px) { .pwa-instalar-btn { font-size: 13px; padding-left: 14px; } }

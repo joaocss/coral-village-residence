@@ -853,26 +853,35 @@
   })();
 })();
 
-/* PWA — botão "Instalar app" (aparece só quando o navegador permite instalar). */
+/* PWA — botão "Instalar app" (aparece só quando o navegador permite instalar).
+   Fica no canto inferior esquerdo: o direito é do botão do Coral Assist.
+   Fechado pelo "×", volta só depois de 15 dias. */
 (function () {
-  var dp = null, btn = null;
+  var dp = null, caixa = null, CHAVE = "pwa_instalar_fechado_ate";
+  function dispensado() {
+    try { return Number(localStorage.getItem(CHAVE) || 0) > Date.now(); } catch (e) { return false; }
+  }
+  function remover() { if (caixa) { caixa.remove(); caixa = null; } }
   function criarBotao() {
-    if (btn) return btn;
-    btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = "📲 Instalar app";
-    btn.setAttribute("style",
-      "position:fixed;right:16px;bottom:16px;z-index:9999;background:#E8604C;color:#fff;border:none;" +
-      "border-radius:24px;padding:12px 18px;font:600 14px Poppins,system-ui,sans-serif;" +
-      "box-shadow:0 6px 20px rgba(16,51,61,.25);cursor:pointer");
+    if (caixa || dispensado()) return;
+    caixa = document.createElement("div");
+    caixa.className = "pwa-instalar";
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "pwa-instalar-btn"; btn.textContent = "📲 Instalar app";
+    var fechar = document.createElement("button");
+    fechar.type = "button"; fechar.className = "pwa-instalar-fechar"; fechar.setAttribute("aria-label", "Fechar"); fechar.textContent = "×";
     btn.addEventListener("click", function () {
       if (!dp) return;
       dp.prompt();
-      dp.userChoice.finally(function () { dp = null; if (btn) { btn.remove(); btn = null; } });
+      dp.userChoice.finally(function () { dp = null; remover(); });
     });
-    (document.body || document.documentElement).appendChild(btn);
-    return btn;
+    fechar.addEventListener("click", function () {
+      try { localStorage.setItem(CHAVE, String(Date.now() + 15 * 86400000)); } catch (e) {}
+      remover();
+    });
+    caixa.appendChild(btn); caixa.appendChild(fechar);
+    (document.body || document.documentElement).appendChild(caixa);
   }
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); dp = e; criarBotao(); });
-  window.addEventListener("appinstalled", function () { if (btn) { btn.remove(); btn = null; } });
+  window.addEventListener("appinstalled", remover);
 })();

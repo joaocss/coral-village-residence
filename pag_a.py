@@ -441,7 +441,8 @@ ESTRUTURA = topo_pagina(
           <p>Quadra de areia cercada, ao lado do campinho.</p>
           <ul class="regra-lista">
             <li>Funcionamento das <strong>5h30 às 22h</strong>, todos os dias.</li>
-            <li>Sem interdição semanal fixa.</li>
+            <li>Uso livre, <strong>sem reserva</strong>; até 8 pessoas.</li>
+            <li>Uso exclusivo (ter a qui 16h às 21h30, sáb 8h às 12h): agendar na portaria com 24h.</li>
           </ul>
         </div>
       </article>
