@@ -1911,7 +1911,24 @@
       }
     }
 
+    // Sair deixa o aparelho limpo para o próximo usuário (tablet da portaria, celular
+    // emprestado): cancela os avisos push deste aparelho e apaga os históricos da IA.
     $("sair").addEventListener("click", async function () {
+      try {
+        if ("serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+          if (sub) {
+            await api("/api/push/cancelar", "POST", { endpoint: sub.endpoint }).catch(function () {});
+            await sub.unsubscribe().catch(function () {});
+          }
+        }
+      } catch (e) { /* sem push neste aparelho */ }
+      try {
+        Object.keys(localStorage).forEach(function (k) {
+          if (k.indexOf("cia_hist_") === 0 || k.indexOf("ia_hist_") === 0) localStorage.removeItem(k);
+        });
+      } catch (e) {}
       await sb.auth.signOut(); location.replace("entrar.html");
     });
 

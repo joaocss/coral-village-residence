@@ -144,6 +144,12 @@ const FINANCEIRO = {
 };
 
 function responderJson(dados, status, origem) {
+  // Texto de erro do Supabase/OpenAI fica no log do Worker, nao na resposta:
+  // ele pode revelar nomes de tabela, colunas e chaves de configuracao.
+  if (status >= 500 && dados && dados.detalhe !== undefined) {
+    console.log("[erro] " + (dados.erro || "") + " :: " + String(dados.detalhe).slice(0, 500));
+    dados = Object.assign({}, dados); delete dados.detalhe;
+  }
   return new Response(JSON.stringify(dados), {
     status: status,
     headers: {
@@ -1239,6 +1245,7 @@ async function tratarAdmin(request, env, url) {
     const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?id=eq." + b.id, {
       method: "PATCH", headers: cabecalhoServico(env), body: JSON.stringify(patch)
     });
+    if (r.ok && (patch.papel || patch.ativo === false)) await apagarPushDoUsuario(env, b.id);
     return responderJson({ ok: r.ok }, r.ok ? 200 : 500, origem);
   }
 
@@ -1250,6 +1257,7 @@ async function tratarAdmin(request, env, url) {
     // apaga o usuário de autenticação (ignora se já não existir) e depois o perfil
     await fetch(env.SUPABASE_URL + "/auth/v1/admin/users/" + b.id, { method: "DELETE", headers: cabecalhoServico(env) });
     const pr = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?id=eq." + b.id, { method: "DELETE", headers: cabecalhoServico(env) });
+    await apagarPushDoUsuario(env, b.id);
     return responderJson({ ok: pr.ok }, pr.ok ? 200 : 500, origem);
   }
 
@@ -2258,12 +2266,24 @@ async function rodarAlertasVencimento(env) {
   const hojeIso = agora.toISOString().slice(0, 10);
   function limiteIso(dias) { return new Date(agora.getTime() + dias * 86400000).toISOString().slice(0, 10); }
   let manut = [], lic = [];
-  try { manut = await sbGet(env, "manutencao_itens?select=sistema,acao,proximo_vencimento,responsavel_designado,alerta_dias&ativo=eq.true&proximo_vencimento=not.is.null&order=proximo_vencimento"); } catch (e) {}
-  try { lic = await sbGet(env, "licencas?select=nome,vencimento,status,alerta_dias&vencimento=not.is.null&order=vencimento"); } catch (e) {}
+  try { manut = await sbGet(env, "manutencao_itens?select=sistema,acao,proximo_vencimento,responsavel_designado,alerta_dias&ativo=eq.true&proximo_vencimento=not.is.null&order=proximo_vencimento"); } catch (e) { console.log("[cron] manutencoes: " + e.message); }
+  try { lic = await sbGet(env, "licencas?select=nome,vencimento,status,alerta_dias&vencimento=not.is.null&order=vencimento"); } catch (e) { console.log("[cron] licencas: " + e.message); }
   // Cada item é avisado dentro do SEU prazo de antecedência (default: manutenção 7, licença 30).
   manut = manut.filter(function (m) { var d = Number(m.alerta_dias); if (!(d >= 0)) d = 7; return String(m.proximo_vencimento).slice(0, 10) <= limiteIso(d); });
   lic = lic.filter(function (l) { var d = Number(l.alerta_dias); if (!(d >= 0)) d = 30; return String(l.vencimento).slice(0, 10) <= limiteIso(d); });
   if (!manut.length && !lic.length) return;
+  // Sem isso, um item vencido entrava no e-mail todo dia para sempre. Agora o resumo
+  // sai quando algum item entra no prazo de aviso, vence hoje ou venceu ontem, e às
+  // segundas-feiras como lembrete de tudo que segue pendente.
+  const ontemIso = new Date(agora.getTime() - 86400000).toISOString().slice(0, 10);
+  function mudouHoje(venc, dias) {
+    const v = String(venc).slice(0, 10);
+    const inicioAviso = new Date(new Date(v + "T12:00:00Z").getTime() - dias * 86400000).toISOString().slice(0, 10);
+    return v === hojeIso || v === ontemIso || inicioAviso === hojeIso;
+  }
+  const novidade = manut.some(function (m) { var d = Number(m.alerta_dias); return mudouHoje(m.proximo_vencimento, d >= 0 ? d : 7); }) ||
+    lic.some(function (l) { var d = Number(l.alerta_dias); return mudouHoje(l.vencimento, d >= 0 ? d : 30); });
+  if (!novidade && agora.getUTCDay() !== 1) return;
   function fmt(d) { try { const p = String(d).slice(0, 10).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; } catch (e) { return d; } }
   function sit(d) { return String(d).slice(0, 10) < hojeIso ? "VENCIDO" : "vence em breve"; }
   let html = "<p>Itens dentro do prazo de aviso configurado (ou já vencidos):</p>";
@@ -2910,13 +2930,15 @@ function tratarTurnstileSite(request, env) {
 }
 async function tratarPushInscrever(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
-  const u = await usuarioDoToken(request, env);
-  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const u = await exigirPerfilAtivo(request, env);
+  if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   const sub = b && b.subscription ? b.subscription : b;
   if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth)
     return responderJson({ erro: "inscrição inválida" }, 400, origem);
-  const papel = await papelDoUsuario(env, u.id);
+  // O Worker faz POST para esse endereco a cada aviso: so servicos de push reais.
+  if (!endpointDePushValido(sub.endpoint)) return responderJson({ erro: "inscrição inválida" }, 400, origem);
+  const papel = u.papel;
   const linha = { usuario_id: u.id, papel: papel, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth };
   const r = await fetch(env.SUPABASE_URL + "/rest/v1/push_inscricoes?on_conflict=endpoint", {
     method: "POST",
@@ -2926,15 +2948,58 @@ async function tratarPushInscrever(request, env) {
   if (!r.ok) return responderJson({ erro: "falha ao salvar", detalhe: (await r.text()).slice(0, 200) }, 500, origem);
   return responderJson({ ok: true }, 200, origem);
 }
+function endpointDePushValido(endpoint) {
+  try {
+    const u = new URL(String(endpoint));
+    if (u.protocol !== "https:") return false;
+    return /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/.test(u.hostname);
+  } catch (e) { return false; }
+}
+
+// Ao mudar papel, desativar ou excluir um login, as inscricoes de push dele saem:
+// o papel fica gravado na inscricao e o aviso da gestao seguiria chegando.
+async function apagarPushDoUsuario(env, usuarioId) {
+  await fetch(env.SUPABASE_URL + "/rest/v1/push_inscricoes?usuario_id=eq." + encodeURIComponent(usuarioId),
+    { method: "DELETE", headers: cabecalhoServico(env) });
+}
+
 async function tratarPushCancelar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await exigirPerfilAtivo(request, env);
   if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   if (!b || !b.endpoint) return responderJson({ erro: "endpoint ausente" }, 400, origem);
-  await fetch(env.SUPABASE_URL + "/rest/v1/push_inscricoes?endpoint=eq." + encodeURIComponent(b.endpoint),
-    { method: "DELETE", headers: cabecalhoServico(env) });
+  // So apaga a inscricao do proprio usuario (antes, qualquer login apagava a de outro).
+  await fetch(env.SUPABASE_URL + "/rest/v1/push_inscricoes?endpoint=eq." + encodeURIComponent(b.endpoint) +
+    "&usuario_id=eq." + encodeURIComponent(u.id), { method: "DELETE", headers: cabecalhoServico(env) });
   return responderJson({ ok: true }, 200, origem);
+}
+
+// Rotas que recebem foto ou documento inteiro; as demais recebem so formulario.
+const ROTAS_COM_ARQUIVO = ["/api/encomenda/ler-etiqueta", "/api/veiculo/ler-placa", "/api/contratos/ingerir",
+  "/api/ia/ingerir", "/api/financeiro/extrair", "/api/manutencao/extrair-doc", "/api/manutencao/doc-ingerir",
+  "/api/manutencao/doc-extrair-plano", "/api/manutencao/doc-classificar", "/api/manutencao/executar",
+  "/api/manutencao/corretiva"];
+// Rotas que chamam a IA a cada pedido (custo por chamada). O /api/chat tem limite proprio.
+const ROTAS_IA_LIMITADAS = ["/api/ia/redigir", "/api/chamados/triar", "/api/encomenda/ler-etiqueta",
+  "/api/veiculo/ler-placa", "/api/financeiro/perguntar", "/api/financeiro/assistente", "/api/manutencao/assistente",
+  "/api/contratos/chat", "/api/ia/chat", "/api/cobranca/regua", "/api/manutencao/extrair-doc",
+  "/api/manutencao/doc-extrair-plano", "/api/manutencao/doc-classificar", "/api/financeiro/extrair"];
+
+async function barrarExcesso(request, env, caminho) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const teto = ROTAS_COM_ARQUIVO.indexOf(caminho) >= 0 ? 15 * 1024 * 1024 : 1024 * 1024;
+  if (Number(request.headers.get("content-length") || 0) > teto)
+    return responderJson({ erro: "conteúdo grande demais" }, 413, origem);
+  if (ROTAS_IA_LIMITADAS.indexOf(caminho) >= 0 && env.IA_LIMITER) {
+    const ip = request.headers.get("cf-connecting-ip") || "anon";
+    try {
+      const { success } = await env.IA_LIMITER.limit({ key: "ia:" + ip });
+      if (!success) return responderJson({ erro: "limite",
+        mensagem: "Muitas solicitações à IA em pouco tempo. Aguarde um minuto e tente de novo." }, 429, origem);
+    } catch (e) { /* limitador indisponivel: nao bloqueia */ }
+  }
+  return null;
 }
 
 // Digital Asset Links: prova ao Android que o app br.com.coralvillage.app e este
@@ -2962,6 +3027,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/.well-known/assetlinks.json") return linksDoApp(env);
+    if (url.pathname.indexOf("/api/") === 0 && request.method === "POST") {
+      const barrado = await barrarExcesso(request, env, url.pathname);
+      if (barrado) return barrado;
+    }
     if (url.pathname === "/api/whatsapp") {
       if (request.method === "GET") {
         // Verificação do webhook (Meta envia hub.mode/hub.verify_token/hub.challenge)

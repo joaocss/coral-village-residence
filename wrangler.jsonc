@@ -20,6 +20,13 @@
       "name": "CHAT_LIMITER",
       "namespace_id": "2001",
       "simple": { "limit": 20, "period": 60 }
+    },
+    // Rotas de IA do painel (triagem, etiqueta, placa, assistentes): 60 por minuto por IP.
+    // Mais folgado que o chat porque a portaria e a gestão dividem o IP do condomínio.
+    {
+      "name": "IA_LIMITER",
+      "namespace_id": "2002",
+      "simple": { "limit": 60, "period": 60 }
     }
   ],
   // Cron diário (09:00 BRT = 12:00 UTC): alerta de manutenções/licenças a vencer.

@@ -445,6 +445,12 @@ ESTRUTURA = topo_pagina(
       <article class="card-foto"><div class="foto">__G_JARDINS__</div><div class="corpo"><h3>Jardins</h3><p>Caminhos, palmeiras e pergolado com bancos entre os blocos.</p></div></article>
       <article class="card-foto"><div class="foto">__G_PERGOLADO__</div><div class="corpo"><h3>Pergolado</h3><p>Área de convivência com bancos e paisagismo.</p></div></article>
       <article class="card-foto"><div class="foto">__G_EXTERNA__</div><div class="corpo"><h3>Área externa do salão</h3><p>Gramado com balanço junto ao salão de festas.</p></div></article>
+      <article class="card-foto"><div class="foto"><span class="selo-canto">Reservável</span>__G_CARWASH__</div><div class="corpo"><h3>Car wash</h3><p>Espaço com torneira e mangueira para lavar o carro, reservado com 48h de antecedência.</p></div></article>
+      <article class="card-foto"><div class="foto"><span class="selo-canto coral">24 horas</span>__G_ENTRADA__</div><div class="corpo"><h3>Entrada e portaria</h3><p>Acesso principal pela Alameda Barra Village, 163, com portaria 24 horas.</p></div></article>
+      <article class="card-foto"><div class="foto">__G_ESTACIONAMENTO__</div><div class="corpo"><h3>Estacionamento</h3><p>Vagas em piso drenante e bicicletário junto às quadras.</p></div></article>
+      <article class="card-foto"><div class="foto"><span class="selo-canto">Reservável</span>__G_SALAO__</div><div class="corpo"><h3>Salão de festas por fora</h3><p>Prédio do salão, ao lado do pergolado e do gramado com balanço.</p></div></article>
+      <article class="card-foto"><div class="foto">__G_MASSAGEM__</div><div class="corpo"><h3>Sala de massagem</h3><p>Ambiente reservado dentro do Espaço Mulher.</p></div></article>
+      <article class="card-foto"><div class="foto"><span class="selo-canto coral">24 horas</span>__G_MUSCULACAO__</div><div class="corpo"><h3>Musculação</h3><p>Estação de musculação, halteres e bolas de pilates na academia.</p></div></article>
     </div>
   </div>
 </section>
@@ -501,6 +507,12 @@ ESTRUTURA = (ESTRUTURA
              .replace("__G_JARDINS__", foto("jardins", "Jardins entre os blocos", extra='loading="lazy"'))
              .replace("__G_PERGOLADO__", foto("pergolado", "Pergolado com bancos", extra='loading="lazy"'))
              .replace("__G_EXTERNA__", foto("area-externa-salao", "Área externa do salão de festas", extra='loading="lazy"'))
+             .replace("__G_CARWASH__", foto("car-wash", "Car wash do Coral Village", extra='loading="lazy"'))
+             .replace("__G_ENTRADA__", foto("entrada", "Entrada principal e portaria", extra='loading="lazy"'))
+             .replace("__G_ESTACIONAMENTO__", foto("estacionamento", "Estacionamento e bicicletário", extra='loading="lazy"'))
+             .replace("__G_SALAO__", foto("salao-fachada", "Prédio do salão de festas", extra='loading="lazy"'))
+             .replace("__G_MASSAGEM__", foto("espaco-mulher-massagem", "Sala de massagem do Espaço Mulher", extra='loading="lazy"'))
+             .replace("__G_MUSCULACAO__", foto("academia-musculacao", "Área de musculação da academia", extra='loading="lazy"'))
              .replace("__F_CAMPINHO__", foto("campinho", "Campinho society do Coral Village"))
              .replace("__F_MULHER__", foto("espaco-mulher", "Espaço Mulher"))
              .replace("__I_BEACH__", ic("piscina"))

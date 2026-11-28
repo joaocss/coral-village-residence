@@ -55,6 +55,35 @@ MAPA = {
     # --- Financeiro (gestao) --------------------------------------------------
     "financeiro/boleto-segel-manutencao-predial-2026-09-21.pdf":
         ("Boleto — Segel Multi Soluções · manutenção predial · venc. 21/09/2026", "outro", "sindico"),
+
+    # --- Recebidos em 28/11/2026 (ver docs/ORGANIZACAO-DOCUMENTOS.md) ----------
+    # Atas e editais: todo condomino tem direito de ver.
+    "atas/ata-age-2025-11-25-registrada.pdf":
+        ("Ata da AGE de 25/11/2025 · registrada em cartório", "ata", "todos"),
+    "atas/edital-age-2026-05-27.pdf":
+        ("Edital de convocação · AGE de 27/05/2026", "comunicado", "todos"),
+    "atas/ata-age-2026-05-27-registrada.pdf":
+        ("Ata da AGE de 27/05/2026 · registrada em cartório", "ata", "todos"),
+    "atas/edital-age-2026-11-25.pdf":
+        ("Edital de convocação · AGE de 25/11/2026", "comunicado", "todos"),
+    # Comunicados aos moradores.
+    "comunicados/comunicado-criancas-areas-comuns-2026-08.pdf":
+        ("Comunicado · Crianças nas áreas comuns · 08/2026", "comunicado", "todos"),
+    "comunicados/comunicado-06-2026-troca-terceirizada.pdf":
+        ("Comunicado 06/2026 · Troca da empresa terceirizada", "comunicado", "todos"),
+    "comunicados/comunicado-mudancas-gruvi-2025-12.pdf":
+        ("Comunicado · Agendamento de mudanças pelo GRUVI", "comunicado", "todos"),
+    "comunicados/comunicado-dsc-boletos-2025-12.pdf":
+        ("Comunicado · Boletos pela DSC (garantidora)", "comunicado", "todos"),
+    # Manutencao: registros operacionais com dados de tecnicos e prepostos.
+    "manutencao/os-otis-elevador-tp100-2026-07.pdf":
+        ("OS OTIS · Elevador TP100 · preventiva 07/2026", "outro", "sindico"),
+    "manutencao/relatorio-segel-tarefa-77070618-2026-07-17.pdf":
+        ("Relatório Segel · bombas e lâmpadas · 17/07/2026", "outro", "sindico"),
+    "manutencao/certificado-limpeza-caixas-dagua-2026-11-09.pdf":
+        ("Certificado · Limpeza das caixas-d'água · 09/11/2026 (garantia de 6 meses)", "garantia", "sindico"),
+    "manutencao/certificado-destak-fossa-caixa-gordura.pdf":
+        ("Certificado · Coleta de fossa e caixa de gordura · Destak", "garantia", "sindico"),
 }
 
 
