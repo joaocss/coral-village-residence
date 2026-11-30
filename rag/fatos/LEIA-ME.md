@@ -52,3 +52,4 @@ python rag/ingerir.py --pasta rag/corpus --nao-limpar          # ingere a versã
 | Arquivo | Fato |
 |---|---|
 | `areas-comuns-horarios.md` | Horário de funcionamento de cada área comum, com destaque para a confraria (8h às 22h) |
+| `provedores-internet.md` | Telefones dos provedores de internet parceiros (H+, Play Net, Netiz, VelozNet, Digital Telecom) |
