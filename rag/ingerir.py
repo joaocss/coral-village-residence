@@ -222,17 +222,30 @@ def limpar_tabela(url, chave):
     resposta.raise_for_status()
 
 
+def postar_lote(url, chave, lote):
+    return requests.post(
+        f"{url}/rest/v1/documentos",
+        headers={"apikey": chave, "Authorization": f"Bearer {chave}",
+                 "Content-Type": "application/json", "Prefer": "return=minimal"},
+        json=lote,
+        timeout=120,
+    )
+
+
 def inserir(url, chave, linhas):
     for i in range(0, len(linhas), LOTE_INSERCAO):
         lote = linhas[i:i + LOTE_INSERCAO]
-        resposta = requests.post(
-            f"{url}/rest/v1/documentos",
-            headers={"apikey": chave, "Authorization": f"Bearer {chave}",
-                     "Content-Type": "application/json", "Prefer": "return=minimal"},
-            json=lote,
-            timeout=120,
-        )
-        resposta.raise_for_status()
+        resposta = postar_lote(url, chave, lote)
+        # Banco sem db/rag-peso-complementar.sql: grava sem a coluna; a migration
+        # marca esses trechos como complementares pelo nome quando rodar.
+        if resposta.status_code == 400 and "complementar" in resposta.text:
+            print("  aviso: o banco ainda nao tem a coluna 'complementar' "
+                  "(rode db/rag-peso-complementar.sql); gravando sem ela.")
+            for linha in linhas:
+                linha.pop("complementar", None)
+            resposta = postar_lote(url, chave, lote)
+        if not resposta.ok:
+            sys.exit(f"Supabase recusou o insert ({resposta.status_code}): {resposta.text[:300]}")
         print(f"  inseridos {min(i + LOTE_INSERCAO, len(linhas))}/{len(linhas)}")
 
 
