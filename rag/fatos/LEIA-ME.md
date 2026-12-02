@@ -8,6 +8,14 @@ Diferente de `rag/corpus/` (gerado por `preparar_corpus.py` e fora do Git), esta
 pasta é versionada: o que está aqui é revisado por pessoas e sobrevive a uma
 reconstrução do corpus.
 
+## Peso na busca
+
+Tudo o que não é documento-base (Convenção, Regimento, manuais, cartilha,
+legislação, tabela de garantias) entra como **complementar**: ganha bônus na
+busca do Coral Assist e o prompt manda preferi-lo quando divergir do
+documento-base. A regra pelo nome está em `PREFIXOS_BASE`, no `ingerir.py`; para
+forçar, use a linha `PESO: base` ou `PESO: complementar` no topo do arquivo.
+
 ## Quando usar
 
 Um documento oficial foi **alterado** (assembleia, aditamento do Regimento) e o
@@ -53,3 +61,4 @@ python rag/ingerir.py --pasta rag/corpus --nao-limpar          # ingere a versã
 |---|---|
 | `areas-comuns-horarios.md` | Horário de funcionamento de cada área comum, com destaque para a confraria (8h às 22h) |
 | `provedores-internet.md` | Telefones dos provedores de internet parceiros (H+, Play Net, Netiz, VelozNet, Digital Telecom) |
+| `notas-fiscais-equipamentos.md` | Onde ficam as notas fiscais dos equipamentos (com o síndico) e o fornecedor da churrasqueira |

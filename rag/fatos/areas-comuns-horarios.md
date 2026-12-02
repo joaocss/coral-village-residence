@@ -17,7 +17,7 @@ funcionamento da confraria, das piscinas, da academia nem de qualquer outra áre
 | Campinho | 5h30 às 22h | — | Uso com chuteira apropriada; segunda interditado para manutenção |
 | Beach tennis | 5h30 às 22h, todos os dias | 8 pessoas | Uso livre, sem reserva; agendamento na portaria só para uso exclusivo (ver abaixo) |
 | Salão de festas | Sob reserva | 80 pessoas | Reserva de 24h a 90 dias; taxa de 20% da taxa condominial ordinária; silêncio a partir das 22h |
-| Car wash | Sob reserva | 1 veículo | Antecedência de 48h; uso de até 2 horas; sem taxa |
+| Car wash | 8h às 20h, todos os dias, sob reserva no GRUVI | 1 veículo | Antecedência de 48h; uso de até 2 horas; sem taxa (ver abaixo) |
 | Espaço Mulher | Segunda a sexta 8h às 17h; sábado e domingo 8h às 14h | — | Reserva com 48h de antecedência; mínimo de 3h; sem taxa; chave na portaria |
 | Minimercado (Home Market) | 24 horas | — | Autônomo, ao lado do Espaço Mulher |
 
@@ -38,3 +38,20 @@ A quadra de beach tennis funciona **das 5h30 às 22h, todos os dias**, sem inter
 O agendamento só é exigido para **uso exclusivo** da quadra nestes horários: terças, quartas e quintas, das 16h às 21h30, e sábados, das 8h às 12h. Nesses casos a reserva é feita **na portaria**, por condômino maior de 18 anos, com 24 horas de antecedência, e a chave é retirada na portaria (Regimento Interno, art. 107). Cada uso dura no máximo 2 horas, prorrogáveis por 30 minutos se ninguém estiver esperando, e a quadra comporta até 8 pessoas.
 
 O horário "das 8h às 22h, mediante reserva pelo aplicativo", que aparece no art. 5º da Convenção de Condomínio, foi substituído pelo Regimento Interno aprovado depois. Vale o horário das 5h30 às 22h.
+
+## Car wash (lavagem de veículos)
+
+O car wash funciona **das 8h às 20h, todos os dias**, inclusive sábados, domingos
+e feriados, sempre **com reserva pelo aplicativo GRUVI**, feita com pelo menos
+48 horas de antecedência. Cada reserva vale por até 2 horas e comporta 1 veículo.
+
+Os horários que o GRUVI oferece para reserva são: 8h às 10h, 10h às 12h, 13h às
+15h, 15h às 17h, 17h às 19h e 19h às 20h. Não há horário de reserva entre 12h e 13h.
+
+O uso do car wash é **gratuito**: não há taxa de reserva (só o salão de festas
+tem taxa). A bomba de lavagem e os acessórios são retirados na portaria.
+
+Este horário substitui os anteriores: o "das 8h às 17h" do Regimento Interno
+(art. 158) e o "das 07h00 às 22h00" do art. 5º da Convenção de Condomínio não
+valem mais. A taxa de 4% da taxa condominial prevista no parágrafo único do
+art. 157 do Regimento Interno também não é cobrada.

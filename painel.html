@@ -717,7 +717,13 @@
         <div class="linha-form">
           <div class="campo"><label>Categoria (opcional)</label><input id="ia-categoria" type="text" placeholder="Ex.: manuais, atas, contratos"></div>
           <div class="campo"><label>Título (opcional — vale quando você envia 1 arquivo)</label><input id="ia-titulo" type="text" placeholder="Padrão: nome do arquivo"></div>
+          <div class="campo"><label>Quem vê no Coral Assist</label><select id="ia-nivel">
+            <option value="gestao">Só a gestão</option>
+            <option value="morador">Moradores logados</option>
+            <option value="publico">Todos, inclusive sem login</option>
+          </select></div>
         </div>
+        <p class="sub" style="margin:0 0 12px">O que for liberado aqui tem prioridade no Coral Assist sobre a Convenção, o Regimento e os manuais. Para mudar quem vê, envie o mesmo arquivo de novo com outra opção.</p>
         <div class="campo"><label>Arquivos</label><input id="ia-arquivos" type="file" multiple accept=".pdf,.txt,.md,.markdown,.csv,.xlsx"></div>
         <button class="acao" id="ia-subir">Enviar para a base</button>
         <div id="ia-subir-log" style="margin-top:12px"></div>
@@ -4693,6 +4699,7 @@
       if (!files.length) { log.innerHTML = '<div class="ia-flog err">Escolha ao menos um arquivo.</div>'; return; }
       const categoria = ($("ia-categoria").value || "").trim();
       const tituloUnico = ($("ia-titulo").value || "").trim();
+      const nivel = $("ia-nivel").value || "gestao";
       $("ia-subir").disabled = true; log.innerHTML = "";
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
@@ -4704,7 +4711,7 @@
           if (!texto || !texto.trim()) { linha.className = "ia-flog err"; linha.textContent = '"' + f.name + '": sem texto extraível (escaneado?). Pulei.'; continue; }
           linha.textContent = 'Enviando "' + titulo + '"…';
           const hash = await hashArquivoIa(f);
-          const r = await api("/api/ia/ingerir", "POST", { titulo: titulo, nome_arquivo: f.name, hash_arquivo: hash, categoria: categoria, texto: texto });
+          const r = await api("/api/ia/ingerir", "POST", { titulo: titulo, nome_arquivo: f.name, hash_arquivo: hash, categoria: categoria, nivel_acesso: nivel, texto: texto });
           const d = r.dados || {};
           if (!r.ok) { linha.className = "ia-flog err"; linha.textContent = '"' + titulo + '": ' + (d.detalhe || d.erro || "falha"); continue; }
           if (d.status === "duplicado") { linha.className = "ia-flog dup"; linha.textContent = '"' + titulo + '": idêntico ao que já está ativo — nada reprocessado.'; }
@@ -4721,10 +4728,12 @@
       const docs = (r.ok && Array.isArray(r.dados)) ? r.dados : [];
       if (!docs.length) { tb.innerHTML = ""; $("ia-vazio").style.display = "block"; return; }
       $("ia-vazio").style.display = "none";
-      tb.innerHTML = "<tr><th>Documento</th><th>Categoria</th><th>Trechos</th><th>Atualizado</th><th></th></tr>" + docs.map(function (d) {
+      const rotNivel = { gestao: "Só a gestão", morador: "Moradores", publico: "Todos" };
+      tb.innerHTML = "<tr><th>Documento</th><th>Categoria</th><th>Coral Assist</th><th>Trechos</th><th>Atualizado</th><th></th></tr>" + docs.map(function (d) {
         const rea = d.reaproveitados ? ' <span class="vazio" style="font-size:11px">(' + d.reaproveitados + " reaprov.)</span>" : "";
         const ver = d.versao ? ' <span class="tag ok2">v' + d.versao + "</span>" : "";
         return "<tr><td><strong>" + esc(d.titulo) + "</strong>" + ver + "</td><td>" + esc(d.categoria || "—") +
+          "</td><td>" + esc(rotNivel[d.nivel_acesso] || "Só a gestão") +
           "</td><td>" + (d.trechos || 0) + rea + "</td><td>" + fmtData(d.atualizado_em) +
           '</td><td><button class="lixo" data-ia-excluir="' + d.id + '" title="Excluir da base">🗑</button></td></tr>';
       }).join("");

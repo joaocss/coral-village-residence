@@ -118,16 +118,18 @@ def hash_hex(texto):
 
 
 # ---------- ingestao incremental de um documento ----------
-def ingerir_arquivo(cliente, modelo, url, chave, caminho, titulo, categoria):
+def ingerir_arquivo(cliente, modelo, url, chave, caminho, titulo, categoria, nivel):
     with open(caminho, "rb") as f:
         hash_arquivo = hashlib.sha256(f.read()).hexdigest()
 
     # acha ou cria o documento (por titulo, case-insensitive)
     achados = sb_get(url, chave,
-                     f"ia_documentos?select=id,id_versao_ativa&excluido_em=is.null&titulo=ilike.{requests.utils.quote(titulo)}")
+                     f"ia_documentos?select=id,id_versao_ativa,nivel_acesso&excluido_em=is.null&titulo=ilike.{requests.utils.quote(titulo)}")
     doc = achados[0] if achados else sb_post(url, chave, "ia_documentos",
-                                             {"titulo": titulo, "categoria": categoria})[0]
+                                             {"titulo": titulo, "categoria": categoria, "nivel_acesso": nivel})[0]
     doc_id = doc["id"]
+    if doc.get("nivel_acesso") != nivel:
+        sb_patch(url, chave, f"ia_documentos?id=eq.{doc_id}", {"nivel_acesso": nivel})
 
     # P1 - idempotencia: versao ATIVA com mesmo hash de arquivo => nada a fazer
     iguais = sb_get(url, chave,
@@ -207,6 +209,8 @@ def main():
     g.add_argument("--arquivo", help="um unico arquivo")
     ap.add_argument("--categoria", default="geral", help="categoria dos documentos (padrao: geral)")
     ap.add_argument("--titulo", help="titulo (so vale com --arquivo; padrao: nome do arquivo)")
+    ap.add_argument("--nivel", default="gestao", choices=["gestao", "morador", "publico"],
+                    help="quem recebe os trechos no Coral Assist (padrao: gestao)")
     args = ap.parse_args()
 
     url = exigir("SUPABASE_URL").rstrip("/")
@@ -222,7 +226,7 @@ def main():
         titulo = (args.titulo if (args.arquivo and args.titulo) else rotulo_do_nome(nome))
         print(f"\n{nome} -> \"{titulo}\"")
         try:
-            ingerir_arquivo(cliente, modelo, url, chave, caminho, titulo, args.categoria)
+            ingerir_arquivo(cliente, modelo, url, chave, caminho, titulo, args.categoria, args.nivel)
             ok += 1
         except Exception as erro:
             print(f"  ! falha: {erro}")

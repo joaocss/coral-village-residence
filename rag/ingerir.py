@@ -72,13 +72,26 @@ def rotulo_do_nome(nome_arquivo):
 
 
 NIVEIS_VALIDOS = {"publico", "morador", "gestao", "sindico"}
+PESOS_VALIDOS = {"base", "complementar"}
+
+# Documentos-base: o que veio da construtora e da assembleia de instalacao.
+# Todo o resto (fatos, comunicados, atendimento) entrou depois para corrigir ou
+# completar esses documentos e ganha prioridade na busca do Coral Assist.
+PREFIXOS_BASE = ("convencao", "regimento", "manual-", "cartilha", "legislacao-", "tabela-de-garantias")
+
+
+def eh_complementar(nome_arquivo, peso):
+    if peso:
+        return peso == "complementar"
+    return not nome_arquivo.lower().startswith(PREFIXOS_BASE)
 
 
 def ler_documentos(pasta):
-    """Retorna lista de (texto, fonte, nivel, documento) para cada arquivo .md/.txt.
+    """Retorna lista de (texto, fonte, nivel, documento, complementar) por arquivo .md/.txt.
 
-    Lê no topo do arquivo as linhas opcionais "FONTE: ..." e "NIVEL: ...".
-    Sem FONTE, o rótulo vem do nome. Sem NIVEL, assume 'publico'.
+    Lê no topo do arquivo as linhas opcionais "FONTE: ...", "NIVEL: ..." e "PESO: ...".
+    Sem FONTE, o rótulo vem do nome. Sem NIVEL, assume 'publico'. Sem PESO,
+    decide pelo nome (PREFIXOS_BASE).
     """
     if not os.path.isdir(pasta):
         sys.exit(f"Pasta nao encontrada: {pasta}")
@@ -95,8 +108,9 @@ def ler_documentos(pasta):
             texto = arquivo.read().lstrip()
         fonte = rotulo_do_nome(nome)
         nivel = "publico"
-        # consome ate duas linhas de cabecalho (FONTE:/NIVEL:) em qualquer ordem
-        for _ in range(2):
+        peso = None
+        # consome ate tres linhas de cabecalho (FONTE:/NIVEL:/PESO:) em qualquer ordem
+        for _ in range(3):
             partes = texto.split("\n", 1)
             cabecalho = partes[0].strip()
             chave = cabecalho.upper()
@@ -108,10 +122,14 @@ def ler_documentos(pasta):
                 if candidato not in NIVEIS_VALIDOS:
                     sys.exit(f"{nome}: NIVEL '{candidato}' invalido. Use um de: {', '.join(sorted(NIVEIS_VALIDOS))}.")
                 nivel = candidato
+            elif chave.startswith("PESO:"):
+                peso = cabecalho.split(":", 1)[1].strip().lower()
+                if peso not in PESOS_VALIDOS:
+                    sys.exit(f"{nome}: PESO '{peso}' invalido. Use base ou complementar.")
             else:
                 break
             texto = partes[1] if len(partes) > 1 else ""
-        documentos.append((texto.strip(), fonte, nivel, nome))
+        documentos.append((texto.strip(), fonte, nivel, nome, eh_complementar(nome, peso)))
     if not documentos:
         sys.exit(f"Nenhum .md/.txt em {pasta}.")
     return documentos
@@ -237,14 +255,15 @@ def main():
     documentos = ler_documentos(args.pasta)
 
     trechos, metadados = [], []
-    for texto, fonte, nivel, nome in documentos:
+    for texto, fonte, nivel, nome, complementar in documentos:
         pares = rotular_trechos(texto, fonte)
         for parte, fonte_especifica in pares:
             trechos.append(parte)
-            metadados.append((fonte_especifica, nivel, nome))
+            metadados.append((fonte_especifica, nivel, nome, complementar))
         com_artigo = sum(1 for _, f in pares if " · Art. " in f)
         extra = f" ({com_artigo} com artigo)" if com_artigo else ""
-        print(f"  {nome}: {len(pares)} trecho(s){extra} [fonte base: {fonte} | nivel: {nivel}]")
+        peso = "complementar" if complementar else "base"
+        print(f"  {nome}: {len(pares)} trecho(s){extra} [fonte base: {fonte} | nivel: {nivel} | {peso}]")
 
     print(f"\nTotal: {len(trechos)} trechos. Gerando embeddings ...")
     inicio = time.time()
@@ -253,7 +272,7 @@ def main():
     linhas = [
         {"conteudo": trechos[i], "fonte": metadados[i][0],
          "nivel_acesso": metadados[i][1], "documento": metadados[i][2],
-         "embedding": vetores[i]}
+         "complementar": metadados[i][3], "embedding": vetores[i]}
         for i in range(len(trechos))
     ]
 

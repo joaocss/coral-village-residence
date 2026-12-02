@@ -13,8 +13,13 @@
 
 const MODELO_CHAT_PADRAO = "gpt-4o-mini";
 const MODELO_EMBEDDING_PADRAO = "text-embedding-3-small";
-const QTD_TRECHOS = 5;
+const QTD_TRECHOS = 6;
 const LIMITE_SIMILARIDADE = 0.25;
+// Fatos curados, comunicados e o que a gestão sobe no painel corrigem os
+// documentos-base; o bônus faz esses trechos subirem na ordem da busca.
+const BONUS_COMPLEMENTAR = 0.08;
+const PAPEIS_GESTAO = ["sindico", "subsindico", "gestao", "superadmin"];
+const PAPEIS_GESTAO_DOCS = ["administradora", "supervisor", "sindico", "subsindico", "superadmin"];
 const MAX_CARACTERES_PERGUNTA = 500;
 
 // ============================================================
@@ -72,8 +77,18 @@ const INSTRUCAO_SISTEMA = [
   "tennis, o car wash e o Espaço Mulher são independentes entre si. Se os trechos",
   "não trouxerem o horário DAQUELA área especificamente, diga que não encontrou e",
   "oriente confirmar com a administração; não deduza por analogia nem pelo horário",
-  "geral de silêncio. Quando dois trechos derem horários diferentes para a mesma",
-  "área, use o do documento mais recente e diga qual é a data/versão que valeu.",
+  "geral de silêncio.",
+  "(f) TRECHOS COMPLEMENTARES: trechos com a marca COMPLEMENTAR no rótulo vêm de",
+  "fatos curados, comunicados ou arquivos que a administração acrescentou depois",
+  "da Convenção, do Regimento e dos manuais. Eles atualizam esses documentos: quando",
+  "um trecho COMPLEMENTAR e um trecho da Convenção, do Regimento ou de um manual",
+  "divergirem (horário, taxa, prazo, regra), responda pelo COMPLEMENTAR e não",
+  "mencione o valor antigo como vigente. Se o próprio trecho complementar disser",
+  "que substitui um artigo, siga isso. Nunca escreva a palavra COMPLEMENTAR na resposta.",
+  "(g) ONDE ENCONTRAR UM DOCUMENTO: se houver o trecho 'Documentos do painel do",
+  "portal' e o documento pedido estiver nessa lista, diga que ele está na seção",
+  "Documentos do painel (área logada do portal), com o título exato. Se não estiver",
+  "na lista nem nos outros trechos, diga que não está publicado e oriente pedir à administração.",
   "Sempre que um trecho trouxer um site oficial (URL) ou um número de WhatsApp,",
   "apresente-o como LINK CLICÁVEL (<a href=\"...\">). Para WhatsApp, use https://wa.me/<DDI><numero>.",
   "Formate a resposta em HTML simples usando apenas <p>, <ul>, <li>, <strong> e <a>.",
@@ -190,7 +205,7 @@ function sanitizarHistorico(historico) {
 // contexto + fontes. Sem trecho relevante retorna null (o chamador responde
 // "não sei", nunca inventa). `fontes` traz os rótulos distintos no nível de
 // artigo (até 4); `fonte` é o rótulo-base agregado (compat de log).
-async function prepararRag(env, pergunta, niveis, historico) {
+async function prepararRag(env, pergunta, niveis, historico, extra) {
   historico = Array.isArray(historico) ? historico : [];
   // Para follow-ups ("e o prazo dele?"), enriquece a consulta com a última
   // pergunta do usuário — melhora a recuperação sem depender só do pronome.
@@ -212,42 +227,74 @@ async function prepararRag(env, pergunta, niveis, historico) {
   if (!emb.ok) throw new Error("embedding " + emb.status);
   const vetor = (await emb.json()).data[0].embedding;
 
-  const busca = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/buscar_documentos", {
-    method: "POST",
-    headers: {
-      "apikey": env.SUPABASE_SERVICE_KEY,
-      "Authorization": "Bearer " + env.SUPABASE_SERVICE_KEY,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      consulta_embedding: vetor,
-      qtd: QTD_TRECHOS,
-      limite_similaridade: LIMITE_SIMILARIDADE,
-      niveis: niveis
-    })
-  });
-  if (!busca.ok) throw new Error("supabase " + busca.status);
-  const trechos = await busca.json();
-  if (!Array.isArray(trechos) || trechos.length === 0) return null;
+  let trechos = await buscarTrechosChat(env, vetor, niveis);
+  if (extra) trechos = trechos.concat([extra]);
+  if (trechos.length === 0) return null;
 
   const contexto = trechos
     .map(function (t, i) {
-      return "[" + (i + 1) + "] (" + (t.fonte || "documento") + ")\n" + t.conteudo;
+      const marca = t.complementar ? " · COMPLEMENTAR" : "";
+      return "[" + (i + 1) + "] (" + (t.fonte || "documento") + marca + ")\n" + t.conteudo;
     })
     .join("\n\n");
   // Fontes ricas: rótulos distintos no nível de artigo (até 4), preservando "§/Art.".
   const fontes = [];
-  trechos.forEach(function (t) {
+  const citaveis = trechos.filter(function (t) { return t.origem !== "portal"; });
+  citaveis.forEach(function (t) {
     const f = (t.fonte || "documento").trim();
     if (f && fontes.indexOf(f) === -1) fontes.push(f);
   });
   // Rótulo-base agregado (sem "· Art"), até 2 — usado no log/registro.
   const bases = [];
-  trechos.forEach(function (t) {
+  citaveis.forEach(function (t) {
     const b = (t.fonte || "documento").split(" · Art")[0].trim();
     if (b && bases.indexOf(b) === -1) bases.push(b);
   });
   return { contexto: contexto, fonte: bases.slice(0, 2).join(" · "), fontes: fontes.slice(0, 4) };
+}
+
+// Busca única: acervo + Base de Conhecimento + manutenção, filtrados por nível
+// no banco, com bônus para complementares. Se a migration
+// db/rag-peso-complementar.sql ainda não rodou, cai na busca antiga.
+async function buscarTrechosChat(env, vetor, niveis) {
+  const cabecalho = {
+    "apikey": env.SUPABASE_SERVICE_KEY,
+    "Authorization": "Bearer " + env.SUPABASE_SERVICE_KEY,
+    "Content-Type": "application/json"
+  };
+  let busca = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/buscar_trechos_chat", {
+    method: "POST", headers: cabecalho,
+    body: JSON.stringify({ consulta_embedding: vetor, qtd: QTD_TRECHOS,
+      limite_similaridade: LIMITE_SIMILARIDADE, niveis: niveis, bonus_complementar: BONUS_COMPLEMENTAR })
+  });
+  if (busca.status === 404) {
+    busca = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/buscar_documentos", {
+      method: "POST", headers: cabecalho,
+      body: JSON.stringify({ consulta_embedding: vetor, qtd: QTD_TRECHOS,
+        limite_similaridade: LIMITE_SIMILARIDADE, niveis: niveis })
+    });
+  }
+  if (!busca.ok) throw new Error("supabase " + busca.status);
+  const trechos = await busca.json();
+  return Array.isArray(trechos) ? trechos : [];
+}
+
+// Documentos da seção Documentos do painel não têm texto vetorizado; o chat
+// recebe a lista do que a pessoa pode abrir, para saber apontar onde está.
+const RE_PEDE_DOCUMENTO = /document|arquivo|ata\b|atas\b|edital|comunicad|nota fiscal|notas fiscais|\bnf\b|boleto|relat[oó]rio|certificad|laudo|planta|manual|garantia|onde (encontro|acho|vejo|baixo|est[aá])|baixar|pdf/i;
+async function listaDocumentosPortal(env, papel, pergunta) {
+  if (!papel || !RE_PEDE_DOCUMENTO.test(pergunta)) return null;
+  const filtro = PAPEIS_GESTAO_DOCS.indexOf(papel) === -1 ? "&alcance=eq.todos" : "";
+  let docs;
+  try {
+    docs = await sbGet(env, "documentos_portal?select=titulo,categoria,criado_em" + filtro + "&order=criado_em.desc&limit=60");
+  } catch (e) { return null; }
+  if (!Array.isArray(docs) || !docs.length) return null;
+  const linhas = docs.map(function (d) {
+    return "- " + d.titulo + " (" + d.categoria + ", publicado em " + String(d.criado_em || "").slice(0, 10) + ")";
+  });
+  return { fonte: "Documentos do painel do portal", complementar: true, origem: "portal",
+    conteudo: "Documentos que esta pessoa pode abrir na seção Documentos do painel do portal (área logada):\n" + linhas.join("\n") };
 }
 
 // Passo 2: monta as mensagens do chat (system + histórico + TRECHOS/pergunta).
@@ -264,8 +311,8 @@ function mensagensChat(instrucao, historico, pergunta, contexto) {
 
 // RAG não-streaming (usado por contratos e como fallback). Retorna
 // { resposta, fonte, fontes } ou { resposta: null }.
-async function responderRag(env, pergunta, niveis, instrucao, historico) {
-  const prep = await prepararRag(env, pergunta, niveis, historico);
+async function responderRag(env, pergunta, niveis, instrucao, historico, extra) {
+  const prep = await prepararRag(env, pergunta, niveis, historico, extra);
   if (!prep) return { resposta: null };
   const chat = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -295,7 +342,7 @@ async function responderRag(env, pergunta, niveis, instrucao, historico) {
 // RAG streaming (NDJSON): emite {d: "delta"} por token e, no fim,
 // {done:true, fonte, fontes}. Sem trecho relevante emite {done:true, resposta:null}.
 // Registra a pergunta no monitor ao encerrar (com o texto acumulado).
-function responderRagStream(env, ctx, meta, pergunta, niveis, instrucao, historico, origem) {
+function responderRagStream(env, ctx, meta, pergunta, niveis, instrucao, historico, origem, extra) {
   const headers = {
     "Content-Type": "application/x-ndjson; charset=utf-8",
     "Access-Control-Allow-Origin": origem,
@@ -310,7 +357,7 @@ function responderRagStream(env, ctx, meta, pergunta, niveis, instrucao, histori
       let prep = null;
       let erro = null;
       try {
-        prep = await prepararRag(env, pergunta, niveis, historico);
+        prep = await prepararRag(env, pergunta, niveis, historico, extra);
         if (!prep) {
           send({ done: true, resposta: null });
         } else {
@@ -432,6 +479,7 @@ async function tratarChat(request, env, ctx) {
     if (perfil) {
       niveis = ["publico", "morador"]; instrucao = INSTRUCAO_SISTEMA;
       usuarioId = perfil.id; papel = perfil.papel;
+      if (PAPEIS_GESTAO.indexOf(papel) !== -1) niveis.push("gestao");
     }
   }
   // Anti-bot: anônimo (sem login) precisa passar no Turnstile, se configurado.
@@ -456,12 +504,13 @@ async function tratarChat(request, env, ctx) {
   }
   const historico = corpo.historico || [];
   const meta = { canal: "publico", papel: papel, usuario_id: usuarioId, pergunta: pergunta };
+  const docsPortal = await listaDocumentosPortal(env, papel, pergunta);
   // Streaming (NDJSON): o próprio responderRagStream registra a pergunta ao fim.
   if (corpo.stream) {
-    return responderRagStream(env, ctx, meta, pergunta, niveis, instrucao, historico, origem);
+    return responderRagStream(env, ctx, meta, pergunta, niveis, instrucao, historico, origem, docsPortal);
   }
   try {
-    const r = await responderRag(env, pergunta, niveis, instrucao, historico);
+    const r = await responderRag(env, pergunta, niveis, instrucao, historico, docsPortal);
     registrarPergunta(env, ctx, meta, r, null);
     return responderJson(r, 200, origem);
   } catch (e) {
@@ -631,13 +680,26 @@ async function sbPost(env, caminho, corpo, prefer) {
 }
 
 // Localiza o documento pelo título (case-insensitive) ou cria um novo.
-async function acharOuCriarDocumentoIa(env, titulo, categoria) {
-  const q = "ia_documentos?select=id,id_versao_ativa&excluido_em=is.null&titulo=ilike." +
+// O nível decide quem recebe os trechos no Coral Assist; reenviar o arquivo
+// com outro nível só troca o nível.
+async function acharOuCriarDocumentoIa(env, titulo, categoria, nivel) {
+  const q = "ia_documentos?select=id,id_versao_ativa,nivel_acesso&excluido_em=is.null&titulo=ilike." +
     encodeURIComponent(titulo);
   const achados = await sbGet(env, q);
-  if (achados.length) return achados[0];
+  if (achados.length) {
+    const doc = achados[0];
+    if (doc.nivel_acesso !== nivel) {
+      const r = await fetch(env.SUPABASE_URL + "/rest/v1/ia_documentos?id=eq." + doc.id, {
+        method: "PATCH", headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=minimal" }),
+        body: JSON.stringify({ nivel_acesso: nivel })
+      });
+      if (!r.ok) throw new Error("supabase PATCH " + r.status);
+      doc.nivel_acesso = nivel;
+    }
+    return doc;
+  }
   const criado = await sbPost(env, "ia_documentos",
-    { titulo: titulo, categoria: categoria || "geral" });
+    { titulo: titulo, categoria: categoria || "geral", nivel_acesso: nivel });
   return criado[0];
 }
 
@@ -654,12 +716,13 @@ async function tratarIaIngerir(request, env) {
   const nomeArquivo = (b && b.nome_arquivo ? String(b.nome_arquivo) : titulo).slice(0, 200);
   const hashArquivo = (b && b.hash_arquivo ? String(b.hash_arquivo) : "").trim().slice(0, 64);
   const categoria = (b && b.categoria ? String(b.categoria) : "geral").slice(0, 40);
+  const nivel = ["publico", "morador", "gestao"].indexOf(b && b.nivel_acesso) === -1 ? "gestao" : b.nivel_acesso;
   const texto = (b && b.texto ? String(b.texto) : "");
   if (!titulo) return responderJson({ erro: "título ausente" }, 400, origem);
   if (!hashArquivo) return responderJson({ erro: "hash do arquivo ausente" }, 400, origem);
 
   try {
-    const doc = await acharOuCriarDocumentoIa(env, titulo, categoria);
+    const doc = await acharOuCriarDocumentoIa(env, titulo, categoria, nivel);
 
     // P1 — idempotência: se este documento já tem uma versão ATIVA com o mesmo
     // hash de arquivo, não reprocessa nada (custo zero de API).
@@ -745,7 +808,7 @@ async function tratarIaDocumentos(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!(await papelGestao(request, env))) return responderJson({ erro: "acesso restrito à gestão" }, 403, origem);
   try {
-    const docs = await sbGet(env, "ia_documentos?select=id,titulo,categoria,id_versao_ativa,criado_em&excluido_em=is.null&order=titulo");
+    const docs = await sbGet(env, "ia_documentos?select=id,titulo,categoria,nivel_acesso,id_versao_ativa,criado_em&excluido_em=is.null&order=titulo");
     if (!docs.length) return responderJson([], 200, origem);
     const ids = docs.map(function (d) { return d.id_versao_ativa; }).filter(Boolean);
     let versoes = [];
@@ -755,7 +818,7 @@ async function tratarIaDocumentos(request, env) {
     const mapa = {}; versoes.forEach(function (v) { mapa[v.id] = v; });
     const saida = docs.map(function (d) {
       const v = mapa[d.id_versao_ativa] || null;
-      return { id: d.id, titulo: d.titulo, categoria: d.categoria,
+      return { id: d.id, titulo: d.titulo, categoria: d.categoria, nivel_acesso: d.nivel_acesso,
         versao: v ? v.numero : null, nome_arquivo: v ? v.nome_arquivo : null,
         trechos: v ? v.qtd_trechos : 0, reaproveitados: v ? v.reaproveitados : 0,
         atualizado_em: v ? v.criado_em : d.criado_em };
