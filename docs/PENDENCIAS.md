@@ -22,13 +22,13 @@ Contas: Supabase do Coral na organização "Coral Village", projeto `coral-villa
 
 ## Registro de visitantes (08/12/2026)
 
-Plano em `docs/PLANO-PORTARIA-E-APP.md`. O código está publicado (commit `dac9c50`) e `db/visitas-portaria.sql` foi aplicado e conferido. O histórico de correções, os números na Ficha e o relatório por período também estão no ar (commit `eaeacd5`, `db/visitas-correcoes.sql` aplicado em 08/12). Para colocar em uso, nesta ordem:
+Plano em `docs/PLANO-PORTARIA-E-APP.md`. O código está publicado (commit `dac9c50`) e `db/visitas-portaria.sql` foi aplicado e conferido. O histórico de correções, os números na Ficha e o relatório por período também estão no ar (commit `eaeacd5`, `db/visitas-correcoes.sql` aplicado em 08/12). A conferência na troca de plantão (6h e 18h) e as fotos no histórico e no relatório também (commit `8290957`, `db/visitas-plantao.sql` aplicado em 08/12). Para colocar em uso, nesta ordem:
 
-1. Colar `db/visitas-plantao.sql` e publicar: conferência na troca de plantão (6h e 18h), foto no histórico, ampliada e no relatório (08/12). Depois, ativar os avisos no aparelho da portaria e testar a chegada do lembrete.
-2. Aval do síndico, como Encarregado, para a política 1.1 e o `docs/LGPD-RIPD.md`.
-3. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
-4. Criar um login de portaria para cada porteiro.
-5. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria. Em 08/12 o João testou no site, pelo computador, e a webcam funcionou.
+1. Aval do síndico, como Encarregado, para a política 1.1 e o `docs/LGPD-RIPD.md`.
+2. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
+3. Criar um login de portaria para cada porteiro.
+4. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria. Em 08/12 o João testou no site, pelo computador, e a webcam funcionou.
+5. No aparelho da portaria e no celular do síndico, tocar em "Ativar avisos" e conferir se o lembrete da troca de plantão chega (5h40 e 17h40, só com visitante sem saída).
 
 Ficou de fora, por decisão ou para depois:
 
