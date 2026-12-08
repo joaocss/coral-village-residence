@@ -59,8 +59,10 @@ python3 build.py
 
 ## Paleta e tipografia
 
-Coral `#E8604C` · Coral forte `#C4452F` · Turquesa `#17706F` · Marinho `#10333D`
+Coral `#F0523A` · Coral forte `#C4361F` · Turquesa `#007A7A` · Marinho `#10333D`
 Areia `#F7F1EA` · Branco quente `#FFFCF9`
+
+O logo e o mascote seguem no coral original, `#E8604C`. Em telas de gama ampla (P3) o CSS usa tons mais vivos, em `@media (color-gamut: p3)`.
 
 Tipografia: **Fraunces** (títulos) + **Poppins** (interface e texto).
 

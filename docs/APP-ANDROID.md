@@ -88,7 +88,7 @@ As impressões SHA-256 ficam em `TENANT.androidImpressoes`, no `src/index.js`: a
 
 A Google só libera a produção para conta pessoal nova depois de **12 testadores** inscritos no teste fechado por **14 dias seguidos**.
 
-Em 08/12/2026 a versão 1 (1.0.0) foi publicada no **teste interno**, ainda sem testadores. No teste fechado (faixa Alpha, só Brasil), o rascunho da versão está montado e espera as declarações do passo 7. Quem entra no teste interno não recebe o fechado, e só o fechado conta para os 14 dias: usar o interno só para a conferência do João.
+Em 08/12/2026 a versão 1 (1.0.0) foi publicada no **teste interno**, liberada para as listas `joaocss` e `Coral Village interno`, as duas com contas do João (link de inscrição na aba Testadores). Antes de instalar pela Play, desinstalar o APK de teste: a assinatura é outra. No teste fechado (faixa Alpha, só Brasil), o rascunho da versão está montado e a lista "Coral Village teste fechado" tem 12 contas, tiradas dos logins do portal; o envio espera as declarações do passo 7, e o link de inscrição só aparece depois de publicado. São 12 contas, mas menos de 12 pessoas: incluir mais gente para ter folga. A Play recusa e-mail sem Conta Google (dois moradores, com Yahoo e Hotmail, ficaram de fora). Quem entra no teste interno não recebe o fechado, e só o fechado conta para os 14 dias: usar o interno só para a conferência do João.
 
 1. **Testar e lançar > Testes > Teste fechado**: criar a faixa, enviar o `.aab` e adicionar a lista de e-mails dos testadores (contas Google).
 2. Mandar o link de inscrição para moradores voluntários e para a gestão. Precisam ser 12 que aceitem e mantenham o app instalado.
@@ -126,20 +126,19 @@ Situação em 08/12/2026, em Política > Conteúdo do app (nada foi enviado para
 
 | Declaração | Situação |
 |---|---|
-| Política de Privacidade, Anúncios, Apps governamentais, Apps de saúde, ID de publicidade, Recursos financeiros | Concluídas |
+| Política de Privacidade, Anúncios, Apps governamentais, Apps de saúde, ID de publicidade, Recursos financeiros, Classificações de conteúdo | Concluídas |
 | Segurança dos dados | Preenchida; a Play só aceita o envio depois de Público-alvo |
-| Detalhes do login | Falta o login de morador de teste |
+| Detalhes do login | Login "Revisão Google Play" criado por convite (morador, sem unidade); faltam a senha e a caixa de acesso total, que a Play exige para salvar |
 | Público-alvo e conteúdo | Só abre depois de Detalhes do login; responder 18 anos ou mais |
-| Classificações de conteúdo | Falta aceitar os termos da IARC e responder |
 | Status de comerciante | Falta a declaração do titular da conta |
 
 Categoria (Estilo de vida), e-mail da administração e site já estão nas Configurações da loja.
 
-- **Acesso ao app**: o app exige login. Criar um login de morador só para a revisão da Google (papel `morador`, numa unidade de teste) e informar e-mail e senha no formulário. Não entregar login de portaria, que abre fotos e documentos de visitantes reais: nas instruções ao revisor, dizer que essa função é restrita a funcionários.
+- **Acesso ao app**: o app exige login. Criar um login de morador só para a revisão da Google (papel `morador`, sem unidade, porque as 192 unidades do banco são apartamentos reais) e informar e-mail e senha no formulário. Não entregar login de portaria, que abre fotos e documentos de visitantes reais: nas instruções ao revisor, dizer que essa função é restrita a funcionários.
 - **Segurança dos dados**: declarados nome, e-mail, ID de usuário, endereço (unidade), telefone, outras informações (CPF, documento, placa), cobranças, perguntas ao Coral Assist, fotos, vídeos, áudios, arquivos, interações no app, textos de chamados e ocorrências e identificador do aparelho (avisos). Nada compartilhado com terceiros: Supabase, Cloudflare, OpenAI, Resend e Meta foram tratados como prestadores. Dados criptografados em trânsito; exclusão a pedido pelo canal de privacidade.
 - **Segurança dos dados, registro de visitantes**: a Google pede que se declare também o que é coletado pelo site que o app abre. Os tipos usados pelo módulo (nome, foto e número do documento) já estão na declaração. Rever o formulário se o portal passar a coletar outro tipo de dado.
 - **Exclusão de conta**: obrigatória porque o portal aceita pedido de cadastro. Link para o formulário: https://coralvillage.com.br/privacidade#excluir-conta. Dentro do app, o caminho é Minha unidade > Excluir minha conta.
-- **Classificação de conteúdo**: questionário IARC (app de utilidade, sem conteúdo sensível).
+- **Classificação de conteúdo**: respondida em 08/12/2026, com resultado Livre no Brasil e o aviso "Usuários interagem". Só duas respostas são "sim": usuários trocam conteúdo (chamados e fotos entre morador e gestão) e há conteúdo online (o portal e o Coral Assist). Bloqueio e denúncia entre usuários foram respondidos como "não"; refazer o questionário se o portal ganhar chat, denúncia ou compras.
 - **Público-alvo**: 18 anos ou mais. O texto está em `pag_termos.py` (https://coralvillage.com.br/termos), e o cadastro pede a declaração de maioridade.
 - **Anúncios**: não contém anúncios.
 

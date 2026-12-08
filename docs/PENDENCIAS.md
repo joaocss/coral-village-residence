@@ -11,7 +11,7 @@ Atualizado em 08/12/2026. Para retomar o trabalho, comece por aqui.
 | Fotos novas: galeria com 12 fotos, piscina, entrada, capas dos blocos Capri e Maldivas | No ar |
 | Coral Assist | Reingerido; `db/rag-peso-complementar.sql` aplicado em 08/12 (90 trechos complementares de 1.096). Testado no ar: car wash das 8h às 20h e nota fiscal da churrasqueira |
 | Preparação do app Android (manifest, ícone maskable, offline, atalhos, assetlinks) | No ar |
-| App Android (`app-android/`) | Versão 1.0.0 no teste interno da Play, sem testadores; ficha salva; falta o teste fechado |
+| App Android (`app-android/`) | Versão 1.0.0 no teste interno da Play, só para o João; ficha salva; teste fechado com 12 contas na lista, falta enviar para revisão |
 | Troca do chat para o Claude Opus 5.5 | Pronta na branch local `ia-claude`, sem push |
 | Correções médias (limites de IA e tamanho, push, cron, erros) | No ar (commit `1c7f6bf`) |
 | Registro de visitantes na portaria | No ar e aplicado no Supabase, com o módulo desligado; falta o que está abaixo |
@@ -69,7 +69,7 @@ Nova análise de segurança em `docs/ANALISE-SEGURANCA-2026-11-28.md`, com as co
 
 ## Pendências que dependem do João
 
-1. **App Android**: em 08/12 o app foi criado na Play, com a ficha em rascunho, e o login funcionou no celular do João. Próximos passos, em `docs/APP-ANDROID.md`: testar câmera e notificações no celular, revisar a ficha, terminar as 5 declarações que faltam na Play (tabela no passo 7), criar o login de morador para a revisão da Google e fazer o teste fechado com 12 testadores por 14 dias.
+1. **App Android**: em 08/12 o app foi criado na Play, com a ficha em rascunho, e o login funcionou no celular do João. Próximos passos, em `docs/APP-ANDROID.md`: testar câmera e notificações no celular, revisar a ficha, terminar as 4 declarações que faltam na Play (tabela no passo 7), criar o login de morador para a revisão da Google e fazer o teste fechado com 12 testadores por 14 dias.
 2. **Cloudflare, Branch control**: comando de deploy das branches que não são de produção como `npx wrangler versions upload`. Hoje qualquer push publica no site.
 3. **Conta de teste** `teste-cadastro-fechado@example.invalid` no Supabase (Authentication > Users): apagar.
 4. **Taxa da confraria**: decidir entre "sem taxa" (quadro de horários do site) e a regra do comunicado da enquete (primeira reserva de fim de semana grátis, segunda em 60 dias por R$ 79,00). Depois alinhar `rag/fatos/areas-comuns-horarios.md` e o site.

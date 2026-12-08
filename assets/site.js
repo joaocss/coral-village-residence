@@ -882,6 +882,13 @@
     caixa.appendChild(btn); caixa.appendChild(fechar);
     (document.body || document.documentElement).appendChild(caixa);
   }
-  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); dp = e; criarBotao(); });
+  // Aberto pelo app (Play ou atalho instalado), nao ha o que instalar.
+  var noApp = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches ||
+    document.referrer.indexOf("android-app://") === 0;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    if (noApp) return;
+    dp = e; criarBotao();
+  });
   window.addEventListener("appinstalled", remover);
 })();

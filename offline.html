@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#E8604C">
+<meta name="theme-color" content="#F0523A">
 <meta name="robots" content="noindex">
 <title>Sem conexão · Coral Village Residence</title>
 <link rel="icon" href="favicon.svg">
 <style>
-  :root { --coral:#E8604C; --marinho:#10333D; --areia:#FBF6F2; --suave:#5c6f76; }
+  :root { --coral:#F0523A; --marinho:#10333D; --areia:#FBF6F2; --suave:#5c6f76; }
+  /* Telas de gama ampla (P3) mostram um tom mais vivo; as outras ficam com o de cima. */
+  @media (color-gamut: p3) { :root { --coral:color(display-p3 .94 .31 .17); } }
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
     background:var(--areia); font-family:"Poppins",system-ui,sans-serif; color:var(--marinho); padding:24px; }

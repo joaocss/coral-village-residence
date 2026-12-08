@@ -16,7 +16,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --coral:#E8604C; --marinho:#10333D; --areia:#FBF6F2; --linha:#e7dcd3; --tinta:#17303a; --suave:#5c6f76; }
+  :root { --coral:#F0523A; --marinho:#10333D; --areia:#FBF6F2; --linha:#e7dcd3; --tinta:#17303a; --suave:#5c6f76; }
+  /* Telas de gama ampla (P3) mostram um tom mais vivo; as outras ficam com o de cima. */
+  @media (color-gamut: p3) { :root { --coral:color(display-p3 .94 .31 .17); } }
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--areia);
     font-family:"Poppins",system-ui,sans-serif; color:var(--tinta); padding:24px; }
@@ -36,7 +38,7 @@
     background:var(--coral); color:#fff; font-size:15px; font-weight:600; font-family:inherit; cursor:pointer; }
   button:disabled { opacity:.6; cursor:default; }
   .aviso { margin-top:14px; font-size:13.5px; text-align:center; display:none; }
-  .aviso.err { color:#c0392b; } .aviso.ok { color:#17706F; }
+  .aviso.err { color:#c0392b; } .aviso.ok { color:#007A7A; }
   #estado { font-size:14px; color:var(--suave); }
   #estado a { color:var(--coral); font-weight:600; }
 </style>

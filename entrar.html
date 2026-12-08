@@ -16,7 +16,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --coral:#E8604C; --marinho:#10333D; --areia:#FBF6F2; --linha:#e7dcd3; --tinta:#17303a; --suave:#5c6f76; }
+  :root { --coral:#F0523A; --marinho:#10333D; --areia:#FBF6F2; --linha:#e7dcd3; --tinta:#17303a; --suave:#5c6f76; }
+  /* Telas de gama ampla (P3) mostram um tom mais vivo; as outras ficam com o de cima. */
+  @media (color-gamut: p3) { :root { --coral:color(display-p3 .94 .31 .17); } }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--areia);
     font-family:"Poppins",system-ui,sans-serif; color:var(--tinta); padding:24px; }
@@ -36,7 +38,7 @@
     background:var(--coral); color:#fff; font-size:15px; font-weight:600; font-family:inherit; cursor:pointer; }
   button:disabled { opacity:.6; cursor:default; }
   .erro { margin-top:14px; font-size:13.5px; color:#c0392b; text-align:center; display:none; }
-  .erro.ok { color:#17706F; }
+  .erro.ok { color:#007A7A; }
   .voltar { display:block; text-align:center; margin-top:18px; font-size:13px; color:var(--suave); text-decoration:none; }
   .link { display:block; text-align:center; margin-top:14px; font-size:13px; color:var(--coral);
     font-weight:600; text-decoration:none; cursor:pointer; }
@@ -60,6 +62,7 @@
     <p class="erro" id="erro"></p>
     <a class="link" id="esqueci">Esqueci minha senha</a>
     <a class="voltar" href="index.html">← Voltar ao site</a>
+    <a class="voltar" id="instalar-app" href="#" style="display:none">Instalar o app neste aparelho</a>
   </form>
 
   <script src="assets/config.js"></script>
@@ -155,7 +158,26 @@
     });
   </script>
   <script>
-  (function(){var dp=null,btn=null;function mk(){if(btn)return btn;btn=document.createElement("button");btn.type="button";btn.textContent="📲 Instalar app";btn.setAttribute("style","position:fixed;right:16px;bottom:16px;z-index:9999;background:#E8604C;color:#fff;border:none;border-radius:24px;padding:12px 18px;font:600 14px Poppins,system-ui,sans-serif;box-shadow:0 6px 20px rgba(16,51,61,.25);cursor:pointer");btn.addEventListener("click",function(){if(!dp)return;dp.prompt();dp.userChoice.finally(function(){dp=null;if(btn){btn.remove();btn=null;}});});document.body.appendChild(btn);return btn;}window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;mk();});window.addEventListener("appinstalled",function(){if(btn){btn.remove();btn=null;}});})();
+  // Link discreto: so aparece quando o navegador permite instalar e o app ainda nao foi instalado.
+  (function () {
+    var pedido = null, link = document.getElementById("instalar-app");
+    function esconder() { pedido = null; link.style.display = "none"; }
+    // Aberto pelo app (Play ou atalho instalado), nao ha o que instalar.
+    var noApp = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches ||
+      document.referrer.indexOf("android-app://") === 0;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      if (noApp) return;
+      pedido = e; link.style.display = "";
+    });
+    window.addEventListener("appinstalled", esconder);
+    link.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (!pedido) return;
+      pedido.prompt();
+      pedido.userChoice.finally(esconder);
+    });
+  })();
   </script>
 </body>
 </html>

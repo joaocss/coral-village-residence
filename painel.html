@@ -16,8 +16,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --coral:#E8604C; --turq:#17706F; --marinho:#10333D; --areia:#FBF6F2; --linha:#e7dcd3;
+  :root { --coral:#F0523A; --turq:#007A7A; --marinho:#10333D; --areia:#FBF6F2; --linha:#e7dcd3;
     --tinta:#17303a; --suave:#5c6f76; --cartao:#fff; }
+  /* Telas de gama ampla (P3) mostram um tom mais vivo; as outras ficam com o de cima. */
+  @media (color-gamut: p3) { :root { --coral:color(display-p3 .94 .31 .17); --turq:color(display-p3 0 .48 .48); } }
   * { box-sizing:border-box; }
   /* No celular as tabelas largas rolam na horizontal em vez de alargar a página. */
   @media (max-width:760px){ #app table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; } }
@@ -52,7 +54,7 @@
   textarea { min-height:70px; resize:vertical; }
   select:focus, input:focus, textarea:focus { outline:2px solid var(--coral); outline-offset:1px; }
   .tag.venc { background:#fdeee9; color:#c0392b; } .tag.prox { background:#fff4e5; color:#a35b00; }
-  .tag.ok2 { background:#e7f3f1; color:#17706F; }
+  .tag.ok2 { background:#e7f3f1; color:#007A7A; }
   .linha-form { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
   @media (max-width:560px){ .linha-form{ grid-template-columns:1fr; } }
   .campo { margin-bottom:12px; }
@@ -75,6 +77,25 @@
     text-decoration:none; font-size:14px; font-weight:600; }
   .barra-acoes .b-site { background:var(--marinho); color:#fff; }
   .barra-acoes .b-assist { background:var(--coral); color:#fff; }
+  .barra-acoes .b-instalar { margin-left:auto; padding:10px 4px; color:var(--suave); font-weight:500; text-decoration:underline; }
+  .links-conta { display:flex; flex-wrap:wrap; gap:0 22px; margin:14px 0 0; font-size:13px; }
+  .links-conta a { display:inline-flex; align-items:center; min-height:44px; color:var(--suave); }
+  #tab-minha:has(> tbody:empty) { display:none; }
+  #mm-semunidade { margin:0; padding:0; }
+  /* No celular cada pessoa vira um bloco: em tabela, o botao Editar ficava fora da tela. */
+  @media (max-width:560px){
+    .wrap { padding-top:4px; }
+    #tab-minha { margin:0; }
+    #tab-minha tbody { display:block; }
+    #tab-minha tr { display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; padding:12px 0; border-bottom:1px solid var(--linha); }
+    #tab-minha tr:first-child { display:none; }
+    #tab-minha td { padding:0; border:none; overflow-wrap:anywhere; min-width:0; }
+    #tab-minha td:nth-child(1) { flex:1 1 60%; font-weight:600; }
+    #tab-minha td:nth-child(2) { color:var(--suave); font-size:13px; }
+    #tab-minha td:nth-child(3) { flex:1 1 100%; color:var(--suave); font-size:13px; }
+    #tab-minha td button { min-height:40px; min-width:40px; }
+    #tab-minha td:empty { display:none; }
+  }
   /* Navegação por abas do painel (declutter) */
   .abas { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 8px; border-bottom:1px solid var(--linha); padding-bottom:12px; }
   .abas button { background:#fff; border:1px solid var(--linha); color:var(--suave); border-radius:20px;
@@ -166,7 +187,7 @@
 <body>
   <div class="topo">
     <img src="logo-simbolo-branco.svg" alt="">
-    <b>Painel administrativo</b>
+    <b id="titulo-topo">Painel administrativo</b>
     <div class="quem"><span id="nome"></span><br><span class="papel" id="papel"></span></div>
     <a id="btn-admin-sys" href="admin-sistema.html" style="display:none;margin-right:8px;background:var(--coral);border:1px solid var(--coral);color:#fff;padding:7px 12px;border-radius:8px;font-size:13px;text-decoration:none" title="Administração do sistema (módulos)">⚙ Administração do sistema</a>
     <button id="btn-notif" style="display:none;margin-right:8px" title="Receber avisos no aparelho">🔔 Ativar avisos</button>
@@ -193,6 +214,7 @@
     <div class="barra-acoes">
       <a class="b-site" href="index.html">← Continuar no site</a>
       <a class="b-assist" href="coral-assist.html">Coral Assist</a>
+      <a class="b-instalar" id="instalar-app" href="#" style="display:none">Instalar o app</a>
     </div>
 
     <!-- Navegação por abas (montada conforme o papel) -->
@@ -541,8 +563,8 @@
             <h3>Perguntas por dia</h3>
             <div id="graf-perguntas"></div>
             <div class="mon-leg">
-              <span><i style="background:#17706F"></i> Respondidas</span>
-              <span><i style="background:#E8604C"></i> Sem resposta</span>
+              <span><i style="background:#007A7A"></i> Respondidas</span>
+              <span><i style="background:#F0523A"></i> Sem resposta</span>
             </div>
           </div>
           <div class="mon-card full">
@@ -581,15 +603,7 @@
 
     <!-- Visão do morador comum -->
     <div id="bloco-morador" class="secao">
-      <h2>Minha área</h2>
-      <p class="sub">Escolha o que deseja fazer.</p>
-      <div class="cartao" style="margin-bottom:18px">
-        <h2 style="font-size:17px;margin:0 0 4px">Reconhecimento facial (acesso)</h2>
-        <p class="sub" style="margin:0 0 10px">O cadastro do rosto para o acesso por biometria é feito no sistema de portaria do condomínio. <strong>Entregas e visitantes você acompanha aqui mesmo</strong>, na aba <strong>Encomendas &amp; visitantes</strong>.</p>
-        <a href="https://web.condfy.com.br/login" target="_blank" rel="noopener" style="display:inline-block;padding:10px 18px;border-radius:9px;background:var(--turq);color:#fff;text-decoration:none;font-size:14px;font-weight:600">Cadastrar rosto no acesso ↗</a>
-      </div>
-
-      <h2 style="font-size:19px">Minha unidade</h2>
+      <h2>Minha unidade</h2>
       <p class="sub">Pessoas registradas no seu apartamento. Você pode cadastrar familiares e inquilinos da sua unidade.</p>
       <div class="cartao">
         <table id="tab-minha"><tbody></tbody></table>
@@ -611,7 +625,10 @@
         </div>
         <p class="vazio" id="mm-semunidade" style="display:none">Sua conta ainda não está vinculada a uma unidade. Peça à administração para vincular o seu apartamento.</p>
       </div>
-      <p class="sub" style="margin-top:18px;font-size:13px"><a href="privacidade.html#excluir-conta">Excluir minha conta</a></p>
+      <p class="links-conta">
+        <a href="https://web.condfy.com.br/login" target="_blank" rel="noopener" title="Abre o sistema de portaria do condomínio">Cadastrar rosto na portaria ↗</a>
+        <a href="privacidade.html#excluir-conta">Excluir minha conta</a>
+      </p>
     </div>
 
     <!-- Documentos (todo autenticado lê; gestão gerencia) -->
@@ -2027,6 +2044,7 @@
         const ehGestao = papel === "gestao";           // conselho
         const ehPortaria = papel === "portaria";
         const ehMoradorComum = papel === "morador";
+        if (ehMoradorComum) $("titulo-topo").textContent = "Portal do morador";
         const ehJuridico = papel === "juridico";
         const ehAdministradora = papel === "administradora";
         const admin = ehGestor || papel === "supervisor"; // cadastro de moradores/funcionários
@@ -2172,6 +2190,8 @@
     async function carregarMoradores() {
       const id = $("unidade").value;
       const { data } = await sb.from("moradores").select("*").eq("unidade_id", id).order("tipo");
+      // Resposta atrasada de outra unidade nao pode cobrir a que esta na tela.
+      if ($("unidade").value !== id) return;
       const tb = $("tab-moradores").querySelector("tbody");
       MORADORES_CAD = {};
       (data || []).forEach(function (m) { MORADORES_CAD[m.id] = m; });
@@ -2683,7 +2703,8 @@
       const tb = $("tab-minha").querySelector("tbody");
       MINHA = {};
       (data || []).forEach(function (m) { MINHA[m.id] = m; });
-      if (!data || !data.length) { tb.innerHTML = ""; $("sem-minha").style.display = "block"; return; }
+      // Sem unidade, o aviso de vinculo ja explica a lista vazia.
+      if (!data || !data.length) { tb.innerHTML = ""; $("sem-minha").style.display = temUnidade ? "block" : "none"; return; }
       $("sem-minha").style.display = "none";
       tb.innerHTML = "<tr><th>Nome</th><th>Tipo</th><th>Contato</th><th></th></tr>" + data.map(function (m) {
         const podeGerir = temUnidade && m.tipo !== "proprietario";
@@ -2801,7 +2822,7 @@
         const sel = '<select data-papel="' + p.id + '">' + PAPEIS.map(function (x) {
           return '<option value="' + x + '"' + (x === p.papel ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select>";
         const selUni = '<select data-uni="' + p.id + '">' + optsUnidades(p.unidade_id, true) + "</select>";
-        const cor = p.ativo === false ? "#c0392b" : "#17706F";
+        const cor = p.ativo === false ? "#c0392b" : "#007A7A";
         const rot = p.ativo === false ? "Inativo" : "Ativo";
         const at = '<button class="acao" style="padding:4px 12px;font-size:12px;background:' + cor +
           '" data-ativo="' + p.id + '" data-valor="' + (p.ativo === false ? "1" : "0") + '">' + rot + "</button>";
@@ -3204,7 +3225,7 @@
     let OC_LISTA = [];
     const OC_ROT_STATUS = { aberta: "Aberta", tratando: "Tratando", fechada: "Fechada" };
     function chipStatus(st) {
-      var cores = { aberta: ["#fdeee9", "#c0392b"], tratando: ["#e8f0fb", "#2b6cb0"], fechada: ["#e7f3f1", "#17706F"] };
+      var cores = { aberta: ["#fdeee9", "#c0392b"], tratando: ["#e8f0fb", "#2b6cb0"], fechada: ["#e7f3f1", "#007A7A"] };
       var c = cores[st] || cores.aberta;
       return '<span class="tag" style="background:' + c[0] + ';color:' + c[1] + '">' + (OC_ROT_STATUS[st] || st) + "</span>";
     }
@@ -3628,7 +3649,7 @@
       meses.forEach(function (m, i) {
         var d = map[m]; var x = 40 + i * (grupo + 22); var hf = (d.fixo / max) * (base - topo), he = (d.extra / max) * (base - topo);
         svg += '<rect x="' + x + '" y="' + (base - hf) + '" width="' + bw + '" height="' + hf + '" rx="3" fill="#1f6f8b"><title>Fixo ' + moeda(d.fixo) + '</title></rect>';
-        svg += '<rect x="' + (x + bw + gap) + '" y="' + (base - he) + '" width="' + bw + '" height="' + he + '" rx="3" fill="#e8604c"><title>Extra ' + moeda(d.extra) + '</title></rect>';
+        svg += '<rect x="' + (x + bw + gap) + '" y="' + (base - he) + '" width="' + bw + '" height="' + he + '" rx="3" fill="#F0523A"><title>Extra ' + moeda(d.extra) + '</title></rect>';
         svg += '<text x="' + (x + grupo / 2) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="10" fill="#556">' + rmes(m) + '</text>';
       });
       svg += '</svg>';
@@ -3636,7 +3657,7 @@
       var linhas = Object.keys(porCat).sort(function (a, b) { return porCat[b] - porCat[a]; }).map(function (k) { return '<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">' + esc(rot[k] || k) + '</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right">' + moeda(porCat[k]) + '</td></tr>'; }).join("");
       el.innerHTML =
         '<div style="margin-bottom:6px;font-weight:600">Gastos fixos × extras por mês</div>' + svg +
-        '<div style="display:flex;gap:14px;font-size:12px;color:#556;margin:6px 0 14px"><span><span style="display:inline-block;width:10px;height:10px;background:#1f6f8b;border-radius:2px"></span> Fixos</span><span><span style="display:inline-block;width:10px;height:10px;background:#e8604c;border-radius:2px"></span> Extras</span></div>' +
+        '<div style="display:flex;gap:14px;font-size:12px;color:#556;margin:6px 0 14px"><span><span style="display:inline-block;width:10px;height:10px;background:#1f6f8b;border-radius:2px"></span> Fixos</span><span><span style="display:inline-block;width:10px;height:10px;background:#F0523A;border-radius:2px"></span> Extras</span></div>' +
         '<div style="font-weight:600;margin-bottom:4px">Por categoria — ' + rmes(um) + '</div>' +
         '<table style="width:100%;border-collapse:collapse"><tbody>' + linhas + '</tbody></table>';
     }
@@ -4420,11 +4441,11 @@
           var x = 40 + i * (grupo + 22);
           var hf = (d.fixo / max) * (base - topo), he = (d.extra / max) * (base - topo);
           svg += '<rect x="' + x + '" y="' + (base - hf) + '" width="' + bw + '" height="' + hf + '" rx="3" fill="#1f6f8b"><title>Fixo ' + moeda(d.fixo) + '</title></rect>';
-          svg += '<rect x="' + (x + bw + gap) + '" y="' + (base - he) + '" width="' + bw + '" height="' + he + '" rx="3" fill="#e8604c"><title>Extra ' + moeda(d.extra) + '</title></rect>';
+          svg += '<rect x="' + (x + bw + gap) + '" y="' + (base - he) + '" width="' + bw + '" height="' + he + '" rx="3" fill="#F0523A"><title>Extra ' + moeda(d.extra) + '</title></rect>';
           svg += '<text x="' + (x + grupo / 2) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="10" fill="#556">' + rotuloMes(d.iso) + '</text>';
         });
         svg += '</svg>';
-        svg += '<div style="display:flex;gap:14px;font-size:12px;color:#556;margin-top:6px"><span><span style="display:inline-block;width:10px;height:10px;background:#1f6f8b;border-radius:2px"></span> Fixos</span><span><span style="display:inline-block;width:10px;height:10px;background:#e8604c;border-radius:2px"></span> Extras</span></div>';
+        svg += '<div style="display:flex;gap:14px;font-size:12px;color:#556;margin-top:6px"><span><span style="display:inline-block;width:10px;height:10px;background:#1f6f8b;border-radius:2px"></span> Fixos</span><span><span style="display:inline-block;width:10px;height:10px;background:#F0523A;border-radius:2px"></span> Extras</span></div>';
         elGraf.innerHTML = svg;
       }
 
@@ -4543,7 +4564,7 @@
         elHistGraf.innerHTML =
           '<div class="fd-kpis"><div class="fd-kpi"><div class="v">' + moeda(total) + '</div><div class="l">Total no período</div></div>' +
           '<div class="fd-kpi"><div class="v">' + moeda(media) + '</div><div class="l">Média mensal</div></div></div>' +
-          barrasSvg(meses.map(rotuloMes), meses.map(function (m) { return map[m]; }), (cat && cat.segmento === "extra") ? "#e8604c" : "#1f6f8b");
+          barrasSvg(meses.map(rotuloMes), meses.map(function (m) { return map[m]; }), (cat && cat.segmento === "extra") ? "#F0523A" : "#1f6f8b");
       }
       if (selHist) selHist.addEventListener("change", renderHistCategoria);
 
@@ -4582,7 +4603,7 @@
       function vizGrafico(e) {
         var meses = e.meses || [], series = e.series || [];
         if (!series.length || !meses.length) return "";
-        var s0 = series[0], cor = (s0.seg === "extra") ? "#e8604c" : "#1f6f8b";
+        var s0 = series[0], cor = (s0.seg === "extra") ? "#F0523A" : "#1f6f8b";
         var titulo = e.titulo ? '<div class="fd-sub" style="font-weight:600;margin-bottom:4px">' + esc(e.titulo) + '</div>' : "";
         return '<div class="fd-graf">' + titulo + barrasSvg(meses, (s0.valores || []).map(Number), cor) + '<div class="fd-sub" style="margin-top:2px">' + esc(s0.rotulo || "") + '</div></div>';
       }
@@ -5295,8 +5316,8 @@
 
     function renderGrafPerguntas() {
       graficoDias("graf-perguntas", MON_DADOS.por_dia, [
-        { chave: "respondidas", cor: "#17706F", rot: "Respondidas" },
-        { chave: "nao_respondidas", cor: "#E8604C", rot: "Sem resposta" }
+        { chave: "respondidas", cor: "#007A7A", rot: "Respondidas" },
+        { chave: "nao_respondidas", cor: "#F0523A", rot: "Sem resposta" }
       ]);
     }
     function renderGrafAcessos() {
@@ -5321,8 +5342,8 @@
           '<span class="v" title="' + v + extra + '">' + v + "</span></div>";
       }).join("");
     }
-    function renderGrafCanal() { barrasHoriz("graf-canal", MON_DADOS.por_canal, "canal", "total", "#17706F", rotCanal); }
-    function renderGrafPapel() { barrasHoriz("graf-papel", MON_DADOS.por_papel, "papel", "total", "#E8604C", rotPapel); }
+    function renderGrafCanal() { barrasHoriz("graf-canal", MON_DADOS.por_canal, "canal", "total", "#007A7A", rotCanal); }
+    function renderGrafPapel() { barrasHoriz("graf-papel", MON_DADOS.por_papel, "papel", "total", "#F0523A", rotPapel); }
 
     function recentesFiltradas() {
       var lista = (MON_DADOS && MON_DADOS.recentes) || [];
@@ -5380,7 +5401,7 @@
     function hhmm(t) { return t ? String(t).slice(0, 5) : ""; }
     function brl(v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); }
     function chipReserva(s) {
-      const cor = { solicitada: "#a35b00;background:#fff4e5", confirmada: "#17706F;background:#e7f3f1",
+      const cor = { solicitada: "#a35b00;background:#fff4e5", confirmada: "#007A7A;background:#e7f3f1",
         recusada: "#c0392b;background:#fdeee9", cancelada: "#5c6f76;background:#eef1f0" }[s] || "#5c6f76;background:#eef1f0";
       const rot = { solicitada: "Solicitada", confirmada: "Confirmada", recusada: "Recusada", cancelada: "Cancelada" }[s] || s;
       return '<span class="chip" style="color:' + cor + '">' + rot + "</span>";
@@ -5662,8 +5683,8 @@
     // JURÍDICO (jurídico + síndico)
     // ==================================================================
     function chipJuridico(s) {
-      const cor = { nova: "#a35b00;background:#fff4e5", em_andamento: "#17706F;background:#e7f3f1",
-        retornada: "#8a5a00;background:#fff4e5", concluida: "#17706F;background:#e7f3f1",
+      const cor = { nova: "#a35b00;background:#fff4e5", em_andamento: "#007A7A;background:#e7f3f1",
+        retornada: "#8a5a00;background:#fff4e5", concluida: "#007A7A;background:#e7f3f1",
         arquivada: "#5c6f76;background:#eef1f0" }[s] || "#5c6f76;background:#eef1f0";
       const rot = { nova: "Nova", em_andamento: "Em andamento", retornada: "Devolvida ao síndico",
         concluida: "Concluída", arquivada: "Arquivada" }[s] || s;
@@ -6043,13 +6064,13 @@
     // ==================================================================
     var CH_MORADOR = false, CH_ADMIN = false, CH_MAP = {}, MN_EDIT_ID = null;
     function chipChamado(s) {
-      const cor = { aberto: "#a35b00;background:#fff4e5", em_andamento: "#17706F;background:#e7f3f1",
-        resolvido: "#17706F;background:#e7f3f1", cancelado: "#5c6f76;background:#eef1f0" }[s] || "#5c6f76;background:#eef1f0";
+      const cor = { aberto: "#a35b00;background:#fff4e5", em_andamento: "#007A7A;background:#e7f3f1",
+        resolvido: "#007A7A;background:#e7f3f1", cancelado: "#5c6f76;background:#eef1f0" }[s] || "#5c6f76;background:#eef1f0";
       const rot = { aberto: "Aberto", em_andamento: "Em andamento", resolvido: "Resolvido", cancelado: "Cancelado" }[s] || s;
       return '<span class="chip" style="color:' + cor + '">' + rot + "</span>";
     }
     function rotPrioridade(p) {
-      const cor = { baixa: "#5c6f76", media: "#17706F", alta: "#a35b00", urgente: "#c0392b" }[p] || "#5c6f76";
+      const cor = { baixa: "#5c6f76", media: "#007A7A", alta: "#a35b00", urgente: "#c0392b" }[p] || "#5c6f76";
       const rot = { baixa: "Baixa", media: "Média", alta: "Alta", urgente: "Urgente" }[p] || p;
       return '<span style="color:' + cor + ';font-weight:600;font-size:12px">' + rot + "</span>";
     }
@@ -6213,7 +6234,7 @@
         : '<span class="chip" style="color:#a35b00;background:#fff4e5">Aguardando</span>';
     }
     function chipVisita(s) {
-      const cor = { autorizado: "#17706F;background:#e7f3f1", utilizado: "#5c6f76;background:#eef1f0", cancelado: "#c0392b;background:#fdeee9" }[s] || "#5c6f76;background:#eef1f0";
+      const cor = { autorizado: "#007A7A;background:#e7f3f1", utilizado: "#5c6f76;background:#eef1f0", cancelado: "#c0392b;background:#fdeee9" }[s] || "#5c6f76;background:#eef1f0";
       const rot = { autorizado: "Autorizado", utilizado: "Utilizado", cancelado: "Cancelado" }[s] || s;
       return '<span class="chip" style="color:' + cor + '">' + rot + "</span>";
     }
@@ -7730,7 +7751,7 @@
       $("sem-ob").style.display = "none";
       tb.innerHTML = "<tr><th></th><th>Objeto</th><th>Local</th><th>Status</th><th></th></tr>" + data.map(function (o) {
         const foto = /^https?:\/\//i.test(o.foto_caminho || "") ? '<a href="' + esc(o.foto_caminho) + '" target="_blank" rel="noopener"><img src="' + esc(o.foto_caminho) + '" style="width:44px;height:44px;object-fit:cover;border-radius:8px"></a>' : "—";
-        const chip = o.status === "entregue" ? '<span class="chip" style="color:#5c6f76;background:#eef1f0">Entregue' + (o.entregue_para ? " · " + esc(o.entregue_para) : "") + "</span>" : '<span class="chip" style="color:#17706F;background:#e7f3f1">Guardado</span>';
+        const chip = o.status === "entregue" ? '<span class="chip" style="color:#5c6f76;background:#eef1f0">Entregue' + (o.entregue_para ? " · " + esc(o.entregue_para) : "") + "</span>" : '<span class="chip" style="color:#007A7A;background:#e7f3f1">Guardado</span>';
         let acao = "";
         if (CO_OBJETOS && o.status === "guardado") acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-obent="' + o.id + '">Marcar entregue</button> ';
         if (CO_OBJETOS) acao += '<button class="lixo" data-obdel="' + o.id + '">&times;</button>';
@@ -8032,7 +8053,26 @@
     iniciar();
   </script>
   <script>
-  (function(){var dp=null,btn=null;function mk(){if(btn)return btn;btn=document.createElement("button");btn.type="button";btn.textContent="📲 Instalar app";btn.setAttribute("style","position:fixed;right:16px;bottom:16px;z-index:9999;background:#E8604C;color:#fff;border:none;border-radius:24px;padding:12px 18px;font:600 14px Poppins,system-ui,sans-serif;box-shadow:0 6px 20px rgba(16,51,61,.25);cursor:pointer");btn.addEventListener("click",function(){if(!dp)return;dp.prompt();dp.userChoice.finally(function(){dp=null;if(btn){btn.remove();btn=null;}});});document.body.appendChild(btn);return btn;}window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;mk();});window.addEventListener("appinstalled",function(){if(btn){btn.remove();btn=null;}});})();
+  // Link discreto: so aparece quando o navegador permite instalar e o app ainda nao foi instalado.
+  (function () {
+    var pedido = null, link = document.getElementById("instalar-app");
+    function esconder() { pedido = null; link.style.display = "none"; }
+    // Aberto pelo app (Play ou atalho instalado), nao ha o que instalar.
+    var noApp = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches ||
+      document.referrer.indexOf("android-app://") === 0;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      if (noApp) return;
+      pedido = e; link.style.display = "";
+    });
+    window.addEventListener("appinstalled", esconder);
+    link.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (!pedido) return;
+      pedido.prompt();
+      pedido.userChoice.finally(esconder);
+    });
+  })();
   </script>
 </body>
 </html>
