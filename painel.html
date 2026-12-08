@@ -128,6 +128,15 @@
   .vs-item.alerta { background:#fdf4f0; border-radius:10px; padding:10px; }
   .vs-foto { width:56px; height:56px; flex:none; object-fit:cover; border-radius:10px; background:#eef1f0;
     display:flex; align-items:center; justify-content:center; font-weight:600; color:var(--suave); }
+  .vs-foto.grande { width:112px; height:112px; font-size:12.5px; text-align:center; line-height:1.3; padding:6px; }
+  img.vs-foto { cursor:zoom-in; padding:0 !important; }
+  #vs-ampliada { border:none; border-radius:14px; padding:16px; max-width:min(92vw,640px); text-align:center; }
+  #vs-ampliada::backdrop { background:rgba(16,51,61,.7); }
+  #vs-ampliada img { display:block; max-width:100%; max-height:70vh; margin:0 auto 10px; border-radius:10px; }
+  .vs-alerta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  .vs-conta { display:inline-block; min-width:20px; margin-left:6px; padding:1px 6px; border-radius:10px; background:#e3e8e7; color:#17303a;
+    font-size:12px; font-weight:600; text-align:center; }
+  .vs-conta.pendente { background:#c0392b; color:#fff; }
   .vs-dados { flex:1; min-width:0; font-size:13px; color:var(--suave); line-height:1.45; overflow-wrap:anywhere; }
   .vs-dados b { display:block; font-size:15px; color:var(--tinta); }
   .vs-btn { min-height:44px; }
@@ -139,7 +148,8 @@
   .vs-check { display:flex; align-items:center; gap:9px; min-height:40px; font-size:14px; color:var(--tinta); margin:0; }
   .vs-check input { width:20px; height:20px; flex:none; }
   #vs-prev { width:120px; height:120px; object-fit:cover; border-radius:12px; background:#eef1f0; }
-  @media (max-width:560px){ .vs-dentro .vs-item { flex-wrap:wrap; } .vs-dentro .vs-item > button { width:100%; } }
+  @media (max-width:560px){ .vs-dentro .vs-item { flex-wrap:wrap; } .vs-dentro .vs-item > button, .vs-dentro .vs-item > .vs-opcoes { width:100%; }
+    .vs-dentro .vs-opcoes button { flex:1; } }
 </style>
 </head>
 <body>
@@ -176,6 +186,9 @@
 
     <!-- Navegação por abas (montada conforme o papel) -->
     <div id="abas" class="abas"></div>
+    <!-- Portaria: aparece em qualquer aba enquanto houver visitante a conferir no plantão -->
+    <div id="vs-alerta" class="vs-faixa vs-alerta" role="status" style="display:none"><span id="vs-alerta-txt"></span>
+      <button class="acao vs-btn" id="vs-alerta-ir">Conferir agora</button></div>
 
     <!-- Cadastro de moradores por unidade (supervisor/síndico) -->
     <div id="bloco-cadastro" class="secao">
@@ -1648,6 +1661,15 @@
       <p class="sub">Registre quem entra, para qual unidade e quem liberou.</p>
       <div id="vs-faixa" class="vs-faixa" role="status" style="display:none"></div>
 
+      <div class="cartao vs-dentro" id="vs-plantao" style="display:none;margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Conferência de plantão</h2>
+        <p class="sub" id="vs-plantao-txt" style="margin:0"></p>
+        <div id="vs-plantao-lista"></div>
+        <p class="msg" id="vs-plantao-msg" role="status" style="margin:0"></p>
+      </div>
+      <dialog id="vs-ampliada" aria-label="Foto do visitante"><img alt=""><p id="vs-ampliada-nome" style="margin:0 0 10px;font-weight:600"></p>
+        <button type="button" class="acao vs-btn" id="vs-ampliada-fechar">Fechar</button></dialog>
+
       <div class="cartao" style="margin-bottom:16px">
         <div id="vs-busca-wrap">
           <label for="vs-busca">Nome, documento ou código da autorização</label>
@@ -1758,7 +1780,7 @@
       <!-- Só síndico, subsíndico e superadmin -->
       <div class="cartao" id="vs-rel" style="display:none;margin-top:16px">
         <h2 style="font-size:17px;margin:0 0 4px">Relatório por período</h2>
-        <p class="sub" style="margin:0 0 12px">Entradas, saídas, quem liberou, quem registrou e as correções feitas. Sai sem foto e sem documento. Para guardar em PDF, escolha Salvar como PDF na janela de impressão.</p>
+        <p class="sub" style="margin:0 0 12px">Entradas, saídas, quem liberou, quem registrou, as conferências de plantão e as correções feitas. Sai sem o número do documento. Para guardar em PDF, escolha Salvar como PDF na janela de impressão.</p>
         <div class="linha-form">
           <div class="campo"><label for="vs-rel-de">De</label><input id="vs-rel-de" type="date"></div>
           <div class="campo"><label for="vs-rel-ate">Até</label><input id="vs-rel-ate" type="date"></div>
@@ -1768,6 +1790,7 @@
           <div class="campo"><label for="vs-rel-tipo">Tipo de visita</label><select id="vs-rel-tipo"><option value="">Todos</option>
             <option value="visitante">Visitante</option><option value="prestador">Prestador</option><option value="entrega">Entrega</option></select></div>
         </div>
+        <label class="vs-check" style="margin-bottom:10px"><input type="checkbox" id="vs-rel-foto" checked> Incluir a foto de cada visitante</label>
         <button class="acao vs-btn" id="vs-rel-gerar" style="background:var(--marinho)">Gerar relatório (imprimir)</button>
         <p class="msg" id="vs-rel-msg" role="status"></p>
       </div>
@@ -6500,7 +6523,7 @@
     var VS_PESSOA = null, VS_AUT = null, VS_TIPO = "visitante", VS_BLOCO = "", VS_MORADOR_ID = null;
     // VS_BLOB = foto nova; VS_CAMINHO = onde ela já foi enviada (nova tentativa não reenvia).
     var VS_BLOB = null, VS_CAMINHO = null, VS_CAM_STREAM = null, VS_PREV_URL = null;
-    var VS_DENTRO = [], VS_URLS = {}, VS_ESPERA = null, VS_SEQ = 0, VS_SEQ_MOR = 0, VS_SEQ_FORM = 0;
+    var VS_DENTRO = [], VS_URLS = {}, VS_ESPERA = null, VS_SEQ = 0, VS_SEQ_MOR = 0, VS_SEQ_FORM = 0, VS_SEQ_DENTRO = 0;
     var VS_CONDOMINIO = "condominio";
     var VS_TIPOS = { visitante: "Visitante", prestador: "Prestador", entrega: "Entrega" };
     var VS_MEIOS = { interfone: "interfone", telefone: "telefone", whatsapp: "WhatsApp", presencial: "pessoalmente",
@@ -6524,33 +6547,54 @@
     function vsPressionar(caixa, valor) {
       $(caixa).querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === valor ? "true" : "false"); });
     }
-    // A inicial do nome fica no lugar até a foto carregar (e se ela não vier).
-    function vsFotoHtml(p) {
-      return '<span class="vs-foto" aria-hidden="true"' + (p && p.foto_caminho ? ' data-vsfoto="' + esc(p.foto_caminho) + '" data-nome="' + esc(p.nome) + '"' : "") +
-        ">" + esc(((p && p.nome) || "?").charAt(0).toUpperCase()) + "</span>";
+    // A inicial do nome fica no lugar até a foto carregar; quem não tem foto mostra o motivo.
+    var VS_SEM_FOTO = { menor: "Menor, sem foto", recusou: "Recusou a foto", sem_camera: "Sem câmera na hora", falha_envio: "A foto não foi enviada", outro: "Sem foto" };
+    function vsFotoHtml(p, grande) {
+      const tem = p && p.foto_caminho;
+      return '<span class="vs-foto' + (grande ? " grande" : "") + '"' + (tem ? ' data-vsfoto="' + esc(p.foto_caminho) + '" data-nome="' + esc(p.nome) + '"' : "") + ">" +
+        esc(grande && !tem ? VS_SEM_FOTO[p && p.sem_foto_motivo] || "Sem foto" : ((p && p.nome) || "?").charAt(0).toUpperCase()) + "</span>";
     }
-    // Fotos do bucket privado por URL assinada, reaproveitada enquanto vale.
-    async function vsUrlFoto(caminho) {
-      const c = VS_URLS[caminho];
-      if (c && c.ate > Date.now()) return c.url;
-      const r = await sb.storage.from("visitantes").createSignedUrl(caminho, 300);
-      if (!r.data || !r.data.signedUrl) return null;
-      VS_URLS[caminho] = { url: r.data.signedUrl, ate: Date.now() + 240000 };
-      return r.data.signedUrl;
+    // Fotos do bucket privado por URL assinada, pedidas juntas e reaproveitadas enquanto valem.
+    async function vsUrlsFotos(caminhos) {
+      const faltam = Array.from(new Set(caminhos)).filter(function (c) { return !(VS_URLS[c] && VS_URLS[c].ate > Date.now()); });
+      for (let i = 0; i < faltam.length; i += 100) {
+        const r = await sb.storage.from("visitantes").createSignedUrls(faltam.slice(i, i + 100), 300);
+        if (r.error) throw r.error;
+        (r.data || []).forEach(function (d) { if (d.signedUrl) VS_URLS[d.path] = { url: d.signedUrl, ate: Date.now() + 240000 }; });
+      }
+      return function (c) { return VS_URLS[c] ? VS_URLS[c].url : null; };
     }
     function vsCarregarFotos(raiz) {
-      raiz.querySelectorAll("[data-vsfoto]").forEach(function (lugar) {
-        vsUrlFoto(lugar.dataset.vsfoto).then(function (u) {
+      const lugares = Array.from(raiz.querySelectorAll("[data-vsfoto]"));
+      if (!lugares.length) return;
+      vsUrlsFotos(lugares.map(function (l) { return l.dataset.vsfoto; })).then(function (url) {
+        lugares.forEach(function (lugar) {
+          const u = url(lugar.dataset.vsfoto);
           if (!u) return;
-          const img = new Image(); img.className = "vs-foto"; img.alt = "Foto de " + lugar.dataset.nome;
+          const img = new Image(), ampliar = function () { vsAmpliarFoto(lugar.dataset.vsfoto, lugar.dataset.nome); };
+          img.className = lugar.className; img.alt = "Ampliar a foto de " + lugar.dataset.nome; img.tabIndex = 0; img.setAttribute("role", "button");
+          img.addEventListener("click", ampliar);
+          img.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ampliar(); } });
           img.onload = function () { lugar.replaceWith(img); };
           img.src = u;
-        }).catch(function () {});
-      });
+        });
+      }).catch(function () {});
+    }
+    async function vsAmpliarFoto(caminho, nome) {
+      try {
+        const u = (await vsUrlsFotos([caminho]))(caminho), d = $("vs-ampliada");
+        if (!u) return;
+        d.querySelector("img").src = u; d.querySelector("img").alt = "Foto de " + nome; $("vs-ampliada-nome").textContent = nome;
+        if (!d.open) d.showModal();
+      } catch (e) { /* sem rede: a miniatura continua na tela */ }
     }
 
     async function iniciarVisitas(ehGestor) {
       VS_GESTOR = !!ehGestor;
+      $("vs-ampliada-fechar").addEventListener("click", function () { $("vs-ampliada").close(); });
+      $("vs-ampliada").addEventListener("click", function (e) { if (e.target === this) this.close(); });
+      $("vs-alerta-ir").addEventListener("click", function () { vsAba().click(); $("vs-plantao").scrollIntoView({ block: "start" }); });
+      $("abas").addEventListener("click", vsMostrarAlerta);
       await garantirUnidades();
       $("vs-f-unidade").innerHTML = '<option value="">Todas</option>' + optsUnidades("", false);
       $("vs-bloco").innerHTML = blocosUnicos().map(function (b) {
@@ -6585,13 +6629,13 @@
         $("vs-rel-de").value = vsLocal(Date.now() - 30 * 86400000).slice(0, 10);
         $("vs-rel-gerar").addEventListener("click", vsGerarRelatorio);
       }
-      // Mantém "Dentro agora" e o alerta das 18h em dia com a aba aberta no balcão.
+      // Mantém "Dentro agora", a conferência e o alerta das 18h em dia. Na portaria, em qualquer aba.
       setInterval(function () {
-        if (!document.hidden && $("bloco-visitas").classList.contains("mostrar")) vsCarregarDentro();
+        if (!document.hidden && (PERFIL.papel === "portaria" || $("bloco-visitas").classList.contains("mostrar"))) vsCarregarDentro();
       }, 60000);
       VS_INICIADO = true;
       if ($("bloco-visitas").classList.contains("mostrar")) $("vs-busca").focus();
-      await Promise.all([vsCarregarDentro(), vsCarregarHistorico()]);
+      await vsCarregarDentro(); await vsCarregarHistorico();
     }
 
     // ---- Busca ----
@@ -6691,7 +6735,8 @@
       // Só a recusa vale para a próxima vez; nos outros motivos a tela pede a foto de novo.
       $("vs-semfoto").value = p && !p.foto_caminho && p.sem_foto_motivo === "recusou" ? "recusou" : "";
       if (p && p.foto_caminho) {
-        vsUrlFoto(p.foto_caminho).then(function (u) {
+        vsUrlsFotos([p.foto_caminho]).then(function (url) {
+          const u = url(p.foto_caminho);
           if (u && VS_PESSOA === p && !VS_BLOB) { $("vs-prev").src = u; $("vs-prev").style.display = "block"; }
         }).catch(function () {});
       }
@@ -6933,7 +6978,10 @@
     }
 
     // ---- Dentro agora e histórico ----
-    var VS_SELECT_VISITA = "id,pessoa_id,unidade_id,tipo,entrada_em,saida_em,liberado_por_nome,liberacao_meio,acompanhantes,observacao,registro_tardio,documento_conferido,registrado_por_nome,saida_registrada_por_nome,pessoas_visitantes(id,nome,foto_caminho),unidades(identificador)";
+    var VS_SELECT_VISITA = "id,pessoa_id,unidade_id,tipo,entrada_em,saida_em,liberado_por_nome,liberacao_meio,acompanhantes,observacao,registro_tardio,documento_conferido,registrado_por_nome,saida_registrada_por_nome,pessoas_visitantes(id,nome,foto_caminho,sem_foto_motivo),unidades(identificador)";
+    // Sem db/visitas-plantao.sql a conferência some e o resto da aba continua funcionando.
+    var VS_PLANTAO = null, VS_HTML = {};
+    function vsSelect() { return VS_SELECT_VISITA + (VS_PLANTAO ? ",visitas_conferencias(plantao_em,resultado,conferido_por_nome,conferido_em)" : ""); }
     function vsUnidade(v) { return v.unidades ? v.unidades.identificador : "Condomínio"; }
     // Prestador sai até as 18h (Regimento, art. 11): passou da hora hoje ou virou o dia.
     function vsPassouDas18(v, fimIso) {
@@ -6942,11 +6990,84 @@
       return fim.slice(0, 10) > entrada.slice(0, 10) || fim.slice(11, 19) > "18:00:00";
     }
     async function vsCarregarDentro() {
-      const { data, error } = await sb.from("visitas").select(VS_SELECT_VISITA).is("saida_em", null).order("entrada_em", { ascending: false }).limit(300);
+      const seq = ++VS_SEQ_DENTRO;
+      const pend = await sb.rpc("visitas_a_conferir");
+      if (!pend.error) VS_PLANTAO = pend.data;
+      const { data, error } = await sb.from("visitas").select(vsSelect()).is("saida_em", null).order("entrada_em", { ascending: false }).limit(1000);
+      if (seq !== VS_SEQ_DENTRO) return;
       if (error) { vsMsg("vs-dentro-msg", vsSemRede(error) ? "Sem conexão: a lista pode estar desatualizada." : "Não foi possível atualizar a lista: " + error.message, "err"); return; }
       vsMsg("vs-dentro-msg", "");
-      VS_DENTRO = data || []; vsRenderDentro();
+      VS_DENTRO = data || []; vsRenderDentro(); vsRenderPlantao();
     }
+    // Só troca o que mudou: a atualização automática não pisca as fotos nem tira o botão do dedo.
+    function vsTrocarHtml(id, html) {
+      if (VS_HTML[id] === html) { vsCarregarFotos($(id)); return false; } // tenta de novo só as fotos que faltaram
+      VS_HTML[id] = html; $(id).innerHTML = html; vsCarregarFotos($(id));
+      return true;
+    }
+
+    // ---- Conferência de plantão: quem entrou antes da troca e não tem saída ----
+    function vsAba() { return document.querySelector('#abas [data-aba="bloco-visitas"]'); }
+    function vsHoraPlantao(iso) { return Number(vsLocal(iso).slice(11, 13)) + "h"; }
+    function vsAConferir() {
+      const ids = VS_PLANTAO ? VS_PLANTAO.visitas : [];
+      return VS_DENTRO.filter(function (v) { return ids.indexOf(v.id) > -1; }).reverse();
+    }
+    function vsConferencias(v) { return (v.visitas_conferencias || []).slice().sort(function (a, b) { return a.conferido_em < b.conferido_em ? -1 : 1; }); }
+    // A saída marcada na conferência tem a hora em que o porteiro percebeu, não a hora real.
+    function vsConstatada(v) {
+      return !!v.saida_em && vsConferencias(v).some(function (c) { return c.resultado === "saiu" && c.conferido_em === v.saida_em; });
+    }
+    function vsConferenciasLinhas(v) {
+      return vsConferencias(v).filter(function (c) { return c.resultado === "dentro"; }).map(function (c) {
+        return "Dentro na conferência das " + vsHoraPlantao(c.plantao_em) + ", em " + vsDataHora(c.conferido_em) + ", por " + (c.conferido_por_nome || "login sem nome"); });
+    }
+    function vsMostrarAlerta() {
+      const n = vsAConferir().length, aba = vsAba();
+      if (aba) {
+        let conta = aba.querySelector(".vs-conta");
+        if (!conta) { conta = document.createElement("span"); conta.className = "vs-conta"; aba.appendChild(conta); }
+        conta.style.display = VS_DENTRO.length ? "" : "none"; conta.classList.toggle("pendente", n > 0);
+        conta.textContent = VS_DENTRO.length;
+        conta.title = VS_DENTRO.length + " dentro agora" + (n ? ", " + n + " a conferir" : "");
+      }
+      $("vs-alerta").style.display = n && PERFIL.papel === "portaria" && !$("bloco-visitas").classList.contains("mostrar") ? "flex" : "none";
+      $("vs-alerta-txt").textContent = n ? "Plantão das " + vsHoraPlantao(VS_PLANTAO.plantao_em) + ": " + (n === 1 ? "1 visitante sem saída para conferir." : n + " visitantes sem saída para conferir.") : "";
+    }
+    function vsRenderPlantao() {
+      vsMostrarAlerta();
+      $("vs-plantao").style.display = VS_PLANTAO ? "block" : "none";
+      if (!VS_PLANTAO) return;
+      const lista = vsAConferir(), hora = vsHoraPlantao(VS_PLANTAO.plantao_em);
+      $("vs-plantao-txt").textContent = !lista.length ? "Plantão das " + hora + ": nenhum visitante pendente." :
+        "Plantão das " + hora + ": " + (lista.length === 1 ? "1 visitante entrou antes e não tem saída." : lista.length + " visitantes entraram antes e não têm saída.") +
+        " Confira pela foto, confirme com a unidade se precisar e marque cada um.";
+      if (!vsTrocarHtml("vs-plantao-lista", lista.map(function (v) {
+        const p = v.pessoas_visitantes || {}, antes = vsConferenciasLinhas(v);
+        return '<div class="vs-item">' + vsFotoHtml(p, true) + '<div class="vs-dados"><b>' + esc(p.nome) + "</b>" + esc(vsUnidade(v)) + ", " + VS_TIPOS[v.tipo].toLowerCase() +
+          (v.acompanhantes ? ", mais " + v.acompanhantes : "") + "<br>Entrou em " + vsDataHora(v.entrada_em) + ", registrado por " + esc(v.registrado_por_nome || "login sem nome") +
+          "<br>Liberado por " + esc(v.liberado_por_nome) + (antes.length ? "<br>" + esc(antes[antes.length - 1]) : "") + "</div>" +
+          '<div class="vs-opcoes"><button type="button" data-vsconf="' + v.id + '" data-r="dentro">Continua dentro</button>' +
+          '<button type="button" data-vsconf="' + v.id + '" data-r="saiu">Já saiu</button></div></div>';
+      }).join(""))) return;
+      $("vs-plantao-lista").querySelectorAll("[data-vsconf]").forEach(function (b) { b.addEventListener("click", function () { vsConferir(b); }); });
+    }
+    async function vsConferir(b) {
+      const v = VS_DENTRO.find(function (x) { return String(x.id) === b.dataset.vsconf; }), saiu = b.dataset.r === "saiu";
+      const nome = v && v.pessoas_visitantes ? v.pessoas_visitantes.nome : "O visitante";
+      if (saiu && !confirm(nome + " já saiu?\n\nA saída fica com a hora de agora e marcada como percebida na conferência.")) return;
+      const par = b.parentNode.querySelectorAll("button");
+      par.forEach(function (x) { x.disabled = true; });
+      const { data, error } = await sb.rpc("conferir_visita", { p_visita: Number(b.dataset.vsconf), p_resultado: b.dataset.r });
+      if (error) {
+        par.forEach(function (x) { x.disabled = false; });
+        vsMsg("vs-plantao-msg", vsSemRede(error) ? "Sem conexão. Tente de novo quando voltar." : vsErro(error), "err"); return;
+      }
+      vsMsg("vs-plantao-msg", data === "ja_saiu" ? "A saída já tinha sido registrada." : data === "ja_conferida" ? "Já conferido em outro aparelho."
+        : nome + (saiu ? ": saída registrada." : ": conferido, continua dentro."), "ok");
+      await vsCarregarDentro(); vsCarregarHistorico();
+    }
+
     function vsRenderDentro() {
       const atrasados = VS_DENTRO.filter(function (v) { return vsPassouDas18(v); });
       const lista = atrasados.concat(VS_DENTRO.filter(function (v) { return atrasados.indexOf(v) === -1; }));
@@ -6955,17 +7076,16 @@
         : atrasados.length + " prestadores sem saída após as 18h. Avise o síndico (Regimento, art. 11).";
       $("vs-dentro-n").textContent = lista.length ? "(" + lista.length + ")" : "";
       const caixa = $("vs-dentro");
-      if (!lista.length) { caixa.innerHTML = '<div class="vazio">Nenhum visitante dentro do condomínio.</div>'; return; }
-      caixa.innerHTML = lista.map(function (v) {
+      if (!vsTrocarHtml("vs-dentro", !lista.length ? '<div class="vazio">Nenhum visitante dentro do condomínio.</div>' : lista.map(function (v) {
         const tarde = atrasados.indexOf(v) > -1, velha = Date.now() - new Date(v.entrada_em).getTime() > 86400000;
         const selo = tarde ? "Prestador sem saída após as 18h" : (velha ? "Há mais de 24 horas" : "");
         return '<div class="vs-item' + (selo ? " alerta" : "") + '">' + vsFotoHtml(v.pessoas_visitantes) +
           '<div class="vs-dados"><b>' + esc(v.pessoas_visitantes ? v.pessoas_visitantes.nome : "") + "</b>" + esc(vsUnidade(v)) + ", " + VS_TIPOS[v.tipo].toLowerCase() +
           (v.acompanhantes ? ", mais " + v.acompanhantes : "") + "<br>Entrou em " + vsDataHora(v.entrada_em) + ", liberado por " + esc(v.liberado_por_nome) +
+          vsConferenciasLinhas(v).slice(-1).map(function (l) { return "<br>" + esc(l); }).join("") +
           (selo ? '<br><span class="chip nao">' + selo + "</span>" : "") + "</div>" +
           '<button class="acao vs-btn" data-vssaida="' + v.id + '">Registrar saída</button></div>';
-      }).join("");
-      vsCarregarFotos(caixa);
+      }).join(""))) return;
       caixa.querySelectorAll("[data-vssaida]").forEach(function (b) {
         b.addEventListener("click", async function () {
           b.disabled = true;
@@ -6980,7 +7100,7 @@
     }
     async function vsCarregarHistorico() {
       const dia = $("vs-f-data").value, uni = $("vs-f-unidade").value;
-      let q = sb.from("visitas").select(VS_SELECT_VISITA).order("entrada_em", { ascending: false }).limit(50);
+      let q = sb.from("visitas").select(vsSelect()).order("entrada_em", { ascending: false }).limit(50);
       if (uni) q = q.eq("unidade_id", uni);
       if (dia) {
         const inicio = new Date(dia + "T00:00:00-03:00");
@@ -6991,16 +7111,17 @@
       const tb = $("tab-vs").querySelector("tbody"), vazio = $("sem-vs");
       vazio.textContent = error ? "Não foi possível carregar as visitas." : (dia || uni ? "Nenhuma visita com esse filtro." : "Nenhuma visita registrada.");
       vazio.style.display = data && data.length ? "none" : "block";
-      tb.innerHTML = !data || !data.length ? "" : "<tr><th>Entrada</th><th>Saída</th><th>Nome</th><th>Unidade</th><th>Liberado por</th>" + (VS_GESTOR ? "<th></th>" : "") + "</tr>" +
+      tb.innerHTML = !data || !data.length ? "" : "<tr><th>Foto</th><th>Entrada</th><th>Saída</th><th>Nome</th><th>Unidade</th><th>Liberado por</th>" + (VS_GESTOR ? "<th></th>" : "") + "</tr>" +
         data.map(function (v) {
           const p = v.pessoas_visitantes || {};
-          return "<tr><td>" + vsDataHora(v.entrada_em) + vsPequeno("por " + (v.registrado_por_nome || "login sem nome") + (v.registro_tardio ? ", registro tardio" : "")) +
-            "</td><td>" + (v.saida_em ? vsDataHora(v.saida_em) + (v.saida_registrada_por_nome ? vsPequeno("por " + v.saida_registrada_por_nome) : "") : "Dentro") +
+          return "<tr><td>" + vsFotoHtml(p) + "</td><td>" + vsDataHora(v.entrada_em) + vsPequeno("por " + (v.registrado_por_nome || "login sem nome") + (v.registro_tardio ? ", registro tardio" : "")) +
+            "</td><td>" + (v.saida_em ? vsDataHora(v.saida_em) + (v.saida_registrada_por_nome ? vsPequeno("por " + v.saida_registrada_por_nome) : "") + (vsConstatada(v) ? vsPequeno("percebida na conferência") : "") : "Dentro") +
             (v.saida_em && vsPassouDas18(v, v.saida_em) ? '<br><span class="chip nao">Saiu após as 18h</span>' : "") +
             "</td><td>" + esc(p.nome) + vsPequeno(VS_TIPOS[v.tipo] + (v.acompanhantes ? ", mais " + v.acompanhantes : "") + (v.documento_conferido ? ", documento conferido" : "")) +
             (v.observacao ? vsPequeno(v.observacao) : "") + "</td><td>" + esc(vsUnidade(v)) + "</td><td>" + esc(v.liberado_por_nome) + vsPequeno(VS_MEIOS[v.liberacao_meio]) + "</td>" +
             (VS_GESTOR ? '<td><button class="acao" style="padding:6px 12px;font-size:12.5px;background:var(--marinho)" data-vsficha="' + v.pessoa_id + '">Ficha</button></td>' : "") + "</tr>";
         }).join("");
+      vsCarregarFotos(tb);
       tb.querySelectorAll("[data-vsficha]").forEach(function (b) { b.addEventListener("click", function () { vsAbrirFicha(b.dataset.vsficha); }); });
     }
     function vsPequeno(t) { return '<br><span style="font-size:11.5px;color:var(--suave)">' + esc(t) + "</span>"; }
@@ -7032,7 +7153,7 @@
         const inicio = new Date(de + "T00:00:00-03:00").toISOString(), fim = new Date(new Date(ate + "T00:00:00-03:00").getTime() + 86400000).toISOString();
         const linhas = [], LOTE = 500;
         for (;;) {
-          let q = sb.from("visitas").select(VS_SELECT_VISITA + ",visitantes_correcoes(*)").gte("entrada_em", inicio).lt("entrada_em", fim);
+          let q = sb.from("visitas").select(vsSelect() + ",visitantes_correcoes(*)").gte("entrada_em", inicio).lt("entrada_em", fim);
           if (uni) q = uni === VS_CONDOMINIO ? q.is("unidade_id", null) : q.eq("unidade_id", uni);
           if (tipo) q = q.eq("tipo", tipo);
           const r = await q.order("entrada_em").order("id").range(linhas.length, linhas.length + LOTE - 1);
@@ -7044,25 +7165,36 @@
         const unidade = UNIDADES.find(function (u) { return String(u.id) === uni; });
         const escopo = (unidade ? unidade.identificador : uni ? "Condomínio" : "Todas as unidades") + ", " + (tipo ? "só " + VS_TIPOS[tipo].toLowerCase() : "todos os tipos");
         const periodo = de === ate ? dataBR(de) : dataBR(de) + " a " + dataBR(ate);
-        w.document.open(); w.document.write(vsRelatorioHtml(linhas, periodo, escopo)); w.document.close();
+        const comFoto = $("vs-rel-foto").checked;
+        const url = comFoto ? await vsUrlsFotos(linhas.map(function (v) { return (v.pessoas_visitantes || {}).foto_caminho; }).filter(Boolean)) : null;
+        w.document.open(); w.document.write(vsRelatorioHtml(linhas, periodo, escopo, url)); w.document.close();
+        // Imprimir antes de as fotos chegarem sairia com o espaço em branco.
+        const fotos = Array.from(w.document.images);
+        await Promise.race([Promise.all(fotos.map(function (i) { return i.complete ? null : new Promise(function (ok) { i.onload = i.onerror = ok; }); })),
+          new Promise(function (ok) { setTimeout(ok, 30000); })]);
+        const falhas = fotos.filter(function (i) { return !i.naturalWidth; }).length;
         w.focus(); setTimeout(function () { w.print(); }, 400);
-        registrarAuditoria("imprimir", "visita", null, "Relatório de visitas: " + periodo + ", " + escopo + ", " + linhas.length + " registro(s)");
-        vsMsg("vs-rel-msg", "Relatório gerado com " + linhas.length + (linhas.length === 1 ? " visita." : " visitas."), "ok");
+        registrarAuditoria("imprimir", "visita", null, "Relatório de visitas: " + periodo + ", " + escopo + ", " + linhas.length + " registro(s), " + (comFoto ? "com foto" : "sem foto"));
+        vsMsg("vs-rel-msg", "Relatório gerado com " + linhas.length + (linhas.length === 1 ? " visita." : " visitas.") +
+          (falhas ? " Fotos que não carregaram: " + falhas + ". Gere de novo se precisar delas." : ""), falhas ? "err" : "ok");
       } catch (e) {
         w.close();
         vsMsg("vs-rel-msg", vsSemRede(e) ? "Sem conexão. Tente de novo." : "Não foi possível gerar o relatório: " + ((e && e.message) || "erro desconhecido"), "err");
       }
       $("vs-rel-gerar").disabled = false;
     }
-    function vsRelatorioHtml(linhas, periodo, escopo) {
+    function vsRelatorioHtml(linhas, periodo, escopo, url) {
       const conta = function (f) { return linhas.filter(f).length; };
       const correcoes = [];
       const corpo = linhas.map(function (v) {
         const p = v.pessoas_visitantes || {}, cs = v.visitantes_correcoes || [];
         cs.forEach(function (c) { correcoes.push(c); });
-        return "<tr><td>" + v.id + (cs.length ? "<small>corrigida</small>" : "") + "</td><td>" + vsDataHora(v.entrada_em) +
+        return "<tr><td>" + v.id + (cs.length ? "<small>corrigida</small>" : "") + "</td>" +
+          (url ? "<td>" + (p.foto_caminho && url(p.foto_caminho) ? '<img alt="Foto não carregou" src="' + esc(url(p.foto_caminho)) + '">' : "<small>" + esc(p.foto_caminho ? "Foto indisponível" : VS_SEM_FOTO[p.sem_foto_motivo] || "Sem foto") + "</small>") + "</td>" : "") +
+          "<td>" + vsDataHora(v.entrada_em) +
           "<small>por " + esc(v.registrado_por_nome || "login sem nome") + (v.registro_tardio ? ", registro tardio" : "") + "</small></td><td>" +
-          (v.saida_em ? vsDataHora(v.saida_em) + "<small>por " + esc(v.saida_registrada_por_nome || "login sem nome") + "</small>" : "Não registrada") +
+          (v.saida_em ? vsDataHora(v.saida_em) + "<small>por " + esc(v.saida_registrada_por_nome || "login sem nome") + (vsConstatada(v) ? ", percebida na conferência de plantão" : "") + "</small>" : "Não registrada") +
+          vsConferenciasLinhas(v).map(function (l) { return "<small>" + esc(l) + "</small>"; }).join("") +
           "</td><td>" + esc(p.nome) + "<small>Pessoa nº " + v.pessoa_id + ", " + VS_TIPOS[v.tipo].toLowerCase() + (v.acompanhantes ? ", mais " + v.acompanhantes : "") +
           (v.documento_conferido ? ", documento conferido" : "") + "</small></td><td>" + esc(vsUnidade(v)) + "</td><td>" + esc(v.liberado_por_nome) +
           "<small>" + VS_MEIOS[v.liberacao_meio] + "</small></td><td>" + esc(v.observacao || "") + "</td></tr>";
@@ -7071,17 +7203,17 @@
       return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de visitas, ' + esc(periodo) + "</title>" +
         "<style>@page{size:A4 landscape;margin:12mm}body{font-family:system-ui,sans-serif;color:#17303a;max-width:1100px;margin:24px auto;padding:0 16px;font-size:12.5px;line-height:1.45}" +
         "h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px}table{width:100%;border-collapse:collapse;margin-top:12px}thead{display:table-header-group}tr{break-inside:avoid}" +
-        "th,td{border-bottom:1px solid #d8d2c6;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3eee4;color:#17303a}small{display:block;color:#5c6f76;font-size:11px}" +
+        "td img{display:block;width:76px;height:76px;object-fit:cover;border-radius:6px}th,td{border-bottom:1px solid #d8d2c6;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3eee4;color:#17303a}small{display:block;color:#5c6f76;font-size:11px}" +
         ".cab{color:#5c6f76;margin:0}li{margin-bottom:6px}@media print{body{margin:0;padding:0;max-width:none}th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>" +
         "<h1>Relatório de visitas</h1><p class='cab'>Coral Village Residence<br>Período: " + esc(periodo) + ". " + esc(escopo) +
         ".<br>Emitido em " + vsDataHora() + " por " + esc(PERFIL.nome || "login sem nome") + ".</p>" +
         "<p>" + linhas.length + (linhas.length === 1 ? " visita" : " visitas") + ", " + conta(function (v) { return !v.saida_em; }) + " sem saída registrada, " +
         conta(function (v) { return vsPassouDas18(v, v.saida_em); }) + " de prestador além das 18h, " +
         conta(function (v) { return (v.visitantes_correcoes || []).length; }) + " com correção.</p>" +
-        "<table><thead><tr><th>Visita nº</th><th>Entrada</th><th>Saída</th><th>Nome</th><th>Unidade</th><th>Liberado por</th><th>Observação</th></tr></thead><tbody>" + corpo + "</tbody></table>" +
+        "<table><thead><tr><th>Visita nº</th>" + (url ? "<th>Foto</th>" : "") + "<th>Entrada</th><th>Saída</th><th>Nome</th><th>Unidade</th><th>Liberado por</th><th>Observação</th></tr></thead><tbody>" + corpo + "</tbody></table>" +
         (correcoes.length ? "<h2>Correções feitas nessas visitas</h2><ul>" + correcoes.map(function (c) {
           return "<li><b>Visita nº " + c.visita_id + ".</b> " + vsCorrecaoHtml(c) + "</li>"; }).join("") + "</ul>" : "") +
-        "<p class='cab' style='margin-top:20px'>Contém dados pessoais. Use só para controle de acesso ou apuração de ocorrência e descarte depois. " +
+        "<p class='cab' style='margin-top:20px'>Contém dados pessoais" + (url ? " e fotos" : "") + ". Use só para controle de acesso ou apuração de ocorrência e descarte depois. " +
         "Registros apagados pelo prazo de 90 dias ou a pedido do visitante não aparecem aqui.</p></body></html>";
     }
 
@@ -7091,13 +7223,13 @@
       const caixa = $("vs-ficha");
       const r = await Promise.all([
         sb.from("pessoas_visitantes").select("*").eq("id", id).maybeSingle(),
-        sb.from("visitas").select(VS_SELECT_VISITA).eq("pessoa_id", id).order("entrada_em", { ascending: false }).limit(20),
+        sb.from("visitas").select(vsSelect()).eq("pessoa_id", id).order("entrada_em", { ascending: false }).limit(20),
         sb.from("visitantes_correcoes").select("*").eq("pessoa_id", id).order("id", { ascending: false }).limit(100)
       ]);
       const p = r[0].data, visitas = r[1].data || [], correcoes = r[2].data || [];
       if (!p) { caixa.innerHTML = '<div class="cartao" style="margin-bottom:16px"><p class="msg err">Não foi possível abrir a ficha.</p></div>'; return; }
       caixa.innerHTML = '<div class="cartao" style="margin-bottom:16px"><h2 style="font-size:17px;margin:0 0 8px">Ficha do visitante</h2>' +
-        '<div class="vs-item">' + vsFotoHtml(p) + '<div class="vs-dados"><b>' + esc(p.nome) + "</b>Pessoa nº " + p.id + " (é assim que aparece na Auditoria)<br>" +
+        '<div class="vs-item">' + vsFotoHtml(p, true) + '<div class="vs-dados"><b>' + esc(p.nome) + "</b>Pessoa nº " + p.id + " (é assim que aparece na Auditoria)<br>" +
         (p.documento_numero ? esc((p.documento_tipo || "").toUpperCase() + " " + p.documento_numero) : (p.menor ? "Menor de idade" : "Sem documento")) +
         "<br>Cadastrado em " + vsDataHora(p.criado_em) + " por " + esc(p.criado_por_nome || "login sem nome") + "</div></div>" +
         '<div class="linha-form" style="margin-top:12px;align-items:end"><div class="campo"><label for="vs-preservar">Preservar os dados até</label><input id="vs-preservar" type="date" value="' + esc(p.preservar_ate || "") + '"></div>' +
@@ -7106,7 +7238,8 @@
         '<div class="vs-grupo">Visitas</div>' + (visitas.map(function (v) {
           return '<div class="vs-item" style="flex-wrap:wrap" data-vslinha="' + v.id + '"><div class="vs-dados"><b>' + esc(vsUnidade(v)) + "</b>Visita nº " + v.id + ", liberada por " + esc(v.liberado_por_nome) + " (" + VS_MEIOS[v.liberacao_meio] + ")" +
             "<br>Entrada em " + vsDataHora(v.entrada_em) + ", registrada por " + esc(v.registrado_por_nome || "login sem nome") +
-            "<br>" + (v.saida_em ? "Saída em " + vsDataHora(v.saida_em) + ", registrada por " + esc(v.saida_registrada_por_nome || "login sem nome") : "Saída não registrada") + '</div><button class="acao vs-btn" style="background:var(--suave)" data-vscorrigir="' + v.id + '">Corrigir visita</button></div>';
+            "<br>" + (v.saida_em ? "Saída em " + vsDataHora(v.saida_em) + ", registrada por " + esc(v.saida_registrada_por_nome || "login sem nome") + (vsConstatada(v) ? " na conferência de plantão (a hora real não foi vista)" : "") : "Saída não registrada") +
+            vsConferenciasLinhas(v).map(function (l) { return "<br>" + esc(l); }).join("") + '</div><button class="acao vs-btn" style="background:var(--suave)" data-vscorrigir="' + v.id + '">Corrigir visita</button></div>';
         }).join("") || '<div class="vazio">Nenhuma visita.</div>') +
         '<div class="vs-grupo">Correções</div>' + (r[2].error ? '<div class="vazio">Não foi possível carregar as correções.</div>' :
           correcoes.map(function (c) {

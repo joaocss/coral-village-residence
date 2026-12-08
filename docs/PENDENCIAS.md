@@ -24,10 +24,11 @@ Contas: Supabase do Coral na organização "Coral Village", projeto `coral-villa
 
 Plano em `docs/PLANO-PORTARIA-E-APP.md`. O código está publicado (commit `dac9c50`) e `db/visitas-portaria.sql` foi aplicado e conferido. O histórico de correções, os números na Ficha e o relatório por período também estão no ar (commit `eaeacd5`, `db/visitas-correcoes.sql` aplicado em 08/12). Para colocar em uso, nesta ordem:
 
-1. Aval do síndico, como Encarregado, para a política 1.1 e o `docs/LGPD-RIPD.md`.
-2. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
-3. Criar um login de portaria para cada porteiro.
-4. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria. Em 08/12 o João testou no site, pelo computador, e a webcam funcionou.
+1. Colar `db/visitas-plantao.sql` e publicar: conferência na troca de plantão (6h e 18h), foto no histórico, ampliada e no relatório (08/12). Depois, ativar os avisos no aparelho da portaria e testar a chegada do lembrete.
+2. Aval do síndico, como Encarregado, para a política 1.1 e o `docs/LGPD-RIPD.md`.
+3. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
+4. Criar um login de portaria para cada porteiro.
+5. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria. Em 08/12 o João testou no site, pelo computador, e a webcam funcionou.
 
 Ficou de fora, por decisão ou para depois:
 

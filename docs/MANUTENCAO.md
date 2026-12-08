@@ -148,6 +148,9 @@ policies de RLS.
   `db/visitas-correcoes.sql`, testes em `db/testes/visitas-*.test.sql`.
 - Correções: gatilhos gravam o valor anterior e o novo em `visitantes_correcoes` (só a
   sindicância lê, ninguém altera). A auditoria não leva esses valores porque não se apaga.
+- Troca de plantão: `db/visitas-plantao.sql` (`visitas_a_conferir`, `conferir_visita`, tabela
+  `visitas_conferencias`), `vsRenderPlantao` no painel e `avisarTrocaDePlantao` no Worker. Se a
+  escala mudar, ajuste `plantao_da_conferencia()` e os crons do `wrangler.jsonc`.
 - `visitas-correcoes.sql` redefine `visitas_aplicar_retencao`: se rodar `visitas-portaria.sql`
   de novo, rode `visitas-correcoes.sql` em seguida.
 

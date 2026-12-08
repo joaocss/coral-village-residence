@@ -199,7 +199,9 @@ Opcionais: `MODELO_CHAT`, `MODELO_EMBEDDING`, `ORIGEM_PERMITIDA`, `SITE_URL`.
 Mudar o prazo exige mudar a política, o RIPD, o aviso da portaria e o texto da ficha no painel.
 
 **Agendamento** (`scheduled`, todo dia às 9h): alerta de vencimentos e `rodarRetencaoVisitas`,
-que chama `visitas_aplicar_retencao` e apaga do Storage os arquivos da fila `fotos_a_apagar`.
+que chama `visitas_aplicar_retencao` e apaga do Storage os arquivos da fila `fotos_a_apagar`. Às 5h40 e 17h40 `avisarTrocaDePlantao`
+lembra a portaria de conferir quem está sem saída; às 6h30 e 18h30 avisa também a sindicância,
+se sobrou alguém. Só com o módulo `visitas_portaria` ligado.
 
 ---
 
@@ -227,6 +229,7 @@ que chama `visitas_aplicar_retencao` e apaga do Storage os arquivos da fila `fot
 | `visitantes` | Pré-autorização de visitante/prestador com código curto; `criado_por_nome` guarda quem autorizou |
 | `pessoas_visitantes` + `visitas` | Quem entra pela portaria (nome, foto, documento) e cada entrada/saída com unidade e quem liberou. Autoria e horários vêm do banco |
 | `visitantes_correcoes` | Valor anterior e novo de cada correção em visita ou cadastro de visitante; sai junto com a pessoa e na retenção |
+| `visitas_conferencias` | Conferência de quem ficou sem saída na troca de plantão (6h e 18h): continua dentro ou já saiu |
 | `fotos_a_apagar` | Reservas de envio e fila de arquivos do bucket `visitantes` a remover pelo Worker |
 | `mural_posts` | Mural de avisos (fixável) |
 | `enquetes` + `enquete_opcoes` + `enquete_votos` | Votações (um voto por pessoa via `unique(enquete_id, usuario_id)`) |
@@ -314,6 +317,7 @@ db/seguranca-mfa.sql         # quem ativou o 2FA só tem acesso com a sessão em
 db/seguranca-lote4.sql
 db/visitas-portaria.sql      # registro de visitantes; o módulo nasce desligado
 db/visitas-correcoes.sql     # antes e depois das correções; redefine a retenção, rode depois da anterior
+db/visitas-plantao.sql       # conferência de visitantes na troca de plantão
 ```
 
 **Testes do banco:** `bash db/testes/rodar.sh` sobe um Postgres do Supabase descartável no

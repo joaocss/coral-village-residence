@@ -2530,6 +2530,27 @@ async function rodarRetencaoVisitas(env) {
   } catch (e) { console.log("[cron] retencao: " + (e && e.message)); }
 }
 
+// Troca de plantão: lembra a portaria de conferir quem entrou e não tem saída. Antes da
+// troca avisa só a portaria; depois dela, se sobrou alguém, avisa também a sindicância.
+// O aviso não leva nome de visitante: aparece na tela bloqueada.
+async function avisarTrocaDePlantao(env) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return 0;
+  try {
+    const mod = await sbGet(env, "modulos?select=ativo&chave=eq.visitas_portaria");
+    if (!mod.length || mod[0].ativo !== true) return 0;
+    const p = await sbPost(env, "rpc/visitas_a_conferir", {});
+    const n = p.visitas.length;
+    if (!n) return 0;
+    const plantao = new Date(p.plantao_em), passou = Date.now() >= plantao.getTime();
+    const hora = Number(plantao.toLocaleTimeString("pt-BR", { timeZone: "America/Maceio", hour: "2-digit", hour12: false }).slice(0, 2)) + "h";
+    const quem = n === 1 ? "1 visitante sem saída registrada" : n + " visitantes sem saída registrada";
+    return await enviarPushParaPapeis(env, passou ? ["portaria", "sindico", "subsindico"] : ["portaria"], {
+      title: passou ? "Conferência de plantão pendente" : "Troca de plantão",
+      body: passou ? "O plantão das " + hora + " ainda não conferiu " + quem + "." : quem + ". Confira antes de passar o plantão das " + hora + ".",
+      url: "/painel.html#bloco-visitas", tag: "plantao" });
+  } catch (e) { console.log("[cron] plantao: " + (e && e.message)); return 0; }
+}
+
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
 async function tratarComunicadoEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
@@ -3263,6 +3284,8 @@ export default {
   // Cron diário (ver wrangler.jsonc): alerta de manutenções/licenças a vencer e
   // retenção dos dados de visitantes. Uma falha não derruba a outra.
   async scheduled(event, env, ctx) {
+    // Os horários ficam em wrangler.jsonc: 12h UTC é a rotina diária, os outros são a troca de plantão.
+    if (event && event.cron && event.cron !== "0 12 * * *") { ctx.waitUntil(avisarTrocaDePlantao(env)); return; }
     ctx.waitUntil(rodarAlertasVencimento(env));
     ctx.waitUntil(rodarRetencaoVisitas(env));
   },

@@ -27,14 +27,14 @@ Versão 1.1 · dezembro de 2026 · Base legal: art. 5º, XVII e art. 38 da LGPD 
 | 5 | **Imagem/foto do morador** | Identificação na portaria | **Consentimento** (art. 7º I) + legítimo interesse de segurança | Moradores | Vínculo / revogação |
 | 6 | **Biometria facial** (dado SENSÍVEL) | Controle de acesso | **Consentimento específico e destacado** (art. 11 I) | Moradores | Vínculo / revogação |
 | 7 | Mensagens ao Coral Assist | Atendimento e informação | Legítimo interesse (art. 7º IX) | Público/moradores | Monitoramento operacional |
-| 8 | Registro de visitantes (nome, foto do rosto, número do documento, unidade, quem liberou, porteiro, entrada e saída) | Controle de acesso e apuração de ocorrências | Legítimo interesse (art. 7º IX); Regimento Interno, arts. 11, 13 e 15 | Visitantes, prestadores e, por exceção, entregadores | 90 dias depois da última visita, com eliminação automática; o síndico pode preservar por ocorrência |
+| 8 | Registro de visitantes (nome, foto do rosto, número do documento, unidade, quem liberou, porteiro, entrada, saída e conferências de plantão) | Controle de acesso e apuração de ocorrências | Legítimo interesse (art. 7º IX); Regimento Interno, arts. 11, 13 e 15 | Visitantes, prestadores e, por exceção, entregadores | 90 dias depois da última visita, com eliminação automática; o síndico pode preservar por ocorrência |
 
 ### 2.1 Registro de visitantes: teste do legítimo interesse (art. 10 da LGPD)
 
 1. **Finalidade.** Saber quem está no condomínio, quem autorizou e quando saiu. O art. 15 do Regimento prevê o controle de acesso; o art. 11 exige nome completo e documento de prestadores e saída até as 18h; o art. 13 impede a entrada de entregadores, salvo exceção autorizada.
 2. **Necessidade.** A foto permite conferir a pessoa na volta sem pedir documento de novo. Do documento guarda-se só o número, opcional para visitantes. Não há foto de documento, telefone, endereço, placa nem reconhecimento facial.
 3. **Balanceamento.** Quem visita um condomínio espera se identificar na portaria. O impacto é reduzido pelo prazo curto, pelo acesso restrito e pela possibilidade de recusar a foto, com a recusa registrada. Menores não são fotografados nem têm documento registrado.
-4. **Salvaguardas.** Aviso na portaria (`docs/AVISO-VISITANTES.md`) e na política de privacidade; bucket privado com link assinado de 5 minutos; permissão aplicada no banco; autoria preenchida pelo banco a partir do login; auditoria sem nome nem documento do visitante; o morador vê só as visitas da própria unidade, sem foto e sem documento. O valor anterior de cada correção fica guardado só para a sindicância e é apagado no mesmo prazo do registro; o relatório por período sai sem foto e sem número de documento, e cada emissão fica na auditoria.
+4. **Salvaguardas.** Aviso na portaria (`docs/AVISO-VISITANTES.md`) e na política de privacidade; bucket privado com link assinado de 5 minutos; permissão aplicada no banco; autoria preenchida pelo banco a partir do login; auditoria sem nome nem documento do visitante; o morador vê só as visitas da própria unidade, sem foto e sem documento. O valor anterior de cada correção fica guardado só para a sindicância e é apagado no mesmo prazo do registro; o relatório por período sai sem número de documento, com a foto só quando quem emite escolhe, e cada emissão fica na auditoria. A conferência de plantão (6h e 18h) registra se o visitante continua dentro, é feita pela portaria e apagada junto com a visita; o lembrete no celular não leva nome.
 
 ## 3. Riscos e mitigações
 
@@ -50,7 +50,7 @@ Versão 1.1 · dezembro de 2026 · Base legal: art. 5º, XVII e art. 38 da LGPD 
 | Consulta de visitantes por curiosidade | Médio | Login individual por porteiro; morador sem acesso à foto e ao documento; portaria não exclui nem corrige registros. A consulta em si não é registrada |
 | Foto de visitante guardada além do prazo | Médio | Rotina diária apaga registro e arquivo; fila própria para foto enviada e não usada |
 | Foto tirada fora do sistema, no celular do porteiro | Médio | Orientação no manual da gestão; preferir o aparelho da portaria |
-| Relatório de visitas impresso ou salvo em PDF fora do sistema | Médio | Só síndico, subsíndico e responsável técnico emitem; a emissão é auditada e o documento traz o aviso de uso e descarte. A cópia não é apagada pela retenção |
+| Relatório de visitas impresso ou salvo em PDF fora do sistema | Médio | Só síndico, subsíndico e responsável técnico emitem; a emissão é auditada, informando se saiu com foto, e o documento traz o aviso de uso e descarte. A cópia não é apagada pela retenção |
 | Login de portaria compartilhado | Médio | Um login por porteiro, criado em Logins & papéis; desativar no desligamento |
 
 ## 4. Direitos dos titulares (art. 18)

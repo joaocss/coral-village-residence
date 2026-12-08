@@ -148,7 +148,7 @@ MANUAL_GESTAO = topo_pagina(
     <div class="grade g2 mt-24">
 """ + "\n".join([
     _card("pessoas", "Registrar a entrada", [
-        "Buscar pelo nome, documento ou código da autorização. Quem já veio aparece com a foto.",
+        "Buscar pelo nome, documento ou código da autorização. Quem já veio aparece com a foto; toque nela para ampliar.",
         "Se não achar, tocar em <strong>Novo visitante</strong> e tirar a foto do rosto. O documento é opcional.",
         "Escolher o bloco e o apartamento, <strong>quem liberou</strong> e como liberou (interfone, telefone, WhatsApp). Se o nome do morador aparecer em um botão, toque nele em vez de digitar.",
         "Tocar em <strong>Registrar entrada</strong>. O morador que ativou as notificações é avisado no celular.",
@@ -156,6 +156,12 @@ MANUAL_GESTAO = topo_pagina(
     _card("seta", "Registrar a saída", [
         "Na lista <strong>Dentro agora</strong>, tocar em <strong>Registrar saída</strong>.",
         "Prestador de serviço sai até as <strong>18h</strong> (Regimento, art. 11). Depois disso a tela destaca quem ficou: avise o síndico.",
+    ]),
+    _card("calendario", "Troca de plantão (6h e 18h)", [
+        "A partir de <strong>5h30</strong> e <strong>17h30</strong>, a <strong>Conferência de plantão</strong> mostra, com foto, quem entrou antes e não tem saída.",
+        "Marcar cada um: <strong>Continua dentro</strong> ou <strong>Já saiu</strong>. O próximo plantão confere de novo quem ficou.",
+        "Em Já saiu, a saída fica com a hora da conferência e marcada como percebida depois.",
+        "Para receber o lembrete, tocar em <strong>🔔 Ativar avisos</strong> no aparelho da portaria. Se ninguém conferir até 6h30 ou 18h30, o síndico também é avisado.",
     ]),
     _card("ferramenta", "Prestador e entregador", [
         "Prestador: nome completo e documento são obrigatórios (Regimento, art. 11).",
@@ -178,7 +184,7 @@ MANUAL_GESTAO = topo_pagina(
     _card("escudo", "Consultar e comprovar", [
         "A <strong>Ficha</strong> mostra o número da pessoa e de cada visita, quem registrou a entrada e a saída e o que foi corrigido, com o valor anterior.",
         "Na aba <strong>Auditoria</strong>, busque por “Pessoa nº” e o número da Ficha para ver quem fez cada registro.",
-        "<strong>Relatório por período</strong> imprime ou salva em PDF as visitas e as correções. Sai sem foto e sem documento. Descarte a cópia quando não precisar mais.",
+        "<strong>Relatório por período</strong> imprime ou salva em PDF as visitas, as conferências e as correções, com ou sem a foto. Sai sem o número do documento. Descarte a cópia quando não precisar mais.",
     ]),
 ]) + """
     </div>
