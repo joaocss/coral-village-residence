@@ -46,7 +46,7 @@ Versão 1.1 · dezembro de 2026 · Base legal: art. 5º, XVII e art. 38 da LGPD 
 | PII exposta pelo assistente de IA | Médio | Corpus sem PII; prompt proíbe divulgar CPF/RG/endereço/salário; nível público sem dados de morador |
 | Exposição de credenciais | Alto | Segredos fora do repositório; **rotação pendente dos segredos vazados em prints (item C1 da auditoria)** |
 | Excesso de retenção | Médio | Política de retenção definida; eliminação ao fim do vínculo/prazos |
-| Falta de rastreabilidade | Médio | Auditoria fire-and-forget das ações sensíveis (ver a falha registrada na seção 5) |
+| Falta de rastreabilidade | Médio | Auditoria fire-and-forget das ações sensíveis, com autor e horário preenchidos pelo banco. Ninguém altera nem apaga; por isso não leva nome, documento nem código de visitante |
 | Consulta de visitantes por curiosidade | Médio | Login individual por porteiro; morador sem acesso à foto e ao documento; portaria não exclui nem corrige registros. A consulta em si não é registrada |
 | Foto de visitante guardada além do prazo | Médio | Rotina diária apaga registro e arquivo; fila própria para foto enviada e não usada |
 | Foto tirada fora do sistema, no celular do porteiro | Médio | Orientação no manual da gestão; preferir o aparelho da portaria |
@@ -66,7 +66,7 @@ consentimentos). Prazo de resposta conforme a LGPD.
 - [ ] Colher e arquivar o **termo de consentimento** assinado por morador que usar imagem/biometria (o sistema registra o aceite; o termo físico/digital deve ser arquivado).
 - [ ] Aval do Encarregado para a política 1.1 e para o registro de visitantes, antes de ligar o módulo `visitas_portaria`.
 - [ ] Afixar o aviso de `docs/AVISO-VISITANTES.md` na portaria.
-- [ ] Corrigir `registrarAuditoria` no painel: as chamadas feitas pelo navegador não são gravadas (ver `docs/PENDENCIAS.md`). A auditoria de visitantes é feita no banco e não é afetada.
+- [ ] Definir por quanto tempo a auditoria é guardada. Hoje não há prazo, e ela cita nome de moradores e funcionários e placas de veículos.
 - [ ] Conferir no Supabase por quanto tempo as cópias de segurança guardam dados já apagados.
 - [ ] Revisar este RIPD a cada novo módulo/operador e, no mínimo, anualmente.
 

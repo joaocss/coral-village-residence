@@ -1482,7 +1482,8 @@
             <option value="visitante">Autorizações de visita</option><option value="visita">Visitas (portaria)</option>
             <option value="visitante_pessoa">Cadastro de visitantes</option><option value="chamado">Chamados</option>
             <option value="cobranca">Cobranças</option><option value="advertencia">Advertências</option>
-            <option value="documento">Documentos</option><option value="comunicado">Comunicados</option></select></div>
+            <option value="documento">Documentos</option><option value="comunicado">Comunicados</option>
+            <option value="veiculo">Veículos</option><option value="seguranca">Segurança da conta</option></select></div>
           <div class="campo"><label>Buscar</label><input id="au-busca" type="text" placeholder="ator, descrição…"></div>
         </div>
         <div class="mon-tabwrap"><table id="tab-au"><tbody></tbody></table></div>
@@ -2142,7 +2143,8 @@
         b.addEventListener("click", async function () {
           if (!confirm("Remover este morador?")) return;
           const mo = MORADORES_CAD[b.dataset.del];
-          await sb.from("moradores").delete().eq("id", b.dataset.del);
+          const { error } = await sb.from("moradores").delete().eq("id", b.dataset.del);
+          if (error) { alert("Não foi possível remover: " + error.message); return; }
           registrarAuditoria("excluir", "morador", Number(b.dataset.del), mo ? mo.nome : "Morador removido");
           if (String(M_EDIT_ID) === String(b.dataset.del)) resetMoradorForm();
           carregarMoradores();
@@ -2592,7 +2594,8 @@
       tb.querySelectorAll("[data-delf]").forEach(function (b) {
         b.addEventListener("click", async function () {
           if (!confirm("Remover este funcionário?")) return;
-          await sb.from("funcionarios").delete().eq("id", b.dataset.delf);
+          const { error } = await sb.from("funcionarios").delete().eq("id", b.dataset.delf);
+          if (error) { alert("Não foi possível remover: " + error.message); return; }
           registrarAuditoria("excluir", "funcionario", Number(b.dataset.delf), "Funcionário removido");
           carregarFuncionarios();
         });
@@ -3325,7 +3328,8 @@
         b.addEventListener("click", async function () {
           if (!confirm("Remover este documento?")) return;
           await sb.storage.from("documentos-portal").remove([b.dataset.cam]);
-          await sb.from("documentos_portal").delete().eq("id", b.dataset.dpDel);
+          const { error } = await sb.from("documentos_portal").delete().eq("id", b.dataset.dpDel);
+          if (error) { alert("Não foi possível remover: " + error.message); return; }
           registrarAuditoria("excluir", "documento", Number(b.dataset.dpDel), "Documento do portal removido");
           carregarDocumentosPortal(DOCS_GESTOR);
         });
@@ -5477,7 +5481,8 @@
         b.addEventListener("click", async function () {
           if (!confirm("Remover esta área? As reservas dela também serão removidas.")) return;
           const ar = AREAS.find(function (x) { return String(x.id) === String(b.dataset.adel); });
-          await sb.from("areas_comuns").delete().eq("id", b.dataset.adel);
+          const { error } = await sb.from("areas_comuns").delete().eq("id", b.dataset.adel);
+          if (error) { alert("Não foi possível remover: " + error.message); return; }
           registrarAuditoria("excluir", "area", Number(b.dataset.adel), ar ? ar.nome : "Área removida");
           carregarAreasCadastro();
         });
@@ -5566,7 +5571,8 @@
           "</td><td>" + chipReserva(r.status) + '</td><td style="white-space:nowrap">' + acoes + "</td></tr>";
       }).join("");
       const upd = async function (id, patch) {
-        await sb.from("reservas").update(patch).eq("id", id);
+        const { error } = await sb.from("reservas").update(patch).eq("id", id);
+        if (error) { alert("Não foi possível atualizar a reserva: " + error.message); return; }
         const acao = patch.status === "confirmada" ? "confirmar" : (patch.status === "recusada" ? "recusar" : "cancelar");
         const r = (data || []).find(function (x) { return String(x.id) === String(id); });
         registrarAuditoria(acao, "reserva", id, (r && r.areas_comuns ? r.areas_comuns.nome : "Reserva") + (r && r.unidades ? " — " + r.unidades.identificador : ""));
@@ -5891,7 +5897,8 @@
         b.addEventListener("click", async function () {
           if (!confirm("Remover este documento do portal?")) return;
           await sb.storage.from("documentos-portal").remove([b.dataset.cam]);
-          await sb.from("documentos_portal").delete().eq("id", b.dataset.admdel);
+          const { error } = await sb.from("documentos_portal").delete().eq("id", b.dataset.admdel);
+          if (error) { alert("Não foi possível remover: " + error.message); return; }
           registrarAuditoria("excluir", "documento", Number(b.dataset.admdel), "Documento do portal removido");
           carregarDocsAdmin();
         });
@@ -5946,7 +5953,8 @@
       tb.querySelectorAll("[data-cmdel]").forEach(function (b) {
         b.addEventListener("click", async function () {
           if (!confirm("Remover este comunicado?")) return;
-          await sb.from("comunicados").delete().eq("id", b.dataset.cmdel);
+          const { error } = await sb.from("comunicados").delete().eq("id", b.dataset.cmdel);
+          if (error) { alert("Não foi possível remover: " + error.message); return; }
           registrarAuditoria("excluir", "comunicado", Number(b.dataset.cmdel), "Comunicado removido");
           carregarComunicadosEnviados();
         });
@@ -6388,9 +6396,11 @@
           const quem = prompt("Nome de quem retirou:");
           if (quem === null) return;
           const retiradoPor = quem.trim() || "não informado";
-          await sb.from("encomendas").update({ status: "retirada", retirada_em: new Date().toISOString(), retirado_por: retiradoPor }).eq("id", e.id);
+          const { error } = await sb.from("encomendas").update({ status: "retirada", retirada_em: new Date().toISOString(), retirado_por: retiradoPor }).eq("id", e.id);
+          if (error) { alert("Não foi possível dar baixa: " + error.message); return; }
+          // Quem retirou fica na encomenda; a auditoria não se apaga, então não leva o nome.
           registrarAuditoria("baixar", "encomenda", e.id,
-            "Retirada por " + retiradoPor + (e.unidades ? " — " + e.unidades.identificador : ""));
+            "Encomenda nº " + e.id + " retirada" + (e.unidades ? ", " + e.unidades.identificador : ""));
           // E-mail de retirada ao morador (com quem retirou e quem registrou a baixa).
           const email = e.moradores && e.moradores.email;
           if (email) {
@@ -6411,10 +6421,11 @@
       const reg = { unidade_id: PERFIL.unidade_id, nome: $("vt-nome").value.trim(), documento: $("vt-doc").value.trim() || null,
         tipo: $("vt-tipo").value, validade_fim: $("vt-ate").value || null, observacao: $("vt-obs").value.trim() || null,
         codigo: codigo, status: "autorizado", criado_por: PERFIL.id };
-      const { error } = await sb.from("visitantes").insert(reg);
+      const { data: aut, error } = await sb.from("visitantes").insert(reg).select("id").single();
       $("vt-add").disabled = false;
       if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
-      registrarAuditoria("registrar", "visitante", null, reg.nome + " (" + reg.tipo + ") — código " + codigo);
+      // Sem nome nem código: a auditoria não se apaga.
+      registrarAuditoria("registrar", "visitante", aut.id, "Autorização nº " + aut.id + " (" + reg.tipo + ")");
       msg.innerHTML = "Autorização criada. Código para a portaria: <strong>" + codigo + "</strong>"; msg.className = "msg ok";
       $("vt-nome").value = ""; $("vt-doc").value = ""; $("vt-obs").value = ""; $("vt-ate").value = "";
       carregarVisitantes();
@@ -7510,7 +7521,8 @@
       }).join("");
       tb.querySelectorAll("[data-cobrar]").forEach(function (b) { b.addEventListener("click", function () { abrirRegua(COB_LISTA.find(function (c) { return String(c.id) === b.dataset.cobrar; })); }); });
       tb.querySelectorAll("[data-cobpaga]").forEach(function (b) { b.addEventListener("click", async function () {
-        await sb.from("cobrancas").update({ status: "paga", pago_em: new Date().toISOString() }).eq("id", b.dataset.cobpaga);
+        const { error } = await sb.from("cobrancas").update({ status: "paga", pago_em: new Date().toISOString() }).eq("id", b.dataset.cobpaga);
+        if (error) { alert("Não foi possível dar baixa: " + error.message); return; }
         const c = COB_LISTA.find(function (x) { return String(x.id) === b.dataset.cobpaga; });
         registrarAuditoria("baixar", "cobranca", Number(b.dataset.cobpaga),
           (c && c.unidades ? c.unidades.identificador : "") + (c ? " — " + brl(c.valor) : ""));
@@ -7622,10 +7634,12 @@
     // AUDITORIA — quem registrou / deu baixa em quê (fire-and-forget)
     // ==================================================================
     function registrarAuditoria(acao, entidade, entidadeId, descricao) {
-      try {
-        sb.from("auditoria").insert({ acao: acao, entidade: entidade, entidade_id: entidadeId || null,
-          descricao: descricao || null, ator_id: PERFIL.id, ator_nome: PERFIL.nome || null, papel: PERFIL.papel });
-      } catch (e) { /* auditoria nunca bloqueia a ação principal */ }
+      // O supabase-js só envia quando a chamada é consumida: sem o .then, nada é gravado.
+      // Falha aqui nunca bloqueia a ação principal.
+      sb.from("auditoria").insert({ acao: acao, entidade: entidade, entidade_id: Number(entidadeId) || null,
+        descricao: descricao || null, ator_id: PERFIL.id, ator_nome: PERFIL.nome || null, papel: PERFIL.papel })
+        .then(function (r) { if (r.error) console.warn("Auditoria não gravada:", r.error.message); },
+          function (e) { console.warn("Auditoria não gravada:", e); });
     }
     var AU_LISTA = [];
     async function iniciarAuditoria() {
@@ -7649,9 +7663,9 @@
         cancelar: "Cancelou", resolver: "Resolveu", atualizar: "Atualizou", excluir: "Excluiu" };
       const rotEnt = { encomenda: "Encomenda", reserva: "Reserva", chamado: "Chamado", cobranca: "Cobrança",
         advertencia: "Advertência", visitante: "Autorização de visita", visita: "Visita", visitante_pessoa: "Cadastro de visitante", morador: "Morador", funcionario: "Funcionário",
-        area: "Área comum", documento: "Documento", comunicado: "Comunicado", veiculo: "Veículo" };
+        area: "Área comum", documento: "Documento", comunicado: "Comunicado", veiculo: "Veículo", seguranca: "Segurança da conta" };
       tb.innerHTML = "<tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Item</th></tr>" + lista.map(function (a) {
-        const quando = a.criado_em ? dataBR(a.criado_em) + " " + String(a.criado_em).slice(11, 16) : "";
+        const quando = a.criado_em ? vsDataHora(a.criado_em) : "";
         const quem = esc(a.ator_nome || "—") + (a.papel ? " <span style='font-size:11px;color:var(--suave)'>(" + esc(a.papel) + ")</span>" : "");
         return "<tr><td style='white-space:nowrap'>" + quando + "</td><td>" + quem + "</td><td>" + (rotAcao[a.acao] || esc(a.acao)) +
           "</td><td>" + (rotEnt[a.entidade] || esc(a.entidade)) + (a.descricao ? " — <span style='color:var(--suave)'>" + esc(a.descricao) + "</span>" : "") + "</td></tr>";

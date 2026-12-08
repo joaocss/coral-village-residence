@@ -35,8 +35,11 @@ Ficou de fora, por decisão ou para depois:
 
 - **Pré-autorizações antigas** (`visitantes`) não são apagadas pela retenção. Para ligar: variável `VISITAS_RETENCAO_AUTORIZACOES=1` na Cloudflare.
 - **Aviso automático às 18h** de prestador sem saída: hoje a tela destaca e o porteiro avisa o síndico (tarefa 11 do plano).
-- **`registrarAuditoria` não grava**: em `painel.html`, o insert na tabela `auditoria` não tem `await` nem `.then`, e o supabase-js só envia quando a chamada é consumida. São 25 pontos do painel sem registro. O registro de visitantes não depende dela.
 - **Versão do consentimento**: o painel e o Worker gravam `texto_versao` "1.0" fixo, e a política passou para 1.1. Ligar os dois em `tenant.py`.
+
+## Auditoria do painel (08/12/2026)
+
+As ações feitas pelo painel (moradores, funcionários, áreas, reservas, encomendas, veículos, cobranças, documentos, comunicados, chamados, advertências e 2FA) não eram gravadas na auditoria. Corrigido em `painel.html`, com teste em banco local. O que aconteceu antes da publicação não tem como ser recuperado. Falta definir por quanto tempo a auditoria é guardada.
 
 ## O que foi publicado em 28/11 (commit `1c7f6bf`)
 

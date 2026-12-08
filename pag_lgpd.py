@@ -125,7 +125,7 @@ PRIVACIDADE = topo_pagina(
     entrar. Informe o seu nome e a sua unidade. Respondemos em até 15 dias.</p>
     <ul class="regra-lista mt-8">
       {_li('O que é excluído:', 'o login, as inscrições de notificação dos seus aparelhos, a sua foto e os dados de contato que não precisem ser mantidos.')}
-      {_li('O que pode ficar:', 'os dados que o condomínio precisa guardar por obrigação legal ou para exercer direitos, como cobranças, pagamentos, advertências, atas e o registro de propriedade da unidade, pelo prazo que a lei exigir.')}
+      {_li('O que pode ficar:', 'os dados que o condomínio precisa guardar por obrigação legal ou para exercer direitos, como cobranças, pagamentos, advertências, atas e o registro de propriedade da unidade, pelo prazo que a lei exigir, e o registro de auditoria das ações feitas no painel.')}
       {_li('Sem excluir a conta:', 'pelo mesmo e-mail você pode pedir a exclusão só de alguns dados, como a foto ou um familiar cadastrado.')}
     </ul>
 
