@@ -9,27 +9,25 @@ Atualizado em 08/12/2026. Para retomar o trabalho, comece por aqui.
 | Segurança (lotes 1 a 3, 2FA no banco e no Worker, filtro da IA) | No ar e aplicado no Supabase |
 | Cadastro aberto no Supabase | Fechado |
 | Fotos novas: galeria com 12 fotos, piscina, entrada, capas dos blocos Capri e Maldivas | No ar |
-| Coral Assist | Reingerido; responde a confraria das 8h às 22h |
+| Coral Assist | Reingerido; `db/rag-peso-complementar.sql` aplicado em 08/12 (90 trechos complementares de 1.096). Testado no ar: car wash das 8h às 20h e nota fiscal da churrasqueira |
 | Preparação do app Android (manifest, ícone maskable, offline, atalhos, assetlinks) | No ar |
 | Troca do chat para o Claude Opus 5.5 | Pronta na branch local `ia-claude`, sem push |
 | Correções médias (limites de IA e tamanho, push, cron, erros) | No ar (commit `1c7f6bf`) |
-| Registro de visitantes na portaria | Pronto e testado localmente; falta aplicar `db/visitas-portaria.sql`, publicar e ligar o módulo (ver abaixo) |
+| Registro de visitantes na portaria | No ar e aplicado no Supabase, com o módulo desligado; falta o que está abaixo |
 | Documentos recebidos em 28/11 | Organizados em `documentos/` e no git; **falta enviar** ao portal |
 
 Decisões tomadas: pacote do app `br.com.coralvillage.app`, nome "Coral Village Residence", conta pessoal na Google Play, confraria das 8h às 22h.
 
-Contas: Supabase do Coral na organização "Vila Coral" (perfil Escola do Chrome, `joao.sena.ufs@gmail.com`); Cloudflare na mesma conta; site e API no Cloudflare Workers (a Vercel não é usada).
+Contas: Supabase do Coral na organização "Coral Village", projeto `coral-village` (perfil Escola do Chrome, `joao.sena.ufs@gmail.com`); Cloudflare na mesma conta; site e API no Cloudflare Workers (a Vercel não é usada).
 
 ## Registro de visitantes (08/12/2026)
 
-Plano em `docs/PLANO-PORTARIA-E-APP.md`. Para colocar em uso, nesta ordem:
+Plano em `docs/PLANO-PORTARIA-E-APP.md`. O código está publicado (commit `dac9c50`) e `db/visitas-portaria.sql` foi aplicado e conferido. Para colocar em uso, nesta ordem:
 
-1. Colar `db/visitas-portaria.sql` inteiro no SQL Editor (organização "Vila Coral"). O módulo nasce desligado.
-2. Commit e push em `melhorias-portal`.
-3. Aval do síndico, como Encarregado, para a política 1.1 e o `docs/LGPD-RIPD.md`.
-4. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
-5. Criar um login de portaria para cada porteiro.
-6. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria, que não foi testada: o teste local usou imagem de arquivo.
+1. Aval do síndico, como Encarregado, para a política 1.1 e o `docs/LGPD-RIPD.md`.
+2. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
+3. Criar um login de portaria para cada porteiro.
+4. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria, que não foi testada: o teste local usou imagem de arquivo.
 
 Ficou de fora, por decisão ou para depois:
 
@@ -52,16 +50,12 @@ Correções médias da análise, testadas localmente:
 
 Documentos copiados para `documentos/atas`, `documentos/comunicados` e `documentos/manutencao`, já registrados em `db/subir-documentos.py` com categoria e alcance.
 
-Comunicados transcritos para o acervo local do Coral Assist (`rag/corpus/`, fora do git): crianças nas áreas comuns, mudanças pelo GRUVI, boletos da DSC e troca da terceirizada.
+Comunicados transcritos para o acervo local do Coral Assist (`rag/corpus/`, fora do git): crianças nas áreas comuns, mudanças pelo GRUVI, boletos da DSC e troca da terceirizada. Já estão no banco (conferido em 08/12); não rodar a ingestão de novo.
 
-Falta rodar, porque escrevem em produção:
+Falta enviar os documentos ao portal (escreve em produção):
 
 ```bash
 cd /Users/joaosena/Projetos/coral-village-residence && .venv/bin/python db/subir-documentos.py
-```
-
-```bash
-cd /Users/joaosena/Projetos/coral-village-residence && .venv/bin/python rag/ingerir.py --pasta rag/corpus && .venv/bin/python rag/ingerir.py --pasta rag/fatos --nao-limpar
 ```
 
 ## Rodada de 28/11 à noite (publicada)
