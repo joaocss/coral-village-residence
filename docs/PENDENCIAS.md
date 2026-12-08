@@ -24,13 +24,17 @@ Contas: Supabase do Coral na organização "Coral Village", projeto `coral-villa
 
 Plano em `docs/PLANO-PORTARIA-E-APP.md`. O código está publicado (commit `dac9c50`) e `db/visitas-portaria.sql` foi aplicado e conferido. Para colocar em uso, nesta ordem:
 
-1. Aval do síndico, como Encarregado, para a política 1.1 e o `docs/LGPD-RIPD.md`.
-2. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
-3. Criar um login de portaria para cada porteiro.
-4. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria, que não foi testada: o teste local usou imagem de arquivo.
+1. Colar `db/visitas-correcoes.sql` no SQL Editor e depois publicar o painel: histórico do que foi corrigido, números na Ficha e relatório por período (08/12).
+2. Aval do síndico, como Encarregado, para a política 1.1 e o `docs/LGPD-RIPD.md`.
+3. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
+4. Criar um login de portaria para cada porteiro.
+5. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria. Em 08/12 o João testou no site, pelo computador, e a webcam funcionou.
 
 Ficou de fora, por decisão ou para depois:
 
+- **Visitas no cadastro do morador** (pedido do João em 08/12, para depois): mostrar, no cadastro de cada morador, as visitas que ele liberou. O vínculo já é gravado em `visitas.liberado_por_morador_id`, mas só quando o porteiro toca no nome do morador; nome digitado e autorização feita no portal não vinculam. Depende também de importar os moradores. Vale o mesmo prazo de 90 dias.
+- **Notificação da liberação** (pedido do João em 08/12, para depois): hoje o aviso vai por push a todos os logins de morador da unidade que ativaram as notificações. Decidir se passa a ir para quem liberou e se sai também por e-mail ou WhatsApp. Falta testar a chegada num celular.
+- **Tela de Auditoria**: carrega os 500 registros mais recentes e não exporta. O relatório por período cobre as visitas.
 - **Pré-autorizações antigas** (`visitantes`) não são apagadas pela retenção. Para ligar: variável `VISITAS_RETENCAO_AUTORIZACOES=1` na Cloudflare.
 - **Aviso automático às 18h** de prestador sem saída: hoje a tela destaca e o porteiro avisa o síndico (tarefa 11 do plano).
 - **Versão do consentimento**: o painel e o Worker gravam `texto_versao` "1.0" fixo, e a política passou para 1.1. Ligar os dois em `tenant.py`.

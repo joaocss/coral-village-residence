@@ -150,7 +150,7 @@ MANUAL_GESTAO = topo_pagina(
     _card("pessoas", "Registrar a entrada", [
         "Buscar pelo nome, documento ou código da autorização. Quem já veio aparece com a foto.",
         "Se não achar, tocar em <strong>Novo visitante</strong> e tirar a foto do rosto. O documento é opcional.",
-        "Escolher o bloco e o apartamento, <strong>quem liberou</strong> e como liberou (interfone, telefone, WhatsApp).",
+        "Escolher o bloco e o apartamento, <strong>quem liberou</strong> e como liberou (interfone, telefone, WhatsApp). Se o nome do morador aparecer em um botão, toque nele em vez de digitar.",
         "Tocar em <strong>Registrar entrada</strong>. O morador que ativou as notificações é avisado no celular.",
     ]),
     _card("seta", "Registrar a saída", [
@@ -174,6 +174,11 @@ MANUAL_GESTAO = topo_pagina(
     _card("balanca", "Síndico e subsíndico", [
         "Em <strong>Ficha</strong>, corrigir a unidade ou quem liberou e excluir um visitante a pedido dele.",
         "<strong>Preservar os dados até</strong> guarda o registro ligado a uma ocorrência. Sem isso, tudo é apagado 90 dias depois da última visita.",
+    ]),
+    _card("escudo", "Consultar e comprovar", [
+        "A <strong>Ficha</strong> mostra o número da pessoa e de cada visita, quem registrou a entrada e a saída e o que foi corrigido, com o valor anterior.",
+        "Na aba <strong>Auditoria</strong>, busque por “Pessoa nº” e o número da Ficha para ver quem fez cada registro.",
+        "<strong>Relatório por período</strong> imprime ou salva em PDF as visitas e as correções. Sai sem foto e sem documento. Descarte a cópia quando não precisar mais.",
     ]),
 ]) + """
     </div>

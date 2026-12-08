@@ -144,8 +144,12 @@ policies de RLS.
 - Morador: `visitas_da_minha_unidade()` (30 dias, sem foto e sem documento).
 - Worker: `/api/visita/avisar` e `rodarRetencaoVisitas` (cron das 9h).
 - Painel: `iniciarVisitas`, `vsBuscar`, `vsAbrirForm`, `vsAjustarForm`, `vsGravar`,
-  `vsRenderDentro`, `vsAbrirFicha`. Migração `db/visitas-portaria.sql`, testes em
-  `db/testes/visitas-portaria.test.sql`.
+  `vsRenderDentro`, `vsAbrirFicha`, `vsGerarRelatorio`. Migrações `db/visitas-portaria.sql` e
+  `db/visitas-correcoes.sql`, testes em `db/testes/visitas-*.test.sql`.
+- Correções: gatilhos gravam o valor anterior e o novo em `visitantes_correcoes` (só a
+  sindicância lê, ninguém altera). A auditoria não leva esses valores porque não se apaga.
+- `visitas-correcoes.sql` redefine `visitas_aplicar_retencao`: se rodar `visitas-portaria.sql`
+  de novo, rode `visitas-correcoes.sql` em seguida.
 
 ### `mural` · aba "Mural"
 - Tabelas `mural_posts`; `enquetes`+`enquete_opcoes`+`enquete_votos` (um voto por pessoa via

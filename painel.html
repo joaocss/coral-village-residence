@@ -1754,6 +1754,23 @@
         <div class="mon-tabwrap"><table id="tab-vs"><tbody></tbody></table></div>
         <div id="sem-vs" class="vazio">Nenhuma visita registrada.</div>
       </div>
+
+      <!-- Só síndico, subsíndico e superadmin -->
+      <div class="cartao" id="vs-rel" style="display:none;margin-top:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Relatório por período</h2>
+        <p class="sub" style="margin:0 0 12px">Entradas, saídas, quem liberou, quem registrou e as correções feitas. Sai sem foto e sem documento. Para guardar em PDF, escolha Salvar como PDF na janela de impressão.</p>
+        <div class="linha-form">
+          <div class="campo"><label for="vs-rel-de">De</label><input id="vs-rel-de" type="date"></div>
+          <div class="campo"><label for="vs-rel-ate">Até</label><input id="vs-rel-ate" type="date"></div>
+        </div>
+        <div class="linha-form">
+          <div class="campo"><label for="vs-rel-unidade">Unidade</label><select id="vs-rel-unidade"></select></div>
+          <div class="campo"><label for="vs-rel-tipo">Tipo de visita</label><select id="vs-rel-tipo"><option value="">Todos</option>
+            <option value="visitante">Visitante</option><option value="prestador">Prestador</option><option value="entrega">Entrega</option></select></div>
+        </div>
+        <button class="acao vs-btn" id="vs-rel-gerar" style="background:var(--marinho)">Gerar relatório (imprimir)</button>
+        <p class="msg" id="vs-rel-msg" role="status"></p>
+      </div>
     </div>
 
     <!-- Veículos (morador / portaria / gestão) -->
@@ -6561,6 +6578,13 @@
       $("vs-cancelar").addEventListener("click", function () { vsFecharForm(); $("vs-busca").focus(); });
       $("vs-f-unidade").addEventListener("change", vsCarregarHistorico);
       $("vs-f-data").addEventListener("change", vsCarregarHistorico);
+      if (VS_GESTOR) {
+        $("vs-rel").style.display = "block";
+        $("vs-rel-unidade").innerHTML = '<option value="">Todas</option><option value="' + VS_CONDOMINIO + '">Condomínio</option>' + optsUnidades("", false);
+        $("vs-rel-ate").value = vsLocal().slice(0, 10);
+        $("vs-rel-de").value = vsLocal(Date.now() - 30 * 86400000).slice(0, 10);
+        $("vs-rel-gerar").addEventListener("click", vsGerarRelatorio);
+      }
       // Mantém "Dentro agora" e o alerta das 18h em dia com a aba aberta no balcão.
       setInterval(function () {
         if (!document.hidden && $("bloco-visitas").classList.contains("mostrar")) vsCarregarDentro();
@@ -6981,27 +7005,113 @@
     }
     function vsPequeno(t) { return '<br><span style="font-size:11.5px;color:var(--suave)">' + esc(t) + "</span>"; }
 
+    // ---- Correções: o banco guarda o valor anterior e o novo (db/visitas-correcoes.sql) ----
+    var VS_CAMPOS = { pessoa: "Pessoa", unidade: "Unidade", tipo: "Tipo de visita", liberado_por: "Quem liberou", liberacao_meio: "Como liberou",
+      acompanhantes: "Acompanhantes", documento_conferido: "Documento conferido", observacao: "Observação", entrada: "Entrada", saida: "Saída",
+      nome: "Nome", documento: "Documento", foto: "Foto", menor: "Menor de idade", preservar_ate: "Preservar até" };
+    function vsCorrecaoHtml(c) {
+      const valor = function (v) {
+        if (v == null || v === "") return "vazio";
+        return "“" + esc((c.campo === "tipo" && VS_TIPOS[v]) || (c.campo === "liberacao_meio" && VS_MEIOS[v]) || v) + "”";
+      };
+      return esc(VS_CAMPOS[c.campo] || c.campo) + ": de " + valor(c.antes) + " para " + valor(c.depois) +
+        "<br>Em " + vsDataHora(c.feito_em) + ", por " + esc(c.feito_por_nome || "login sem nome");
+    }
+
+    // ---- Relatório por período ----
+    async function vsGerarRelatorio() {
+      const de = $("vs-rel-de").value, ate = $("vs-rel-ate").value, uni = $("vs-rel-unidade").value, tipo = $("vs-rel-tipo").value;
+      if (!de || !ate) { vsMsg("vs-rel-msg", "Informe as duas datas.", "err"); return; }
+      if (de > ate) { vsMsg("vs-rel-msg", "A data inicial vem depois da final.", "err"); return; }
+      // A janela abre já no clique: depois da consulta o navegador a trataria como pop-up.
+      const w = window.open("", "_blank");
+      if (!w) { vsMsg("vs-rel-msg", "O navegador bloqueou a janela. Permita pop-ups neste site e tente de novo.", "err"); return; }
+      w.document.write("<p style='font-family:system-ui;padding:24px'>Gerando o relatório…</p>");
+      $("vs-rel-gerar").disabled = true; vsMsg("vs-rel-msg", "Gerando…");
+      try {
+        const inicio = new Date(de + "T00:00:00-03:00").toISOString(), fim = new Date(new Date(ate + "T00:00:00-03:00").getTime() + 86400000).toISOString();
+        const linhas = [], LOTE = 500;
+        for (;;) {
+          let q = sb.from("visitas").select(VS_SELECT_VISITA + ",visitantes_correcoes(*)").gte("entrada_em", inicio).lt("entrada_em", fim);
+          if (uni) q = uni === VS_CONDOMINIO ? q.is("unidade_id", null) : q.eq("unidade_id", uni);
+          if (tipo) q = q.eq("tipo", tipo);
+          const r = await q.order("entrada_em").order("id").range(linhas.length, linhas.length + LOTE - 1);
+          if (r.error) throw r.error;
+          linhas.push.apply(linhas, r.data);
+          if (r.data.length < LOTE) break;
+        }
+        if (!linhas.length) { w.close(); vsMsg("vs-rel-msg", "Nenhuma visita nesse período.", "err"); $("vs-rel-gerar").disabled = false; return; }
+        const unidade = UNIDADES.find(function (u) { return String(u.id) === uni; });
+        const escopo = (unidade ? unidade.identificador : uni ? "Condomínio" : "Todas as unidades") + ", " + (tipo ? "só " + VS_TIPOS[tipo].toLowerCase() : "todos os tipos");
+        const periodo = de === ate ? dataBR(de) : dataBR(de) + " a " + dataBR(ate);
+        w.document.open(); w.document.write(vsRelatorioHtml(linhas, periodo, escopo)); w.document.close();
+        w.focus(); setTimeout(function () { w.print(); }, 400);
+        registrarAuditoria("imprimir", "visita", null, "Relatório de visitas: " + periodo + ", " + escopo + ", " + linhas.length + " registro(s)");
+        vsMsg("vs-rel-msg", "Relatório gerado com " + linhas.length + (linhas.length === 1 ? " visita." : " visitas."), "ok");
+      } catch (e) {
+        w.close();
+        vsMsg("vs-rel-msg", vsSemRede(e) ? "Sem conexão. Tente de novo." : "Não foi possível gerar o relatório: " + ((e && e.message) || "erro desconhecido"), "err");
+      }
+      $("vs-rel-gerar").disabled = false;
+    }
+    function vsRelatorioHtml(linhas, periodo, escopo) {
+      const conta = function (f) { return linhas.filter(f).length; };
+      const correcoes = [];
+      const corpo = linhas.map(function (v) {
+        const p = v.pessoas_visitantes || {}, cs = v.visitantes_correcoes || [];
+        cs.forEach(function (c) { correcoes.push(c); });
+        return "<tr><td>" + v.id + (cs.length ? "<small>corrigida</small>" : "") + "</td><td>" + vsDataHora(v.entrada_em) +
+          "<small>por " + esc(v.registrado_por_nome || "login sem nome") + (v.registro_tardio ? ", registro tardio" : "") + "</small></td><td>" +
+          (v.saida_em ? vsDataHora(v.saida_em) + "<small>por " + esc(v.saida_registrada_por_nome || "login sem nome") + "</small>" : "Não registrada") +
+          "</td><td>" + esc(p.nome) + "<small>Pessoa nº " + v.pessoa_id + ", " + VS_TIPOS[v.tipo].toLowerCase() + (v.acompanhantes ? ", mais " + v.acompanhantes : "") +
+          (v.documento_conferido ? ", documento conferido" : "") + "</small></td><td>" + esc(vsUnidade(v)) + "</td><td>" + esc(v.liberado_por_nome) +
+          "<small>" + VS_MEIOS[v.liberacao_meio] + "</small></td><td>" + esc(v.observacao || "") + "</td></tr>";
+      }).join("");
+      correcoes.sort(function (a, b) { return a.id - b.id; });
+      return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de visitas, ' + esc(periodo) + "</title>" +
+        "<style>@page{size:A4 landscape;margin:12mm}body{font-family:system-ui,sans-serif;color:#17303a;max-width:1100px;margin:24px auto;padding:0 16px;font-size:12.5px;line-height:1.45}" +
+        "h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px}table{width:100%;border-collapse:collapse;margin-top:12px}thead{display:table-header-group}tr{break-inside:avoid}" +
+        "th,td{border-bottom:1px solid #d8d2c6;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3eee4;color:#17303a}small{display:block;color:#5c6f76;font-size:11px}" +
+        ".cab{color:#5c6f76;margin:0}li{margin-bottom:6px}@media print{body{margin:0;padding:0;max-width:none}th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>" +
+        "<h1>Relatório de visitas</h1><p class='cab'>Coral Village Residence<br>Período: " + esc(periodo) + ". " + esc(escopo) +
+        ".<br>Emitido em " + vsDataHora() + " por " + esc(PERFIL.nome || "login sem nome") + ".</p>" +
+        "<p>" + linhas.length + (linhas.length === 1 ? " visita" : " visitas") + ", " + conta(function (v) { return !v.saida_em; }) + " sem saída registrada, " +
+        conta(function (v) { return vsPassouDas18(v, v.saida_em); }) + " de prestador além das 18h, " +
+        conta(function (v) { return (v.visitantes_correcoes || []).length; }) + " com correção.</p>" +
+        "<table><thead><tr><th>Visita nº</th><th>Entrada</th><th>Saída</th><th>Nome</th><th>Unidade</th><th>Liberado por</th><th>Observação</th></tr></thead><tbody>" + corpo + "</tbody></table>" +
+        (correcoes.length ? "<h2>Correções feitas nessas visitas</h2><ul>" + correcoes.map(function (c) {
+          return "<li><b>Visita nº " + c.visita_id + ".</b> " + vsCorrecaoHtml(c) + "</li>"; }).join("") + "</ul>" : "") +
+        "<p class='cab' style='margin-top:20px'>Contém dados pessoais. Use só para controle de acesso ou apuração de ocorrência e descarte depois. " +
+        "Registros apagados pelo prazo de 90 dias ou a pedido do visitante não aparecem aqui.</p></body></html>";
+    }
+
     // ---- Ficha (síndico, subsíndico e superadmin) ----
     async function vsAbrirFicha(id) {
       if (!VS_GESTOR) return;
       const caixa = $("vs-ficha");
       const r = await Promise.all([
         sb.from("pessoas_visitantes").select("*").eq("id", id).maybeSingle(),
-        sb.from("visitas").select(VS_SELECT_VISITA).eq("pessoa_id", id).order("entrada_em", { ascending: false }).limit(20)
+        sb.from("visitas").select(VS_SELECT_VISITA).eq("pessoa_id", id).order("entrada_em", { ascending: false }).limit(20),
+        sb.from("visitantes_correcoes").select("*").eq("pessoa_id", id).order("id", { ascending: false }).limit(100)
       ]);
-      const p = r[0].data, visitas = r[1].data || [];
+      const p = r[0].data, visitas = r[1].data || [], correcoes = r[2].data || [];
       if (!p) { caixa.innerHTML = '<div class="cartao" style="margin-bottom:16px"><p class="msg err">Não foi possível abrir a ficha.</p></div>'; return; }
       caixa.innerHTML = '<div class="cartao" style="margin-bottom:16px"><h2 style="font-size:17px;margin:0 0 8px">Ficha do visitante</h2>' +
-        '<div class="vs-item">' + vsFotoHtml(p) + '<div class="vs-dados"><b>' + esc(p.nome) + "</b>" +
+        '<div class="vs-item">' + vsFotoHtml(p) + '<div class="vs-dados"><b>' + esc(p.nome) + "</b>Pessoa nº " + p.id + " (é assim que aparece na Auditoria)<br>" +
         (p.documento_numero ? esc((p.documento_tipo || "").toUpperCase() + " " + p.documento_numero) : (p.menor ? "Menor de idade" : "Sem documento")) +
         "<br>Cadastrado em " + vsDataHora(p.criado_em) + " por " + esc(p.criado_por_nome || "login sem nome") + "</div></div>" +
         '<div class="linha-form" style="margin-top:12px;align-items:end"><div class="campo"><label for="vs-preservar">Preservar os dados até</label><input id="vs-preservar" type="date" value="' + esc(p.preservar_ate || "") + '"></div>' +
         '<div class="campo"><button class="acao vs-btn" id="vs-preservar-ok" style="background:var(--marinho)">Salvar data</button></div></div>' +
         '<p class="sub" style="font-size:12.5px">Use quando houver ocorrência em apuração. Sem data, tudo é apagado 90 dias depois da última visita.</p>' +
         '<div class="vs-grupo">Visitas</div>' + (visitas.map(function (v) {
-          return '<div class="vs-item" style="flex-wrap:wrap" data-vslinha="' + v.id + '"><div class="vs-dados"><b>' + esc(vsUnidade(v)) + "</b>" + vsDataHora(v.entrada_em) +
-            ", liberado por " + esc(v.liberado_por_nome) + '</div><button class="acao vs-btn" style="background:var(--suave)" data-vscorrigir="' + v.id + '">Corrigir visita</button></div>';
+          return '<div class="vs-item" style="flex-wrap:wrap" data-vslinha="' + v.id + '"><div class="vs-dados"><b>' + esc(vsUnidade(v)) + "</b>Visita nº " + v.id + ", liberada por " + esc(v.liberado_por_nome) + " (" + VS_MEIOS[v.liberacao_meio] + ")" +
+            "<br>Entrada em " + vsDataHora(v.entrada_em) + ", registrada por " + esc(v.registrado_por_nome || "login sem nome") +
+            "<br>" + (v.saida_em ? "Saída em " + vsDataHora(v.saida_em) + ", registrada por " + esc(v.saida_registrada_por_nome || "login sem nome") : "Saída não registrada") + '</div><button class="acao vs-btn" style="background:var(--suave)" data-vscorrigir="' + v.id + '">Corrigir visita</button></div>';
         }).join("") || '<div class="vazio">Nenhuma visita.</div>') +
+        '<div class="vs-grupo">Correções</div>' + (r[2].error ? '<div class="vazio">Não foi possível carregar as correções.</div>' :
+          correcoes.map(function (c) {
+            return '<div class="vs-item"><div class="vs-dados"><b>' + (c.visita_id ? "Visita nº " + c.visita_id : "Cadastro") + "</b>" + vsCorrecaoHtml(c) + "</div></div>";
+          }).join("") || '<div class="vazio">Nenhuma correção.</div>') +
         '<p class="msg" id="vs-ficha-msg" role="status"></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
         '<button class="acao vs-btn" id="vs-ficha-fechar" style="background:var(--suave)">Fechar</button>' +
         '<button class="acao vs-btn" id="vs-excluir" style="background:#c0392b">Excluir visitante</button></div></div>';
@@ -7660,7 +7770,7 @@
       if (!lista.length) { tb.innerHTML = ""; $("sem-au").style.display = "block"; return; }
       $("sem-au").style.display = "none";
       const rotAcao = { registrar: "Cadastrou", baixar: "Deu baixa", confirmar: "Confirmou", recusar: "Recusou",
-        cancelar: "Cancelou", resolver: "Resolveu", atualizar: "Atualizou", excluir: "Excluiu" };
+        cancelar: "Cancelou", resolver: "Resolveu", atualizar: "Atualizou", excluir: "Excluiu", imprimir: "Gerou relatório" };
       const rotEnt = { encomenda: "Encomenda", reserva: "Reserva", chamado: "Chamado", cobranca: "Cobrança",
         advertencia: "Advertência", visitante: "Autorização de visita", visita: "Visita", visitante_pessoa: "Cadastro de visitante", morador: "Morador", funcionario: "Funcionário",
         area: "Área comum", documento: "Documento", comunicado: "Comunicado", veiculo: "Veículo", seguranca: "Segurança da conta" };
@@ -7668,7 +7778,7 @@
         const quando = a.criado_em ? vsDataHora(a.criado_em) : "";
         const quem = esc(a.ator_nome || "—") + (a.papel ? " <span style='font-size:11px;color:var(--suave)'>(" + esc(a.papel) + ")</span>" : "");
         return "<tr><td style='white-space:nowrap'>" + quando + "</td><td>" + quem + "</td><td>" + (rotAcao[a.acao] || esc(a.acao)) +
-          "</td><td>" + (rotEnt[a.entidade] || esc(a.entidade)) + (a.descricao ? " — <span style='color:var(--suave)'>" + esc(a.descricao) + "</span>" : "") + "</td></tr>";
+          "</td><td>" + (rotEnt[a.entidade] || esc(a.entidade)) + (a.entidade === "visita" && a.entidade_id ? " nº " + a.entidade_id : "") + (a.descricao ? " — <span style='color:var(--suave)'>" + esc(a.descricao) + "</span>" : "") + "</td></tr>";
       }).join("");
     }
 

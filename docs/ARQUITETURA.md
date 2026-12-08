@@ -226,6 +226,7 @@ que chama `visitas_aplicar_retencao` e apaga do Storage os arquivos da fila `fot
 | `encomendas` | Entregas na portaria (rastreio, foto, recebido_por, retirada; bucket privado `encomendas`) |
 | `visitantes` | Pré-autorização de visitante/prestador com código curto; `criado_por_nome` guarda quem autorizou |
 | `pessoas_visitantes` + `visitas` | Quem entra pela portaria (nome, foto, documento) e cada entrada/saída com unidade e quem liberou. Autoria e horários vêm do banco |
+| `visitantes_correcoes` | Valor anterior e novo de cada correção em visita ou cadastro de visitante; sai junto com a pessoa e na retenção |
 | `fotos_a_apagar` | Reservas de envio e fila de arquivos do bucket `visitantes` a remover pelo Worker |
 | `mural_posts` | Mural de avisos (fixável) |
 | `enquetes` + `enquete_opcoes` + `enquete_votos` | Votações (um voto por pessoa via `unique(enquete_id, usuario_id)`) |
@@ -312,6 +313,7 @@ db/seguranca-lote3.sql       # o que o morador grava (reservas, chamados, visita
 db/seguranca-mfa.sql         # quem ativou o 2FA só tem acesso com a sessão em aal2 (também no Worker)
 db/seguranca-lote4.sql
 db/visitas-portaria.sql      # registro de visitantes; o módulo nasce desligado
+db/visitas-correcoes.sql     # antes e depois das correções; redefine a retenção, rode depois da anterior
 ```
 
 **Testes do banco:** `bash db/testes/rodar.sh` sobe um Postgres do Supabase descartável no
