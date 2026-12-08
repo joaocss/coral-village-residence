@@ -133,6 +133,9 @@ policies de RLS.
   (**visão IA** lê a foto da etiqueta → rastreio/transportadora/unidade). A leitura começa sozinha quando a
   foto é escolhida ou tirada; uma foto nova troca o que veio da anterior e preserva o digitado.
   Quem pode usar: `PAPEIS_ENCOMENDA` em `src/index.js`, igual a quem vê o formulário no painel.
+  O nome da etiqueta fica em `encomendas.destinatario` (`db/encomendas-destinatario.sql`). A unidade
+  vem, nesta ordem, do bloco e apartamento lidos, do cadastro de moradores e das encomendas
+  anteriores para o mesmo nome; só com o apartamento, a tela mostra os blocos para escolher.
 - Painel: `iniciarPortaria`, `registrarEncomenda`, `lerEtiqueta`, `carregarEncomendas`,
   `gerarAutorizacao`, `carregarVisitantes`. Migração `db/portaria.sql` + `encomendas-v2.sql`.
 

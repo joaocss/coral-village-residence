@@ -1600,12 +1600,20 @@ function acharUnidadeNoTexto(texto, unidades) {
   if (apto) return buscar([apto[1]]);
   return buscar(t.match(/\b\d{3}\b/g) || []) || buscar(t.match(/\b\d{1,2}\b/g) || []);
 }
-async function unidadeDaEtiqueta(env, unidadeLida, endereco) {
-  if (!unidadeLida && !endereco) return "";
-  let unidades = [];
-  try { unidades = await sbGet(env, "unidades?select=bloco_num,bloco_nome,numero,identificador"); } catch (e) { return ""; }
-  return acharUnidadeNoTexto(unidadeLida, unidades) || acharUnidadeNoTexto(endereco, unidades) ||
-    acharUnidadeNoTexto(unidadeLida + " " + endereco, unidades);
+// Cruza o que a IA separou (bloco, apartamento) com o endereco completo. Quando so o
+// apartamento e conhecido, devolve o numero: a portaria escolhe entre os blocos.
+function unidadeDaEtiqueta(unidades, lido) {
+  const bloco = lido.bloco ? "bloco " + lido.bloco : "", apto = lido.apartamento ? " apto " + lido.apartamento : "";
+  const tentativas = [bloco + apto, lido.complemento, lido.endereco, bloco + " " + lido.complemento,
+    [bloco + apto, lido.complemento, lido.endereco].join(" ")];
+  for (const t of tentativas) {
+    const unidade = acharUnidadeNoTexto(t, unidades);
+    if (unidade) return { unidade: unidade, apartamento: "" };
+  }
+  const m = (apto + " " + lido.complemento + " " + lido.endereco).toLowerCase().replace(/([a-z])(\d)/g, "$1 $2")
+    .match(/\b(?:apartamento|apto|apt|ap|unidade|unid)\b[\s.:ºo°n-]*(\d{1,4})\b/);
+  const numero = m ? String(Number(m[1])).padStart(3, "0") : "";
+  return { unidade: "", apartamento: unidades.some(function (u) { return String(u.numero) === numero; }) ? numero : "" };
 }
 
 // Lê a etiqueta da encomenda por IA de visão e devolve rastreio/transportadora/
@@ -1626,19 +1634,26 @@ async function tratarEncomendaLerEtiqueta(request, env) {
     "destinatario (NOME da pessoa destinatária, como aparece na etiqueta — é o campo mais importante e quase sempre existe), " +
     "rastreio (código de rastreio, ex.: BR123456789BR — string vazia se não achar), " +
     "transportadora (Correios, Mercado Livre, Amazon, Shopee, etc. — vazio se não souber), " +
-    "unidade (bloco e número SOMENTE se o endereço na etiqueta trouxer explicitamente o apartamento, ex.: 'Bali 307' — " +
-    "NÃO adivinhe a partir de códigos internos da transportadora como 'E-03', 'C 2/2', números de coleta; deixe vazio se não tiver certeza), " +
-    "endereco (as linhas do endereço do destinatário exatamente como aparecem, incluindo bloco, torre e apartamento), " +
+    "endereco (todas as linhas do endereço do DESTINATÁRIO, copiadas como aparecem, com número, complemento, referência e observações; não use o do remetente), " +
+    "complemento (a parte do endereço com bloco, torre, apartamento ou referência, copiada como aparece; pode estar em outra linha, entre parênteses ou escrita à mão), " +
+    "bloco (só o nome ou número do bloco ou torre), " +
+    "apartamento (só o número do apartamento), " +
     "descricao (o volume que aparece na foto, em poucas palavras, ex.: 'caixa', 'envelope', 'pacote plástico', com o peso se a etiqueta informar; " +
     "vazio se só der para ver a etiqueta). " +
-    "Não invente; se não estiver legível, deixe vazio.";
+    "Códigos internos da transportadora, como 'E-03', 'C 2/2' ou números de coleta e rota, não são bloco nem apartamento. " +
+    "Não invente; se não estiver escrito ou legível, deixe vazio.";
   try {
+    let unidades = [];
+    try { unidades = await sbGet(env, "unidades?select=bloco_num,bloco_nome,numero,identificador"); } catch (e) { /* segue sem sugerir unidade */ }
+    const blocos = Array.from(new Set(unidades.map(function (x) { return x.bloco_nome; })));
+    const contexto = blocos.length ? " Os blocos deste condomínio se chamam " + blocos.join(", ") +
+      "; na etiqueta podem vir abreviados (BL, BLC, AP, APTO). Só informe o bloco se ele estiver escrito." : "";
     const chat = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0, max_tokens: 300,
+      body: JSON.stringify({ model: env.MODELO_CHAT || MODELO_CHAT_PADRAO, temperature: 0, max_tokens: 500,
         response_format: { type: "json_object" },
-        messages: [{ role: "system", content: instrucao },
+        messages: [{ role: "system", content: instrucao + contexto },
           { role: "user", content: [
             { type: "text", text: "Leia esta etiqueta:" },
             { type: "image_url", image_url: { url: img, detail: "high" } }
@@ -1648,15 +1663,21 @@ async function tratarEncomendaLerEtiqueta(request, env) {
     const cj = await chat.json();
     let out = {};
     try { out = JSON.parse(cj.choices[0].message.content); } catch (e) { out = {}; }
+    const lido = {};
+    ["bloco", "apartamento", "complemento", "endereco"].forEach(function (c) {
+      lido[c] = (out[c] ? String(out[c]) : "").replace(/\s+/g, " ").trim().slice(0, c === "endereco" ? 300 : 100);
+    });
+    const achado = unidadeDaEtiqueta(unidades, lido);
     let rastreio = (out.rastreio ? String(out.rastreio) : "").trim();
     if (/^[A-Za-z0-9 .-]+$/.test(rastreio)) rastreio = rastreio.replace(/[\s.-]+/g, "").toUpperCase();
     return responderJson({
       destinatario: (out.destinatario ? String(out.destinatario) : "").slice(0, 120),
       rastreio: rastreio.slice(0, 60),
       transportadora: (out.transportadora ? String(out.transportadora) : "").slice(0, 60),
-      // So devolve unidade que existe no cadastro; o texto lido vai a parte para a portaria conferir.
-      unidade: await unidadeDaEtiqueta(env, String(out.unidade || "").slice(0, 100), String(out.endereco || "").slice(0, 300)),
-      unidade_lida: (out.unidade ? String(out.unidade) : "").slice(0, 60),
+      // So devolve unidade que existe no cadastro; o endereco lido vai a parte para a portaria conferir.
+      unidade: achado.unidade,
+      apartamento: achado.apartamento,
+      endereco: lido.endereco || lido.complemento,
       descricao: (out.descricao ? String(out.descricao) : "").slice(0, 120)
     }, 200, origem);
   } catch (e) {

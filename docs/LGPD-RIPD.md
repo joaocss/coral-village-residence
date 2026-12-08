@@ -23,7 +23,7 @@ Versão 1.1 · dezembro de 2026 · Base legal: art. 5º, XVII e art. 38 da LGPD 
 | 1 | Cadastro (nome, unidade, vínculo, CPF, e-mail, telefone) | Administração do condomínio | Obrigação legal / convenção (art. 7º II, V) | Moradores | Vínculo + prazos legais |
 | 2 | Login e auditoria de uso | Segurança e rastreabilidade | Legítimo interesse (art. 7º IX) | Usuários do sistema | Vínculo + prazos legais |
 | 3 | Financeiro (taxas, cobranças, pagamento) | Cobrança e prestação de contas | Execução / obrigação (art. 7º VI, II) | Moradores | Prazos fiscais/prescricionais |
-| 4 | Portaria (encomendas, foto de etiqueta, pré-autorização de visitante) | Controle de entregas e acessos | Legítimo interesse (art. 7º IX) | Moradores/visitantes | Curto prazo operacional; a limpeza automática das pré-autorizações existe e está desligada |
+| 4 | Portaria (encomendas, nome do destinatário, foto de etiqueta, pré-autorização de visitante) | Controle de entregas e acessos | Legítimo interesse (art. 7º IX) | Moradores/visitantes | Curto prazo operacional; a limpeza automática das pré-autorizações existe e está desligada |
 | 5 | **Imagem/foto do morador** | Identificação na portaria | **Consentimento** (art. 7º I) + legítimo interesse de segurança | Moradores | Vínculo / revogação |
 | 6 | **Biometria facial** (dado SENSÍVEL) | Controle de acesso | **Consentimento específico e destacado** (art. 11 I) | Moradores | Vínculo / revogação |
 | 7 | Mensagens ao Coral Assist | Atendimento e informação | Legítimo interesse (art. 7º IX) | Público/moradores | Monitoramento operacional |

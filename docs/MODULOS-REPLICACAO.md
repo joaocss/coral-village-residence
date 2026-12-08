@@ -52,7 +52,7 @@ Cada linha é uma funcionalidade independente. "Depende de" lista o que precisa 
 | **Jurídico** (`juridico`) | `juridico.sql`, `juridico-v2.sql`, `juridico-provas.sql` | `juridico/notificar`, `admin/notificar` | `bloco-juridico` | — | advertências |
 | **Áreas & reservas** (`areas_reservas`) | `areas-reservas.sql`, `areas-v2.sql`, `reservas-notificacao.sql` | `reserva/notificar` | `bloco-areas`, `bloco-reservar` | `areas` (fotos) | núcleo |
 | **Chamados + manutenção** (`chamados`) | `chamados.sql` | `chamados/triar` (IA) | `bloco-chamados` | — | núcleo |
-| **Portaria: encomendas & visitantes** (`encomendas`) | `portaria.sql`, `encomendas-v2.sql`, `encomendas-privado.sql` | `encomenda/notificar`, `encomenda/ler-etiqueta` (IA visão) | `bloco-portaria` | `encomendas` (privado) | núcleo |
+| **Portaria: encomendas & visitantes** (`encomendas`) | `portaria.sql`, `encomendas-v2.sql`, `encomendas-privado.sql`, `encomendas-destinatario.sql` | `encomenda/notificar`, `encomenda/ler-etiqueta` (IA visão) | `bloco-portaria` | `encomendas` (privado) | núcleo |
 | **Mural + enquetes + achados** (`mural`) | `comunidade.sql`, `enquetes-restricao.sql` | — | `bloco-mural` | — | núcleo |
 | **Comunicados + docs da administradora** (`administradora`) | `administradora.sql`, `administradora-dashboard.sql` | `comunicado/enviar` | `bloco-administradora`, `bloco-comunicados` | — | núcleo |
 | **Documentos do portal** (`documentos`) | `documentos-portal.sql`, `documentos-categoria.sql` | — | `bloco-docs` | `documentos` | núcleo |
