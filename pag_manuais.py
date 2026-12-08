@@ -63,6 +63,7 @@ MANUAL_MORADOR = topo_pagina(
     _card("carrinho", "Encomendas & visitantes", [
         "Ser avisado quando chega uma encomenda para você.",
         "Pré-autorizar um visitante com código de acesso.",
+        "Ver as visitas registradas na sua unidade nos últimos 30 dias.",
     ]),
     _card("cartao", "2ª via de cobrança", [
         "Ver suas taxas e a situação de pagamento.",
@@ -103,7 +104,7 @@ MANUAL_GESTAO = topo_pagina(
       <li><strong>Síndico / Subsíndico:</strong> visão completa da gestão.</li>
       <li><strong>Conselho (gestão):</strong> contratos, licenças e documentos.</li>
       <li><strong>Supervisor:</strong> cadastros e reservas (sem financeiro).</li>
-      <li><strong>Portaria:</strong> encomendas, visitantes e ocorrências próprias.</li>
+      <li><strong>Portaria:</strong> registro de visitantes, encomendas e ocorrências próprias.</li>
       <li><strong>Jurídico:</strong> advertências e multas encaminhadas.</li>
       <li><strong>Administradora:</strong> dashboard, comunicados e documentos.</li>
     </ul>
@@ -140,6 +141,43 @@ MANUAL_GESTAO = topo_pagina(
 ]) + """
     </div>
 
+    <span class="olho mt-40" id="visitantes">Portaria</span>
+    <h2>Registro de visitantes</h2>
+    <p>Fica na aba <strong>Visitantes</strong> do painel. Cada porteiro usa o próprio login:
+    é ele que aparece como responsável pela entrada e pela saída.</p>
+    <div class="grade g2 mt-24">
+""" + "\n".join([
+    _card("pessoas", "Registrar a entrada", [
+        "Buscar pelo nome, documento ou código da autorização. Quem já veio aparece com a foto.",
+        "Se não achar, tocar em <strong>Novo visitante</strong> e tirar a foto do rosto. O documento é opcional.",
+        "Escolher o bloco e o apartamento, <strong>quem liberou</strong> e como liberou (interfone, telefone, WhatsApp).",
+        "Tocar em <strong>Registrar entrada</strong>. O morador que ativou as notificações é avisado no celular.",
+    ]),
+    _card("seta", "Registrar a saída", [
+        "Na lista <strong>Dentro agora</strong>, tocar em <strong>Registrar saída</strong>.",
+        "Prestador de serviço sai até as <strong>18h</strong> (Regimento, art. 11). Depois disso a tela destaca quem ficou: avise o síndico.",
+    ]),
+    _card("ferramenta", "Prestador e entregador", [
+        "Prestador: nome completo e documento são obrigatórios (Regimento, art. 11).",
+        "Entregador não entra (art. 13). A encomenda fica na portaria e é registrada na aba Encomendas.",
+        "A exceção precisa de autorização do síndico ou da administração e de justificativa.",
+    ]),
+    _card("camera", "Foto, recusa e menores", [
+        "Menor de idade: marcar a opção. Não se tira foto nem se pede documento.",
+        "Se a pessoa recusar a foto ou a câmera falhar, escolher o motivo e seguir com o registro.",
+        "Nunca fotografar o documento nem guardar fotos de visitantes no celular.",
+    ]),
+    _card("relogio", "Sem internet", [
+        "Anotar no livro: nome, unidade, quem liberou e o horário.",
+        "Quando voltar, registrar marcando <strong>Registro tardio</strong> com a hora real (vale para as últimas 48 horas).",
+    ]),
+    _card("balanca", "Síndico e subsíndico", [
+        "Em <strong>Ficha</strong>, corrigir a unidade ou quem liberou e excluir um visitante a pedido dele.",
+        "<strong>Preservar os dados até</strong> guarda o registro ligado a uma ocorrência. Sem isso, tudo é apagado 90 dias depois da última visita.",
+    ]),
+]) + """
+    </div>
+
     <span class="olho mt-40">Administradora</span>
     <h2>Dashboard e documentos</h2>
     <p>A administradora vê indicadores (unidades, moradores, reservas pendentes, chamados
@@ -164,7 +202,7 @@ MANUAL_GESTAO = topo_pagina(
 _ICS = {
     "CASA": "casa", "CALENDARIO": "calendario", "CHAT": "chat", "FERRAMENTA": "ferramenta",
     "CARRINHO": "carrinho", "CARTAO": "cartao", "PESSOAS": "pessoas", "BALANCA": "balanca",
-    "ESCUDO": "escudo",
+    "ESCUDO": "escudo", "SETA": "seta", "CAMERA": "camera", "RELOGIO": "relogio",
 }
 for _tok, _nome in _ICS.items():
     MANUAL_MORADOR = MANUAL_MORADOR.replace("__IC_%s__" % _tok, ic(_nome))

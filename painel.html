@@ -118,6 +118,28 @@
   .mon-q .perg { font-weight:500; color:var(--tinta); }
   .mon-q .resp { color:var(--suave); font-size:12.5px; margin-top:3px; max-width:520px; }
   .mon-tabwrap { overflow-x:auto; }
+  /* Visitantes (balcão da portaria): alvos de toque grandes, uma coluna no celular */
+  .vs-faixa { background:#fdeee9; color:#9c2f20; border:1px solid #f3c4b8; border-radius:12px; padding:12px 16px;
+    font-size:14px; font-weight:600; margin-bottom:16px; }
+  .vs-aviso { background:#fff4e5; color:#7a4500; border-radius:10px; padding:10px 14px; font-size:13.5px; margin:0 0 12px; }
+  .vs-grupo { font-size:12.5px; font-weight:600; color:var(--suave); margin:14px 0 6px; }
+  .vs-item { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--linha); }
+  .vs-item:last-child { border-bottom:none; }
+  .vs-item.alerta { background:#fdf4f0; border-radius:10px; padding:10px; }
+  .vs-foto { width:56px; height:56px; flex:none; object-fit:cover; border-radius:10px; background:#eef1f0;
+    display:flex; align-items:center; justify-content:center; font-weight:600; color:var(--suave); }
+  .vs-dados { flex:1; min-width:0; font-size:13px; color:var(--suave); line-height:1.45; overflow-wrap:anywhere; }
+  .vs-dados b { display:block; font-size:15px; color:var(--tinta); }
+  .vs-btn { min-height:44px; }
+  .vs-opcoes { display:flex; flex-wrap:wrap; gap:8px; }
+  .vs-opcoes button { min-height:44px; padding:8px 16px; border:1px solid var(--linha); border-radius:10px; background:#fff;
+    color:var(--tinta); font:inherit; font-size:14px; cursor:pointer; }
+  .vs-opcoes button[aria-pressed="true"] { background:var(--marinho); border-color:var(--marinho); color:#fff; }
+  .vs-opcoes button:disabled { opacity:.55; cursor:default; }
+  .vs-check { display:flex; align-items:center; gap:9px; min-height:40px; font-size:14px; color:var(--tinta); margin:0; }
+  .vs-check input { width:20px; height:20px; flex:none; }
+  #vs-prev { width:120px; height:120px; object-fit:cover; border-radius:12px; background:#eef1f0; }
+  @media (max-width:560px){ .vs-dentro .vs-item { flex-wrap:wrap; } .vs-dentro .vs-item > button { width:100%; } }
 </style>
 </head>
 <body>
@@ -565,6 +587,7 @@
         </div>
         <p class="vazio" id="mm-semunidade" style="display:none">Sua conta ainda não está vinculada a uma unidade. Peça à administração para vincular o seu apartamento.</p>
       </div>
+      <p class="sub" style="margin-top:18px;font-size:13px"><a href="privacidade.html#excluir-conta">Excluir minha conta</a></p>
     </div>
 
     <!-- Documentos (todo autenticado lê; gestão gerencia) -->
@@ -1456,7 +1479,8 @@
             <option value="">Todos</option><option value="morador">Moradores</option>
             <option value="funcionario">Funcionários</option><option value="area">Áreas</option>
             <option value="reserva">Reservas</option><option value="encomenda">Encomendas</option>
-            <option value="visitante">Visitantes</option><option value="chamado">Chamados</option>
+            <option value="visitante">Autorizações de visita</option><option value="visita">Visitas (portaria)</option>
+            <option value="visitante_pessoa">Cadastro de visitantes</option><option value="chamado">Chamados</option>
             <option value="cobranca">Cobranças</option><option value="advertencia">Advertências</option>
             <option value="documento">Documentos</option><option value="comunicado">Comunicados</option></select></div>
           <div class="campo"><label>Buscar</label><input id="au-busca" type="text" placeholder="ator, descrição…"></div>
@@ -1606,6 +1630,128 @@
         </div>
         <div class="mon-tabwrap"><table id="tab-vt"><tbody></tbody></table></div>
         <div id="sem-vt" class="vazio">Nenhuma autorização.</div>
+      </div>
+
+      <!-- Morador: visitas que a portaria registrou na unidade (módulo visitas_portaria) -->
+      <div class="cartao" id="vsm-wrap" style="display:none;margin-top:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Visitas na minha unidade</h2>
+        <p class="sub" style="margin:0 0 8px">Entradas registradas pela portaria nos últimos 30 dias. Não reconhece uma visita? Fale com a portaria.</p>
+        <div class="mon-tabwrap"><table id="tab-vsm"><tbody></tbody></table></div>
+        <div id="sem-vsm" class="vazio">Nenhuma visita nos últimos 30 dias.</div>
+      </div>
+    </div>
+
+    <!-- Visitantes: registro de entrada e saída (portaria/gestão). Módulo visitas_portaria -->
+    <div id="bloco-visitas" class="secao">
+      <h2>Visitantes</h2>
+      <p class="sub">Registre quem entra, para qual unidade e quem liberou.</p>
+      <div id="vs-faixa" class="vs-faixa" role="status" style="display:none"></div>
+
+      <div class="cartao" style="margin-bottom:16px">
+        <div id="vs-busca-wrap">
+          <label for="vs-busca">Nome, documento ou código da autorização</label>
+          <input id="vs-busca" type="search" autocomplete="off" placeholder="Ex.: Maria Silva">
+          <div id="vs-resultados"></div>
+          <button class="acao vs-btn" id="vs-novo" style="margin-top:12px">Novo visitante</button>
+          <p class="msg" id="vs-busca-msg" role="status"></p>
+        </div>
+
+        <div id="vs-form" style="display:none">
+          <h2 style="font-size:17px;margin:0 0 12px" id="vs-form-titulo">Novo visitante</h2>
+          <div class="campo"><label>Tipo de visita</label>
+            <div class="vs-opcoes" id="vs-tipo">
+              <button type="button" data-v="visitante">Visitante</button>
+              <button type="button" data-v="prestador">Prestador de serviço</button>
+              <button type="button" data-v="entrega">Entrega</button>
+            </div>
+          </div>
+          <p class="vs-aviso" id="vs-aviso-tipo" style="display:none"></p>
+
+          <div class="campo"><label for="vs-nome" id="vs-nome-rot">Nome</label><input id="vs-nome" type="text" maxlength="120" autocomplete="off"></div>
+          <div id="vs-parecidos"></div>
+          <label class="vs-check" id="vs-menor-wrap"><input type="checkbox" id="vs-menor"> Menor de idade (sem foto e sem documento)</label>
+
+          <div id="vs-foto-wrap" class="campo" style="margin-top:10px"><label>Foto do rosto</label>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+              <img id="vs-prev" alt="Foto do visitante" style="display:none">
+              <div style="flex:1;min-width:210px">
+                <div class="vs-opcoes">
+                  <button type="button" id="vs-foto-btn">Tirar foto</button>
+                  <button type="button" id="vs-cam">Usar webcam</button>
+                </div>
+                <input id="vs-foto" type="file" accept="image/*" capture="environment" style="display:none" aria-label="Foto do visitante">
+                <div id="vs-cam-wrap" style="display:none;margin-top:10px">
+                  <video id="vs-cam-video" autoplay playsinline muted style="width:260px;max-width:100%;border-radius:8px;background:#000"></video>
+                  <div class="vs-opcoes" style="margin-top:6px">
+                    <button type="button" id="vs-cam-tirar">Capturar</button>
+                    <button type="button" id="vs-cam-cancelar">Cancelar</button>
+                  </div>
+                </div>
+                <div id="vs-semfoto-wrap" style="margin-top:10px"><label for="vs-semfoto">Sem foto? Informe o motivo</label>
+                  <select id="vs-semfoto"><option value="">Vou tirar a foto</option><option value="recusou">O visitante recusou</option>
+                    <option value="sem_camera">Sem câmera no momento</option><option value="falha_envio">A foto não foi enviada</option>
+                    <option value="outro">Outro motivo</option></select></div>
+                <p class="msg" id="vs-foto-msg" role="status"></p>
+              </div>
+            </div>
+          </div>
+
+          <div id="vs-doc-wrap">
+            <div class="linha-form">
+              <div class="campo"><label for="vs-doc-tipo" id="vs-doc-rot">Documento (opcional)</label><select id="vs-doc-tipo">
+                <option value="">Não informado</option><option value="rg">RG</option><option value="cpf">CPF</option>
+                <option value="cnh">CNH</option><option value="outro">Outro</option></select></div>
+              <div class="campo"><label for="vs-doc">Número</label><input id="vs-doc" type="text" maxlength="30" autocomplete="off"></div>
+            </div>
+            <label class="vs-check"><input type="checkbox" id="vs-conferido"> Documento conferido</label>
+          </div>
+
+          <div class="campo" style="margin-top:10px"><label>Para onde vai</label>
+            <div class="vs-opcoes" id="vs-bloco"></div></div>
+          <div class="campo" id="vs-unidade-wrap"><label for="vs-unidade">Apartamento</label><select id="vs-unidade"></select></div>
+
+          <div class="campo"><label for="vs-liberou" id="vs-liberou-rot">Quem liberou</label>
+            <div class="vs-opcoes" id="vs-moradores" style="margin-bottom:8px"></div>
+            <input id="vs-liberou" type="text" maxlength="120" autocomplete="off" placeholder="Nome de quem autorizou a entrada"></div>
+          <div class="linha-form">
+            <div class="campo"><label for="vs-meio">Como liberou</label><select id="vs-meio">
+              <option value="">Escolha</option><option value="interfone">Interfone</option><option value="telefone">Telefone</option>
+              <option value="whatsapp">WhatsApp</option><option value="presencial">Pessoalmente</option>
+              <option value="administracao">Administração</option><option value="pre_autorizacao" hidden>Autorização no portal</option></select></div>
+            <div class="campo"><label for="vs-acomp">Acompanhantes</label><input id="vs-acomp" type="number" inputmode="numeric" min="0" max="20" value="0"></div>
+          </div>
+          <div class="campo"><label for="vs-obs" id="vs-obs-rot">Observação (opcional)</label><input id="vs-obs" type="text" maxlength="500"></div>
+
+          <label class="vs-check"><input type="checkbox" id="vs-tardio"> Registro tardio (a pessoa entrou antes)</label>
+          <div class="linha-form" id="vs-tardio-wrap" style="display:none">
+            <div class="campo"><label for="vs-entrada">Entrou em</label><input id="vs-entrada" type="datetime-local"></div>
+            <div class="campo"><label for="vs-saida">Saiu em (se já saiu)</label><input id="vs-saida" type="datetime-local"></div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="acao vs-btn" id="vs-registrar">Registrar entrada</button>
+            <button class="acao vs-btn" id="vs-cancelar" style="background:var(--suave)">Cancelar</button>
+          </div>
+          <p class="msg" id="vs-msg" role="status"></p>
+        </div>
+      </div>
+
+      <div id="vs-ficha"></div>
+
+      <div class="cartao vs-dentro" style="margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Dentro agora <span id="vs-dentro-n"></span></h2>
+        <p class="msg" id="vs-dentro-msg" role="status" style="margin:0"></p>
+        <div id="vs-dentro"></div>
+      </div>
+
+      <div class="cartao">
+        <h2 style="font-size:17px;margin:0 0 8px">Últimas visitas</h2>
+        <div class="linha-form">
+          <div class="campo"><label for="vs-f-unidade">Unidade</label><select id="vs-f-unidade"></select></div>
+          <div class="campo"><label for="vs-f-data">Dia</label><input id="vs-f-data" type="date"></div>
+        </div>
+        <div class="mon-tabwrap"><table id="tab-vs"><tbody></tbody></table></div>
+        <div id="sem-vs" class="vazio">Nenhuma visita registrada.</div>
       </div>
     </div>
 
@@ -1845,10 +1991,14 @@
           (dm || []).forEach(function (m) { MODS[m.chave] = m.ativo; });
         } catch (e) { /* migração ainda não aplicada — mantém tudo ligado */ }
         function modOn(chave) { return !chave || MODS[chave] !== false; }
+        // Ao contrário dos outros, este módulo só liga com true explícito: sem a
+        // migração visitas-portaria.sql as tabelas nem existem.
+        VISITAS_ON = MODS["visitas_portaria"] === true;
 
         // Advertências/multas são exclusivas do síndico/subsíndico (não do supervisor).
         const SECOES = [
           { id: "bloco-ocorrencias",   rotulo: "Ocorrências",              mod: "ocorrencias",    visivel: veOcorrencias },
+          { id: "bloco-visitas",       rotulo: "Visitantes",               mod: null,             visivel: (ehPortaria || admin) && VISITAS_ON },
           { id: "bloco-morador",       rotulo: "Minha unidade",            mod: null,             visivel: ehMoradorComum },
           { id: "bloco-reservar",      rotulo: "Reservar área",            mod: "areas_reservas", visivel: ehMoradorComum },
           { id: "bloco-comunicados",   rotulo: "Comunicados",              mod: "administradora", visivel: ehMoradorComum },
@@ -1903,6 +2053,7 @@
         if (mostrar("bloco-administradora")) iniciarAdministradora();
         if (mostrar("bloco-chamados")) iniciarChamados(ehMoradorComum, admin);
         if (mostrar("bloco-portaria")) iniciarPortaria(ehMoradorComum, ehPortaria || admin);
+        if (mostrar("bloco-visitas")) iniciarVisitas(ehGestor);
         if (mostrar("bloco-veiculos")) iniciarVeiculos(admin || ehPortaria, ehMoradorComum);
         if (mostrar("bloco-financeiro")) iniciarFinanceiro();
         if (mostrar("bloco-mural")) iniciarComunidade(admin || ehAdministradora, ehPortaria || admin);
@@ -6013,8 +6164,10 @@
       $("pt-lista-titulo").textContent = ehMorador && !ehGestao ? "Minhas encomendas" : "Encomendas";
       $("pt-vlista-titulo").textContent = ehMorador && !ehGestao ? "Minhas autorizações" : "Autorizações de visita";
       $("pt-sub").textContent = ehGestao
-        ? "Registre encomendas (o morador é avisado) e confira as autorizações de visita."
+        ? "Registre encomendas (o morador é avisado) e confira as autorizações de visita." +
+          (VISITAS_ON ? " A entrada de visitantes é registrada na aba Visitantes." : "")
         : "Acompanhe suas encomendas e pré-autorize visitantes na portaria.";
+      if (ehMorador && VISITAS_ON) { $("vsm-wrap").style.display = "block"; carregarVisitasDaUnidade(); }
       $("pt-filtro").addEventListener("change", carregarEncomendas);
       if (ehGestao) {
         await garantirUnidades();
@@ -6284,7 +6437,8 @@
         const uni = PT_GESTAO ? "<td>" + esc(v.unidades ? v.unidades.identificador : "—") + "</td>" : "";
         let acao = "";
         if (v.status === "autorizado") {
-          if (PT_GESTAO) acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-vtuso="' + v.id + '">Registrar entrada</button> ';
+          if (PT_GESTAO && !VISITAS_ON) acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-vtuso="' + v.id + '">Registrar entrada</button> ';
+          else if (PT_GESTAO && v.tipo !== "entrega" && vsAutorizacaoVale(v)) acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-vtvisita="' + v.id + '">Registrar na aba Visitantes</button> ';
           acao += '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--suave)" data-vtcanc="' + v.id + '">Cancelar</button>';
         }
         return "<tr><td>" + esc(v.nome) + (v.documento ? "<br><span style='font-size:11px;color:var(--suave)'>" + esc(v.documento) + "</span>" : "") + "</td>" + uni +
@@ -6297,6 +6451,9 @@
           carregarVisitantes();
         });
       });
+      tb.querySelectorAll("[data-vtvisita]").forEach(function (b) {
+        b.addEventListener("click", function () { vsUsarAutorizacao(VT_LISTA.find(function (v) { return String(v.id) === b.dataset.vtvisita; })); });
+      });
       tb.querySelectorAll("[data-vtcanc]").forEach(function (b) {
         b.addEventListener("click", async function () {
           if (!confirm("Cancelar esta autorização?")) return;
@@ -6304,6 +6461,584 @@
           carregarVisitantes();
         });
       });
+    }
+
+    // ==================================================================
+    // VISITANTES — entrada e saída registradas pela portaria (módulo visitas_portaria)
+    // As regras (Regimento arts. 11 e 13, autoria, horários) são garantidas no banco
+    // por db/visitas-portaria.sql; a tela só antecipa a mensagem.
+    // ==================================================================
+    var VISITAS_ON = false, VS_INICIADO = false, VS_GESTOR = false;
+    var VS_PESSOA = null, VS_AUT = null, VS_TIPO = "visitante", VS_BLOCO = "", VS_MORADOR_ID = null;
+    // VS_BLOB = foto nova; VS_CAMINHO = onde ela já foi enviada (nova tentativa não reenvia).
+    var VS_BLOB = null, VS_CAMINHO = null, VS_CAM_STREAM = null, VS_PREV_URL = null;
+    var VS_DENTRO = [], VS_URLS = {}, VS_ESPERA = null, VS_SEQ = 0, VS_SEQ_MOR = 0, VS_SEQ_FORM = 0;
+    var VS_CONDOMINIO = "condominio";
+    var VS_TIPOS = { visitante: "Visitante", prestador: "Prestador", entrega: "Entrega" };
+    var VS_MEIOS = { interfone: "interfone", telefone: "telefone", whatsapp: "WhatsApp", presencial: "pessoalmente",
+      pre_autorizacao: "autorização no portal", administracao: "administração" };
+    var VS_ART13 = "Entregador não entra (Regimento, art. 13). A encomenda fica na portaria: use a aba Encomendas. Registre aqui só a exceção autorizada pelo síndico ou pela administração.";
+    var VS_CAMPOS_PESSOA = "id,nome,documento_tipo,documento_numero,menor,foto_caminho,sem_foto_motivo,ultima_visita_em";
+
+    // "2026-12-08 18:30:00" em Aracaju, qualquer que seja o fuso do aparelho.
+    function vsLocal(iso) { return (iso ? new Date(iso) : new Date()).toLocaleString("sv-SE", { timeZone: "America/Maceio" }); }
+    function vsDataHora(iso) { const l = vsLocal(iso); return dataBR(l) + " " + l.slice(11, 16); }
+    function vsNormDoc(t) { return (t || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase(); }
+    function vsNomeCompleto(t) { return /\S\s+\S/.test((t || "").trim()); }
+    function vsSemRede(e) { return navigator.onLine === false || /fetch|network|load failed|conex/i.test((e && e.message) || ""); }
+    function vsErro(e) {
+      if (vsSemRede(e)) return "Sem conexão: anote no livro e registre depois. O que você digitou continua aqui.";
+      if (e && e.code === "P0001") return e.message;
+      if (e && e.code === "42501") return "Seu login não tem permissão para isso.";
+      return "Não foi possível gravar: " + ((e && e.message) || "erro desconhecido");
+    }
+    function vsMsg(id, texto, tipo) { const m = $(id); m.textContent = texto || ""; m.className = "msg" + (tipo ? " " + tipo : ""); }
+    function vsPressionar(caixa, valor) {
+      $(caixa).querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === valor ? "true" : "false"); });
+    }
+    // A inicial do nome fica no lugar até a foto carregar (e se ela não vier).
+    function vsFotoHtml(p) {
+      return '<span class="vs-foto" aria-hidden="true"' + (p && p.foto_caminho ? ' data-vsfoto="' + esc(p.foto_caminho) + '" data-nome="' + esc(p.nome) + '"' : "") +
+        ">" + esc(((p && p.nome) || "?").charAt(0).toUpperCase()) + "</span>";
+    }
+    // Fotos do bucket privado por URL assinada, reaproveitada enquanto vale.
+    async function vsUrlFoto(caminho) {
+      const c = VS_URLS[caminho];
+      if (c && c.ate > Date.now()) return c.url;
+      const r = await sb.storage.from("visitantes").createSignedUrl(caminho, 300);
+      if (!r.data || !r.data.signedUrl) return null;
+      VS_URLS[caminho] = { url: r.data.signedUrl, ate: Date.now() + 240000 };
+      return r.data.signedUrl;
+    }
+    function vsCarregarFotos(raiz) {
+      raiz.querySelectorAll("[data-vsfoto]").forEach(function (lugar) {
+        vsUrlFoto(lugar.dataset.vsfoto).then(function (u) {
+          if (!u) return;
+          const img = new Image(); img.className = "vs-foto"; img.alt = "Foto de " + lugar.dataset.nome;
+          img.onload = function () { lugar.replaceWith(img); };
+          img.src = u;
+        }).catch(function () {});
+      });
+    }
+
+    async function iniciarVisitas(ehGestor) {
+      VS_GESTOR = !!ehGestor;
+      await garantirUnidades();
+      $("vs-f-unidade").innerHTML = '<option value="">Todas</option>' + optsUnidades("", false);
+      $("vs-bloco").innerHTML = blocosUnicos().map(function (b) {
+        return '<button type="button" data-v="' + esc(b.nome) + '">' + esc(b.nome) + "</button>"; }).join("") +
+        '<button type="button" data-v="' + VS_CONDOMINIO + '">Condomínio</button>';
+      $("vs-busca").addEventListener("input", function () {
+        clearTimeout(VS_ESPERA); VS_ESPERA = setTimeout(vsBuscar, 250); });
+      $("vs-novo").addEventListener("click", function () {
+        const t = $("vs-busca").value.trim();
+        vsAbrirForm(null, null, /\d/.test(t) ? "" : t);
+      });
+      $("vs-tipo").addEventListener("click", function (e) { const b = e.target.closest("button"); if (b) vsTrocarTipo(b.dataset.v); });
+      $("vs-bloco").addEventListener("click", function (e) { const b = e.target.closest("button"); if (b) vsTrocarBloco(b.dataset.v, ""); });
+      $("vs-unidade").addEventListener("change", vsMoradoresDaUnidade);
+      $("vs-menor").addEventListener("change", vsAjustarForm);
+      $("vs-liberou").addEventListener("input", function () { VS_MORADOR_ID = null; vsPressionar("vs-moradores", null); });
+      $("vs-tardio").addEventListener("change", vsAjustarForm);
+      $("vs-doc").addEventListener("change", vsProcurarDocumento);
+      $("vs-foto-btn").addEventListener("click", function () { $("vs-foto").click(); });
+      $("vs-foto").addEventListener("change", function () { const f = this.files[0]; this.value = ""; if (f) vsUsarFoto(f); });
+      $("vs-cam").addEventListener("click", vsAbrirWebcam);
+      $("vs-cam-tirar").addEventListener("click", vsCapturarWebcam);
+      $("vs-cam-cancelar").addEventListener("click", vsPararWebcam);
+      $("vs-registrar").addEventListener("click", vsRegistrar);
+      $("vs-cancelar").addEventListener("click", function () { vsFecharForm(); $("vs-busca").focus(); });
+      $("vs-f-unidade").addEventListener("change", vsCarregarHistorico);
+      $("vs-f-data").addEventListener("change", vsCarregarHistorico);
+      // Mantém "Dentro agora" e o alerta das 18h em dia com a aba aberta no balcão.
+      setInterval(function () {
+        if (!document.hidden && $("bloco-visitas").classList.contains("mostrar")) vsCarregarDentro();
+      }, 60000);
+      VS_INICIADO = true;
+      if ($("bloco-visitas").classList.contains("mostrar")) $("vs-busca").focus();
+      await Promise.all([vsCarregarDentro(), vsCarregarHistorico()]);
+    }
+
+    // ---- Busca ----
+    function vsAutorizacaoVale(a) {
+      const hoje = vsLocal().slice(0, 10);
+      return a.status === "autorizado" && (!a.validade_inicio || a.validade_inicio <= hoje) && (!a.validade_fim || a.validade_fim >= hoje);
+    }
+    // Nome sem acento; "maria silva" acha "Maria da Silva". normNome só deixa letras,
+    // então o texto digitado nunca vira curinga na consulta.
+    function vsPessoasPorNome(nome) {
+      const palavras = normNome(nome).split(" ").filter(Boolean);
+      if (!palavras.length || palavras.join("").length < 2) return Promise.resolve({ data: [] });
+      return sb.from("pessoas_visitantes").select(VS_CAMPOS_PESSOA).ilike("nome_busca", "%" + palavras.join("%") + "%")
+        .order("ultima_visita_em", { ascending: false, nullsFirst: false }).limit(8);
+    }
+    async function vsBuscar() {
+      const termo = $("vs-busca").value.trim(), seq = ++VS_SEQ, caixa = $("vs-resultados");
+      vsMsg("vs-busca-msg", "");
+      if (termo.length < 2) { caixa.innerHTML = ""; return; }
+      const doc = vsNormDoc(termo), nome = normNome(termo);
+      const r = await Promise.all([
+        vsPessoasPorNome(termo),
+        /\d/.test(doc) ? sb.from("pessoas_visitantes").select(VS_CAMPOS_PESSOA).eq("documento_numero", doc).limit(8) : { data: [] },
+        sb.from("visitantes").select("*, unidades(identificador)").eq("status", "autorizado").order("criado_em", { ascending: false }).limit(500)
+      ]);
+      if (seq !== VS_SEQ) return; // chegou depois de uma busca mais nova
+      const erro = r[0].error || r[1].error || r[2].error;
+      if (erro) { caixa.innerHTML = ""; vsMsg("vs-busca-msg", vsSemRede(erro) ? "Sem conexão: anote no livro e registre depois." : "A busca falhou: " + erro.message, "err"); return; }
+      const vistos = {}, pessoas = (r[1].data || []).concat(r[0].data || []).filter(function (p) {
+        if (vistos[p.id]) return false; vistos[p.id] = 1; return true; }).slice(0, 8);
+      const auts = (r[2].data || []).filter(function (a) {
+        return vsAutorizacaoVale(a) && ((a.codigo || "").toUpperCase() === doc || (nome.length > 1 && normNome(a.nome).indexOf(nome) > -1)); }).slice(0, 8);
+      let h = "";
+      if (auts.length) h += '<div class="vs-grupo">Autorizados pelo morador</div>' + auts.map(function (a) {
+        return '<div class="vs-item"><div class="vs-dados"><b>' + esc(a.nome) + "</b>" + esc((a.unidades && a.unidades.identificador) || "Sem unidade") +
+          ", " + VS_TIPOS[a.tipo].toLowerCase() + ", código " + esc(a.codigo || "não informado") +
+          (a.criado_por_nome ? "<br>Autorizado por " + esc(a.criado_por_nome) : "") +
+          (a.tipo === "entrega" ? "<br>Entregador não entra (Regimento, art. 13). Receba a encomenda na portaria." : "") + "</div>" +
+          (a.tipo === "entrega" ? "" : '<button class="acao vs-btn" data-vsaut="' + a.id + '">Registrar</button>') + "</div>"; }).join("");
+      if (pessoas.length) h += '<div class="vs-grupo">Já vieram</div>' + pessoas.map(function (p) { return vsPessoaHtml(p, "Registrar"); }).join("");
+      if (!h) h = '<div class="vazio">Ninguém encontrado com "' + esc(termo) + '".</div>';
+      caixa.innerHTML = h;
+      vsCarregarFotos(caixa);
+      caixa.querySelectorAll("[data-vsaut]").forEach(function (b) {
+        b.addEventListener("click", function () { vsUsarAutorizacao(auts.find(function (a) { return String(a.id) === b.dataset.vsaut; })); }); });
+      caixa.querySelectorAll("[data-vspes]").forEach(function (b) {
+        b.addEventListener("click", function () { vsAbrirForm(pessoas.find(function (p) { return String(p.id) === b.dataset.vspes; }), null, ""); }); });
+      caixa.querySelectorAll("[data-vsficha]").forEach(function (b) {
+        b.addEventListener("click", function () { vsAbrirFicha(b.dataset.vsficha); }); });
+    }
+    function vsPessoaHtml(p, rotulo) {
+      return '<div class="vs-item">' + vsFotoHtml(p) + '<div class="vs-dados"><b>' + esc(p.nome) + "</b>" +
+        (p.documento_numero ? esc((p.documento_tipo || "").toUpperCase() + " " + p.documento_numero) : (p.menor ? "Menor de idade" : "Sem documento")) +
+        (p.ultima_visita_em ? "<br>Última visita em " + vsDataHora(p.ultima_visita_em) : "") + "</div>" +
+        (VS_GESTOR && rotulo === "Registrar" ? '<button class="acao vs-btn" style="background:var(--marinho)" data-vsficha="' + p.id + '">Ficha</button>' : "") +
+        '<button class="acao vs-btn" data-vspes="' + p.id + '">' + rotulo + "</button></div>";
+    }
+
+    // ---- Formulário ----
+    function vsFecharForm() {
+      VS_SEQ_FORM++;
+      vsPararWebcam();
+      VS_PESSOA = null; VS_AUT = null; VS_MORADOR_ID = null; vsLimparFoto();
+      $("vs-form").style.display = "none"; $("vs-busca-wrap").style.display = "block";
+      $("vs-busca").value = ""; $("vs-resultados").innerHTML = ""; VS_SEQ++;
+    }
+    function vsLimparFoto() {
+      VS_BLOB = null; VS_CAMINHO = null;
+      if (VS_PREV_URL) { URL.revokeObjectURL(VS_PREV_URL); VS_PREV_URL = null; }
+      $("vs-prev").removeAttribute("src"); $("vs-prev").style.display = "none";
+    }
+    function vsAbrirForm(pessoa, aut, nome) {
+      const seq = ++VS_SEQ_FORM;
+      vsPararWebcam(); vsLimparFoto(); vsMsg("vs-msg", ""); vsMsg("vs-foto-msg", ""); vsMsg("vs-busca-msg", "");
+      VS_AUT = aut || null; VS_MORADOR_ID = null;
+      $("vs-busca-wrap").style.display = "none"; $("vs-form").style.display = "block";
+      ["vs-conferido", "vs-tardio"].forEach(function (id) { $(id).checked = false; });
+      ["vs-liberou", "vs-obs", "vs-entrada", "vs-saida", "vs-meio"].forEach(function (id) { $(id).value = ""; });
+      $("vs-acomp").value = "0"; $("vs-parecidos").innerHTML = "";
+      vsPreencherPessoa(pessoa, (aut && aut.nome) || nome || "", aut ? vsNormDoc(aut.documento) : "");
+      VS_TIPO = aut ? aut.tipo : "visitante";
+      const uni = aut ? UNIDADES.find(function (u) { return u.id === aut.unidade_id; }) : null;
+      vsTrocarBloco(uni ? uni.bloco_nome : "", uni ? uni.id : "");
+      if (aut) { $("vs-meio").value = "pre_autorizacao"; $("vs-liberou").value = aut.criado_por_nome || ""; }
+      vsAjustarForm();
+      if (pessoa && !aut) vsSugerirUltima(pessoa.id, seq);
+      if (aut && !pessoa) vsProcurarParecidos(aut.nome, seq);
+      if (!$("vs-nome").value) $("vs-nome").focus(); else $("vs-form").scrollIntoView({ block: "start" });
+    }
+    function vsPreencherPessoa(p, nome, doc) {
+      VS_PESSOA = p || null; vsLimparFoto();
+      $("vs-form-titulo").textContent = p ? "Registrar entrada de " + p.nome : "Novo visitante";
+      $("vs-nome").value = p ? p.nome : nome;
+      $("vs-menor").checked = !!(p && p.menor);
+      $("vs-doc").value = (p && p.documento_numero) || (p && p.menor ? "" : doc) || "";
+      $("vs-doc-tipo").value = (p && p.documento_tipo) || ($("vs-doc").value ? "outro" : "");
+      // Só a recusa vale para a próxima vez; nos outros motivos a tela pede a foto de novo.
+      $("vs-semfoto").value = p && !p.foto_caminho && p.sem_foto_motivo === "recusou" ? "recusou" : "";
+      if (p && p.foto_caminho) {
+        vsUrlFoto(p.foto_caminho).then(function (u) {
+          if (u && VS_PESSOA === p && !VS_BLOB) { $("vs-prev").src = u; $("vs-prev").style.display = "block"; }
+        }).catch(function () {});
+      }
+    }
+    async function vsSugerirUltima(pessoaId, seq) {
+      const { data } = await sb.from("visitas").select("unidade_id,tipo").eq("pessoa_id", pessoaId)
+        .order("entrada_em", { ascending: false }).limit(1);
+      // Não atropela o porteiro que já escolheu.
+      if (seq !== VS_SEQ_FORM || VS_BLOCO || !data || !data.length) return;
+      const uni = UNIDADES.find(function (u) { return u.id === data[0].unidade_id; });
+      if (data[0].tipo === "prestador" && VS_TIPO === "visitante") vsTrocarTipo("prestador");
+      if (uni) vsTrocarBloco(uni.bloco_nome, uni.id);
+    }
+    // "Já tem cadastro?" — evita duas fichas (e duas fotos) da mesma pessoa.
+    function vsMostrarParecidos(lista, texto) {
+      const caixa = $("vs-parecidos");
+      if (!lista.length) { caixa.innerHTML = ""; return; }
+      caixa.innerHTML = '<div class="vs-grupo">' + texto + "</div>" + lista.map(function (p) { return vsPessoaHtml(p, "Usar este"); }).join("");
+      vsCarregarFotos(caixa);
+      caixa.querySelectorAll("[data-vspes]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          const p = lista.find(function (x) { return String(x.id) === b.dataset.vspes; });
+          const docAtual = $("vs-doc").value;
+          vsPreencherPessoa(p, "", docAtual); caixa.innerHTML = ""; vsAjustarForm();
+        });
+      });
+    }
+    async function vsProcurarParecidos(nome, seq) {
+      const { data } = await vsPessoasPorNome(nome);
+      if (seq === VS_SEQ_FORM && !VS_PESSOA) vsMostrarParecidos(data || [], "Já tem cadastro? Confira a foto");
+    }
+    async function vsProcurarDocumento() {
+      const doc = vsNormDoc($("vs-doc").value), seq = VS_SEQ_FORM;
+      if (doc && !$("vs-doc-tipo").value) $("vs-doc-tipo").value = "outro";
+      if (doc.length < 4) return;
+      const { data } = await sb.from("pessoas_visitantes").select(VS_CAMPOS_PESSOA).eq("documento_numero", doc).limit(3);
+      if (seq !== VS_SEQ_FORM) return;
+      vsMostrarParecidos((data || []).filter(function (p) { return !VS_PESSOA || p.id !== VS_PESSOA.id; }), "Documento já cadastrado");
+    }
+    function vsTrocarTipo(tipo) {
+      if (VS_AUT) return; // o tipo vem da autorização do morador
+      const eraEntrega = VS_TIPO === "entrega";
+      if (eraEntrega && tipo !== "entrega" && VS_BLOCO !== VS_CONDOMINIO) $("vs-meio").value = "";
+      VS_TIPO = tipo; vsAjustarForm();
+      if (eraEntrega !== (tipo === "entrega")) vsMoradoresDaUnidade();
+    }
+    function vsTrocarBloco(bloco, unidadeId) {
+      const saiuDoCondominio = VS_BLOCO === VS_CONDOMINIO && bloco !== VS_CONDOMINIO;
+      VS_BLOCO = bloco;
+      $("vs-unidade").innerHTML = '<option value="">Escolha</option>' + (bloco && bloco !== VS_CONDOMINIO ? optsUnidadesFiltrado(bloco, "", unidadeId) : "");
+      if (saiuDoCondominio && VS_TIPO !== "entrega") $("vs-meio").value = "";
+      vsAjustarForm(); vsMoradoresDaUnidade();
+    }
+    async function vsMoradoresDaUnidade() {
+      const uid = $("vs-unidade").value, seq = ++VS_SEQ_MOR, caixa = $("vs-moradores");
+      caixa.innerHTML = "";
+      if (VS_MORADOR_ID) { VS_MORADOR_ID = null; $("vs-liberou").value = ""; }
+      if (!uid || VS_AUT || VS_TIPO === "entrega") return;
+      const { data } = await sb.from("moradores").select("id,nome").eq("unidade_id", uid).order("nome");
+      if (seq !== VS_SEQ_MOR) return;
+      caixa.innerHTML = (data || []).map(function (m) {
+        return '<button type="button" aria-pressed="false" data-v="' + m.id + '">' + esc(m.nome) + "</button>"; }).join("");
+      caixa.querySelectorAll("button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          VS_MORADOR_ID = Number(b.dataset.v); $("vs-liberou").value = b.textContent; vsPressionar("vs-moradores", b.dataset.v); });
+      });
+    }
+    // Único lugar que decide o que aparece e o que trava, conforme tipo, menor e autorização.
+    function vsAjustarForm() {
+      const exigeDoc = VS_TIPO !== "visitante", entrega = VS_TIPO === "entrega", cond = VS_BLOCO === VS_CONDOMINIO;
+      if (exigeDoc) $("vs-menor").checked = false;
+      const menor = $("vs-menor").checked;
+      vsPressionar("vs-tipo", VS_TIPO); vsPressionar("vs-bloco", VS_BLOCO);
+      $("vs-tipo").querySelectorAll("button").forEach(function (b) { b.disabled = !!VS_AUT; });
+      $("vs-bloco").querySelectorAll("button").forEach(function (b) { b.disabled = !!VS_AUT; });
+      $("vs-unidade").disabled = !!VS_AUT;
+      $("vs-aviso-tipo").style.display = exigeDoc ? "block" : "none";
+      $("vs-aviso-tipo").textContent = entrega ? VS_ART13 : "Prestador: nome completo e documento são obrigatórios, e a saída deve ser registrada até as 18h (Regimento, art. 11).";
+      $("vs-nome-rot").textContent = exigeDoc ? "Nome completo" : "Nome";
+      $("vs-menor-wrap").style.display = exigeDoc ? "none" : "flex";
+      $("vs-foto-wrap").style.display = menor ? "none" : "block";
+      $("vs-doc-wrap").style.display = menor ? "none" : "block";
+      $("vs-doc-rot").textContent = exigeDoc ? "Documento" : "Documento (opcional)";
+      const temFoto = !!(VS_BLOB || (VS_PESSOA && VS_PESSOA.foto_caminho));
+      $("vs-foto-btn").textContent = temFoto ? "Trocar foto" : "Tirar foto";
+      $("vs-semfoto-wrap").style.display = temFoto && $("vs-semfoto").value !== "falha_envio" ? "none" : "block";
+      $("vs-unidade-wrap").style.display = VS_BLOCO && !cond ? "block" : "none";
+      if (entrega || cond) $("vs-meio").value = "administracao";
+      $("vs-meio").disabled = !!VS_AUT || entrega || cond;
+      $("vs-liberou").readOnly = !!(VS_AUT && VS_AUT.criado_por_nome);
+      $("vs-liberou-rot").textContent = entrega || cond ? "Quem autorizou (síndico ou administração)" : "Quem liberou";
+      $("vs-moradores").style.display = entrega || cond ? "none" : "flex";
+      if ((entrega || cond) && VS_MORADOR_ID) { VS_MORADOR_ID = null; $("vs-liberou").value = ""; vsPressionar("vs-moradores", null); }
+      $("vs-obs-rot").textContent = entrega ? "Justificativa" : "Observação (opcional)";
+      $("vs-tardio-wrap").style.display = $("vs-tardio").checked ? "grid" : "none";
+      if ($("vs-tardio").checked && !$("vs-entrada").value) $("vs-entrada").value = vsLocal().slice(0, 16).replace(" ", "T");
+    }
+
+    // ---- Foto ----
+    // 800 px em JPEG: basta para conferir o rosto e sai sem os dados do aparelho (EXIF).
+    async function reduzirFotoBlob(arquivo, ladoMax) {
+      const url = await reduzirFoto(arquivo, ladoMax);
+      const bin = atob(url.split(",")[1]), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: "image/jpeg" });
+    }
+    async function vsUsarFoto(arquivo) {
+      const seq = VS_SEQ_FORM;
+      vsMsg("vs-foto-msg", "");
+      try {
+        const blob = await reduzirFotoBlob(arquivo, 800);
+        if (seq !== VS_SEQ_FORM) return;
+        vsLimparFoto(); VS_BLOB = blob; VS_PREV_URL = URL.createObjectURL(blob);
+        $("vs-prev").src = VS_PREV_URL; $("vs-prev").style.display = "block"; $("vs-semfoto").value = "";
+        vsAjustarForm();
+      } catch (e) { vsMsg("vs-foto-msg", "Não consegui abrir esta imagem. Tire outra foto.", "err"); }
+    }
+    function vsAbrirWebcam() {
+      vsMsg("vs-foto-msg", "");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        vsMsg("vs-foto-msg", "Este aparelho não abre a webcam aqui. Use Tirar foto ou informe o motivo.", "err"); return; }
+      const seq = VS_SEQ_FORM;
+      $("vs-cam-wrap").style.display = "block";
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (s) {
+        // Fechou o formulário enquanto a permissão estava aberta: não deixa a câmera ligada.
+        if (seq !== VS_SEQ_FORM || $("vs-cam-wrap").style.display === "none") { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+        VS_CAM_STREAM = s; $("vs-cam-video").srcObject = s;
+      }).catch(function () { vsPararWebcam(); vsMsg("vs-foto-msg", "Não foi possível abrir a webcam. Use Tirar foto ou informe o motivo.", "err"); });
+    }
+    function vsPararWebcam() {
+      if (VS_CAM_STREAM) { VS_CAM_STREAM.getTracks().forEach(function (t) { t.stop(); }); VS_CAM_STREAM = null; }
+      $("vs-cam-wrap").style.display = "none";
+    }
+    function vsCapturarWebcam() {
+      const v = $("vs-cam-video");
+      if (!v.videoWidth) return;
+      const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0);
+      c.toBlob(function (b) { vsPararWebcam(); if (b) vsUsarFoto(b); }, "image/jpeg", 0.9);
+    }
+
+    // ---- Gravação ----
+    function vsValidar() {
+      const exigeDoc = VS_TIPO !== "visitante", menor = $("vs-menor").checked, nome = $("vs-nome").value.trim();
+      if (nome.length < 2) return ["vs-nome", "Informe o nome."];
+      if (exigeDoc && !vsNomeCompleto(nome)) return ["vs-nome", "Informe o nome completo (Regimento, art. 11)."];
+      if (!menor && !VS_BLOB && !(VS_PESSOA && VS_PESSOA.foto_caminho) && !$("vs-semfoto").value) return ["vs-foto-btn", "Tire a foto ou informe por que não há foto."];
+      if (exigeDoc && (!vsNormDoc($("vs-doc").value) || !$("vs-doc-tipo").value)) return ["vs-doc", "Informe o tipo e o número do documento (Regimento, art. 11)."];
+      if (!menor && $("vs-doc-tipo").value && !vsNormDoc($("vs-doc").value)) return ["vs-doc", "Informe o número do documento ou escolha Não informado."];
+      if (!menor && vsNormDoc($("vs-doc").value).length > 20) return ["vs-doc", "O número do documento tem no máximo 20 caracteres."];
+      if (!VS_BLOCO) return ["vs-bloco", "Escolha para onde a pessoa vai."];
+      if (VS_BLOCO !== VS_CONDOMINIO && !$("vs-unidade").value) return ["vs-unidade", "Escolha o apartamento."];
+      if ($("vs-liberou").value.trim().length < 2) return ["vs-liberou", "Informe quem liberou a entrada."];
+      if (!$("vs-meio").value) return ["vs-meio", "Informe como a entrada foi liberada."];
+      const ac = Number($("vs-acomp").value || 0);
+      if (!Number.isInteger(ac) || ac < 0 || ac > 20) return ["vs-acomp", "Acompanhantes: de 0 a 20."];
+      if (VS_TIPO === "entrega" && $("vs-obs").value.trim().length < 5) return ["vs-obs", "Escreva a justificativa da exceção (Regimento, art. 13)."];
+      if ($("vs-tardio").checked) {
+        if (!$("vs-entrada").value) return ["vs-entrada", "Informe quando a pessoa entrou."];
+        if ($("vs-saida").value && $("vs-saida").value < $("vs-entrada").value) return ["vs-saida", "A saída não pode ser antes da entrada."];
+      }
+      return null;
+    }
+    async function vsRegistrar() {
+      const falta = vsValidar();
+      if (falta) {
+        vsMsg("vs-msg", falta[1], "err");
+        const alvo = $(falta[0]); (alvo.matches("button,input,select") ? alvo : alvo.querySelector("button")).focus();
+        return;
+      }
+      $("vs-registrar").disabled = true; $("vs-cancelar").disabled = true; vsMsg("vs-msg", "Registrando…");
+      try { await vsGravar(); }
+      catch (e) { vsMsg("vs-msg", vsErro(e), "err"); }
+      $("vs-registrar").disabled = false; $("vs-cancelar").disabled = false;
+    }
+    async function vsGravar() {
+      const menor = $("vs-menor").checked, doc = menor ? "" : vsNormDoc($("vs-doc").value);
+      const semFoto = $("vs-semfoto").value;
+
+      // (a) Foto: o banco reserva o caminho antes do envio. Se algo falhar daqui em
+      // diante, a reserva vence e o Worker apaga o arquivo; o navegador não limpa nada.
+      if (VS_BLOB && !VS_CAMINHO && !menor && semFoto !== "falha_envio") {
+        const res = await sb.rpc("reservar_foto_visitante");
+        const up = res.error ? res : await sb.storage.from("visitantes").upload(res.data, VS_BLOB, { contentType: "image/jpeg", upsert: false });
+        if (up.error) {
+          if (vsSemRede(up.error)) throw up.error;
+          $("vs-semfoto").value = "falha_envio"; vsAjustarForm();
+          vsMsg("vs-msg", "A foto não foi enviada. Toque de novo em Registrar entrada para registrar sem foto, ou tire outra.", "err");
+          return;
+        }
+        VS_CAMINHO = res.data;
+      }
+
+      // (b) Pessoa.
+      const reg = { nome: $("vs-nome").value.trim(), menor: menor, documento_tipo: doc ? $("vs-doc-tipo").value || "outro" : null, documento_numero: doc || null };
+      if (menor) { reg.foto_caminho = null; reg.sem_foto_motivo = "menor"; }
+      else if (VS_CAMINHO) { reg.foto_caminho = VS_CAMINHO; reg.sem_foto_motivo = null; }
+      else if (!(VS_PESSOA && VS_PESSOA.foto_caminho)) { reg.foto_caminho = null; reg.sem_foto_motivo = semFoto; }
+      const q = VS_PESSOA ? sb.from("pessoas_visitantes").update(reg).eq("id", VS_PESSOA.id) : sb.from("pessoas_visitantes").insert(reg);
+      const p = await q.select(VS_CAMPOS_PESSOA).single();
+      if (p.error) {
+        if (/Foto expirada/.test(p.error.message || "")) { vsLimparFoto(); vsAjustarForm(); }
+        throw p.error;
+      }
+      // Se a visita falhar, a nova tentativa usa esta pessoa em vez de criar outra.
+      VS_PESSOA = p.data; VS_BLOB = null; VS_CAMINHO = null;
+
+      // (c) Visita. Porteiro e horário são preenchidos no banco.
+      const uid = VS_BLOCO === VS_CONDOMINIO ? null : Number($("vs-unidade").value);
+      const visita = { pessoa_id: VS_PESSOA.id, unidade_id: uid, tipo: VS_TIPO, documento_conferido: !menor && $("vs-conferido").checked,
+        liberado_por_nome: $("vs-liberou").value.trim(), liberado_por_morador_id: VS_MORADOR_ID, liberacao_meio: $("vs-meio").value,
+        autorizacao_id: VS_AUT ? VS_AUT.id : null, acompanhantes: Number($("vs-acomp").value || 0), observacao: $("vs-obs").value.trim() || null };
+      const tardio = $("vs-tardio").checked;
+      if (tardio) { // Aracaju é UTC-3 o ano todo
+        visita.registro_tardio = true;
+        visita.entrada_em = $("vs-entrada").value + ":00-03:00";
+        if ($("vs-saida").value) visita.saida_em = $("vs-saida").value + ":00-03:00";
+      }
+      const v = await sb.from("visitas").insert(visita).select("id").single();
+      if (v.error) throw v.error;
+
+      const nome = VS_PESSOA.nome, uni = UNIDADES.find(function (u) { return u.id === uid; }), eraAut = !!VS_AUT;
+      const ok = "Entrada de " + nome + " registrada" + (uni ? " para " + uni.identificador : "") + ".";
+      vsFecharForm(); vsMsg("vs-busca-msg", ok, "ok"); $("vs-busca").focus();
+      vsCarregarDentro(); vsCarregarHistorico();
+      if (eraAut) carregarVisitantes();
+      // Aviso ao morador: se falhar, o registro continua valendo.
+      if (uid && !tardio) api("/api/visita/avisar", "POST", { visita_id: v.data.id }).then(function (r) {
+        if (!r.ok || $("vs-busca-msg").textContent !== ok) return;
+        vsMsg("vs-busca-msg", ok + (r.dados && r.dados.avisados ? " Morador avisado no celular." : " Ninguém da unidade recebe avisos no celular."), "ok");
+      }).catch(function () {});
+    }
+    // Vinda da lista de autorizações da aba de encomendas ou da busca.
+    function vsUsarAutorizacao(a) {
+      if (!a || !VS_INICIADO) return;
+      const aba = document.querySelector('#abas [data-aba="bloco-visitas"]');
+      if (aba && !$("bloco-visitas").classList.contains("mostrar")) aba.click();
+      vsAbrirForm(null, a, "");
+    }
+
+    // ---- Dentro agora e histórico ----
+    var VS_SELECT_VISITA = "id,pessoa_id,unidade_id,tipo,entrada_em,saida_em,liberado_por_nome,liberacao_meio,acompanhantes,observacao,registro_tardio,documento_conferido,registrado_por_nome,saida_registrada_por_nome,pessoas_visitantes(id,nome,foto_caminho),unidades(identificador)";
+    function vsUnidade(v) { return v.unidades ? v.unidades.identificador : "Condomínio"; }
+    // Prestador sai até as 18h (Regimento, art. 11): passou da hora hoje ou virou o dia.
+    function vsPassouDas18(v, fimIso) {
+      if (v.tipo !== "prestador") return false;
+      const entrada = vsLocal(v.entrada_em), fim = vsLocal(fimIso);
+      return fim.slice(0, 10) > entrada.slice(0, 10) || fim.slice(11, 19) > "18:00:00";
+    }
+    async function vsCarregarDentro() {
+      const { data, error } = await sb.from("visitas").select(VS_SELECT_VISITA).is("saida_em", null).order("entrada_em", { ascending: false }).limit(300);
+      if (error) { vsMsg("vs-dentro-msg", vsSemRede(error) ? "Sem conexão: a lista pode estar desatualizada." : "Não foi possível atualizar a lista: " + error.message, "err"); return; }
+      vsMsg("vs-dentro-msg", "");
+      VS_DENTRO = data || []; vsRenderDentro();
+    }
+    function vsRenderDentro() {
+      const atrasados = VS_DENTRO.filter(function (v) { return vsPassouDas18(v); });
+      const lista = atrasados.concat(VS_DENTRO.filter(function (v) { return atrasados.indexOf(v) === -1; }));
+      $("vs-faixa").style.display = atrasados.length ? "block" : "none";
+      $("vs-faixa").textContent = atrasados.length === 1 ? "1 prestador sem saída após as 18h. Avise o síndico (Regimento, art. 11)."
+        : atrasados.length + " prestadores sem saída após as 18h. Avise o síndico (Regimento, art. 11).";
+      $("vs-dentro-n").textContent = lista.length ? "(" + lista.length + ")" : "";
+      const caixa = $("vs-dentro");
+      if (!lista.length) { caixa.innerHTML = '<div class="vazio">Nenhum visitante dentro do condomínio.</div>'; return; }
+      caixa.innerHTML = lista.map(function (v) {
+        const tarde = atrasados.indexOf(v) > -1, velha = Date.now() - new Date(v.entrada_em).getTime() > 86400000;
+        const selo = tarde ? "Prestador sem saída após as 18h" : (velha ? "Há mais de 24 horas" : "");
+        return '<div class="vs-item' + (selo ? " alerta" : "") + '">' + vsFotoHtml(v.pessoas_visitantes) +
+          '<div class="vs-dados"><b>' + esc(v.pessoas_visitantes ? v.pessoas_visitantes.nome : "") + "</b>" + esc(vsUnidade(v)) + ", " + VS_TIPOS[v.tipo].toLowerCase() +
+          (v.acompanhantes ? ", mais " + v.acompanhantes : "") + "<br>Entrou em " + vsDataHora(v.entrada_em) + ", liberado por " + esc(v.liberado_por_nome) +
+          (selo ? '<br><span class="chip nao">' + selo + "</span>" : "") + "</div>" +
+          '<button class="acao vs-btn" data-vssaida="' + v.id + '">Registrar saída</button></div>';
+      }).join("");
+      vsCarregarFotos(caixa);
+      caixa.querySelectorAll("[data-vssaida]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          b.disabled = true;
+          const { data, error } = await sb.from("visitas").update({ saida_em: new Date().toISOString() })
+            .eq("id", b.dataset.vssaida).is("saida_em", null).select("id");
+          if (error) { b.disabled = false; vsMsg("vs-dentro-msg", vsErro(error), "err"); return; }
+          await vsCarregarDentro();
+          vsMsg("vs-dentro-msg", data && data.length ? "Saída registrada." : "A saída já tinha sido registrada em outro aparelho.", "ok");
+          vsCarregarHistorico();
+        });
+      });
+    }
+    async function vsCarregarHistorico() {
+      const dia = $("vs-f-data").value, uni = $("vs-f-unidade").value;
+      let q = sb.from("visitas").select(VS_SELECT_VISITA).order("entrada_em", { ascending: false }).limit(50);
+      if (uni) q = q.eq("unidade_id", uni);
+      if (dia) {
+        const inicio = new Date(dia + "T00:00:00-03:00");
+        q = q.gte("entrada_em", inicio.toISOString()).lt("entrada_em", new Date(inicio.getTime() + 86400000).toISOString());
+      }
+      const { data, error } = await q;
+      if (dia !== $("vs-f-data").value || uni !== $("vs-f-unidade").value) return;
+      const tb = $("tab-vs").querySelector("tbody"), vazio = $("sem-vs");
+      vazio.textContent = error ? "Não foi possível carregar as visitas." : (dia || uni ? "Nenhuma visita com esse filtro." : "Nenhuma visita registrada.");
+      vazio.style.display = data && data.length ? "none" : "block";
+      tb.innerHTML = !data || !data.length ? "" : "<tr><th>Entrada</th><th>Saída</th><th>Nome</th><th>Unidade</th><th>Liberado por</th>" + (VS_GESTOR ? "<th></th>" : "") + "</tr>" +
+        data.map(function (v) {
+          const p = v.pessoas_visitantes || {};
+          return "<tr><td>" + vsDataHora(v.entrada_em) + vsPequeno("por " + (v.registrado_por_nome || "login sem nome") + (v.registro_tardio ? ", registro tardio" : "")) +
+            "</td><td>" + (v.saida_em ? vsDataHora(v.saida_em) + (v.saida_registrada_por_nome ? vsPequeno("por " + v.saida_registrada_por_nome) : "") : "Dentro") +
+            (v.saida_em && vsPassouDas18(v, v.saida_em) ? '<br><span class="chip nao">Saiu após as 18h</span>' : "") +
+            "</td><td>" + esc(p.nome) + vsPequeno(VS_TIPOS[v.tipo] + (v.acompanhantes ? ", mais " + v.acompanhantes : "") + (v.documento_conferido ? ", documento conferido" : "")) +
+            (v.observacao ? vsPequeno(v.observacao) : "") + "</td><td>" + esc(vsUnidade(v)) + "</td><td>" + esc(v.liberado_por_nome) + vsPequeno(VS_MEIOS[v.liberacao_meio]) + "</td>" +
+            (VS_GESTOR ? '<td><button class="acao" style="padding:6px 12px;font-size:12.5px;background:var(--marinho)" data-vsficha="' + v.pessoa_id + '">Ficha</button></td>' : "") + "</tr>";
+        }).join("");
+      tb.querySelectorAll("[data-vsficha]").forEach(function (b) { b.addEventListener("click", function () { vsAbrirFicha(b.dataset.vsficha); }); });
+    }
+    function vsPequeno(t) { return '<br><span style="font-size:11.5px;color:var(--suave)">' + esc(t) + "</span>"; }
+
+    // ---- Ficha (síndico, subsíndico e superadmin) ----
+    async function vsAbrirFicha(id) {
+      if (!VS_GESTOR) return;
+      const caixa = $("vs-ficha");
+      const r = await Promise.all([
+        sb.from("pessoas_visitantes").select("*").eq("id", id).maybeSingle(),
+        sb.from("visitas").select(VS_SELECT_VISITA).eq("pessoa_id", id).order("entrada_em", { ascending: false }).limit(20)
+      ]);
+      const p = r[0].data, visitas = r[1].data || [];
+      if (!p) { caixa.innerHTML = '<div class="cartao" style="margin-bottom:16px"><p class="msg err">Não foi possível abrir a ficha.</p></div>'; return; }
+      caixa.innerHTML = '<div class="cartao" style="margin-bottom:16px"><h2 style="font-size:17px;margin:0 0 8px">Ficha do visitante</h2>' +
+        '<div class="vs-item">' + vsFotoHtml(p) + '<div class="vs-dados"><b>' + esc(p.nome) + "</b>" +
+        (p.documento_numero ? esc((p.documento_tipo || "").toUpperCase() + " " + p.documento_numero) : (p.menor ? "Menor de idade" : "Sem documento")) +
+        "<br>Cadastrado em " + vsDataHora(p.criado_em) + " por " + esc(p.criado_por_nome || "login sem nome") + "</div></div>" +
+        '<div class="linha-form" style="margin-top:12px;align-items:end"><div class="campo"><label for="vs-preservar">Preservar os dados até</label><input id="vs-preservar" type="date" value="' + esc(p.preservar_ate || "") + '"></div>' +
+        '<div class="campo"><button class="acao vs-btn" id="vs-preservar-ok" style="background:var(--marinho)">Salvar data</button></div></div>' +
+        '<p class="sub" style="font-size:12.5px">Use quando houver ocorrência em apuração. Sem data, tudo é apagado 90 dias depois da última visita.</p>' +
+        '<div class="vs-grupo">Visitas</div>' + (visitas.map(function (v) {
+          return '<div class="vs-item" style="flex-wrap:wrap" data-vslinha="' + v.id + '"><div class="vs-dados"><b>' + esc(vsUnidade(v)) + "</b>" + vsDataHora(v.entrada_em) +
+            ", liberado por " + esc(v.liberado_por_nome) + '</div><button class="acao vs-btn" style="background:var(--suave)" data-vscorrigir="' + v.id + '">Corrigir visita</button></div>';
+        }).join("") || '<div class="vazio">Nenhuma visita.</div>') +
+        '<p class="msg" id="vs-ficha-msg" role="status"></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+        '<button class="acao vs-btn" id="vs-ficha-fechar" style="background:var(--suave)">Fechar</button>' +
+        '<button class="acao vs-btn" id="vs-excluir" style="background:#c0392b">Excluir visitante</button></div></div>';
+      vsCarregarFotos(caixa);
+      caixa.scrollIntoView({ block: "start" });
+      $("vs-ficha-fechar").addEventListener("click", function () { caixa.innerHTML = ""; });
+      $("vs-preservar-ok").addEventListener("click", async function () {
+        const { error } = await sb.from("pessoas_visitantes").update({ preservar_ate: $("vs-preservar").value || null }).eq("id", p.id);
+        vsMsg("vs-ficha-msg", error ? vsErro(error) : "Data salva.", error ? "err" : "ok");
+      });
+      $("vs-excluir").addEventListener("click", async function () {
+        if (!confirm("Excluir " + p.nome + "?\n\nApaga o cadastro, todas as visitas e a foto. Não dá para desfazer.")) return;
+        const { data, error } = await sb.from("pessoas_visitantes").delete().eq("id", p.id).select("id");
+        if (error || !data || !data.length) { vsMsg("vs-ficha-msg", error ? vsErro(error) : "Nada foi excluído.", "err"); return; }
+        caixa.innerHTML = ""; vsFecharForm(); vsMsg("vs-busca-msg", "Visitante excluído. O arquivo da foto é removido em até dois dias.", "ok");
+        vsCarregarDentro(); vsCarregarHistorico();
+      });
+      caixa.querySelectorAll("[data-vscorrigir]").forEach(function (b) {
+        b.addEventListener("click", function () { vsCorrigir(visitas.find(function (v) { return String(v.id) === b.dataset.vscorrigir; }), p.id); }); });
+    }
+    function vsCorrigir(v, pessoaId) {
+      const linha = document.querySelector('[data-vslinha="' + v.id + '"]');
+      linha.innerHTML = '<div class="linha-form" style="width:100%"><div class="campo"><label>Unidade</label><select data-c="uni">' +
+        (v.liberacao_meio === "administracao" ? '<option value="">Condomínio</option>' : "") + optsUnidades(v.unidade_id, false) + "</select></div>" +
+        '<div class="campo"><label>Quem liberou</label><input data-c="lib" type="text" maxlength="120" value="' + esc(v.liberado_por_nome) + '"></div></div>' +
+        '<button class="acao vs-btn" data-c="ok">Salvar correção</button>';
+      linha.querySelector('[data-c="ok"]').addEventListener("click", async function () {
+        const uni = linha.querySelector('[data-c="uni"]').value, lib = linha.querySelector('[data-c="lib"]').value.trim();
+        if (lib.length < 2) { vsMsg("vs-ficha-msg", "Informe quem liberou a entrada.", "err"); return; }
+        const reg = { unidade_id: uni ? Number(uni) : null, liberado_por_nome: lib };
+        // Trocou a unidade ou o nome: o vínculo com o morador antigo deixa de valer.
+        if (reg.unidade_id !== v.unidade_id || lib !== v.liberado_por_nome) reg.liberado_por_morador_id = null;
+        const { error } = await sb.from("visitas").update(reg).eq("id", v.id);
+        if (error) { vsMsg("vs-ficha-msg", vsErro(error), "err"); return; }
+        await vsAbrirFicha(pessoaId); vsMsg("vs-ficha-msg", "Visita corrigida.", "ok");
+        vsCarregarDentro(); vsCarregarHistorico();
+      });
+    }
+
+    // ---- Morador: o que foi registrado na própria unidade, sem foto e sem documento ----
+    async function carregarVisitasDaUnidade() {
+      const { data, error } = await sb.rpc("visitas_da_minha_unidade");
+      const tb = $("tab-vsm").querySelector("tbody");
+      $("sem-vsm").textContent = error ? "Não foi possível carregar as visitas." : "Nenhuma visita nos últimos 30 dias.";
+      $("sem-vsm").style.display = data && data.length ? "none" : "block";
+      tb.innerHTML = !data || !data.length ? "" : "<tr><th>Entrada</th><th>Saída</th><th>Nome</th><th>Liberado por</th></tr>" + data.map(function (v) {
+        return "<tr><td>" + vsDataHora(v.entrada_em) + "</td><td>" + (v.saida_em ? vsDataHora(v.saida_em) : "Não registrada") + "</td><td>" + esc(v.nome) +
+          vsPequeno(VS_TIPOS[v.tipo] + (v.acompanhantes ? ", mais " + v.acompanhantes : "")) + "</td><td>" + esc(v.liberado_por_nome) + vsPequeno(VS_MEIOS[v.liberacao_meio]) + "</td></tr>"; }).join("");
     }
 
     // ==================================================================
@@ -6913,7 +7648,7 @@
       const rotAcao = { registrar: "Cadastrou", baixar: "Deu baixa", confirmar: "Confirmou", recusar: "Recusou",
         cancelar: "Cancelou", resolver: "Resolveu", atualizar: "Atualizou", excluir: "Excluiu" };
       const rotEnt = { encomenda: "Encomenda", reserva: "Reserva", chamado: "Chamado", cobranca: "Cobrança",
-        advertencia: "Advertência", visitante: "Visitante", morador: "Morador", funcionario: "Funcionário",
+        advertencia: "Advertência", visitante: "Autorização de visita", visita: "Visita", visitante_pessoa: "Cadastro de visitante", morador: "Morador", funcionario: "Funcionário",
         area: "Área comum", documento: "Documento", comunicado: "Comunicado", veiculo: "Veículo" };
       tb.innerHTML = "<tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Item</th></tr>" + lista.map(function (a) {
         const quando = a.criado_em ? dataBR(a.criado_em) + " " + String(a.criado_em).slice(11, 16) : "";

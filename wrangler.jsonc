@@ -29,7 +29,8 @@
       "simple": { "limit": 60, "period": 60 }
     }
   ],
-  // Cron diário (09:00 BRT = 12:00 UTC): alerta de manutenções/licenças a vencer.
+  // Cron diário (09:00 BRT = 12:00 UTC): alerta de manutenções/licenças a vencer
+  // e retenção dos dados de visitantes (90 dias; variável VISITAS_RETENCAO_DIAS).
   "triggers": {
     "crons": ["0 12 * * *"]
   }

@@ -79,7 +79,7 @@ A Google só libera a produção para conta pessoal nova depois de **12 testador
 | Descrição curta (até 80 caracteres) | Reservas, encomendas, comunicados e chamados do Coral Village Residence. |
 | Ícone 512x512 | `icon-512.png` |
 | Imagem de destaque 1024x500 | `imagens/app/destaque-play.png` |
-| Capturas de celular | `imagens/app/tela-*.png` (vale acrescentar capturas do painel logado, tiradas no celular) |
+| Capturas de celular | `imagens/app/tela-*.png` (vale acrescentar capturas do painel logado, tiradas no celular; nenhuma com rosto, nome ou documento de pessoa real) |
 | Política de privacidade | https://coralvillage.com.br/privacidade |
 | Categoria | Estilo de vida |
 | Contato | e-mail da administração |
@@ -88,19 +88,27 @@ Descrição completa sugerida:
 
 > App oficial dos moradores do Coral Village Residence, em Barra dos Coqueiros (SE).
 >
-> No app você reserva as áreas comuns, acompanha encomendas e autoriza visitantes, abre chamados de manutenção, recebe comunicados da administração, vota nas enquetes e consulta cobranças e a segunda via.
+> No app você reserva as áreas comuns, acompanha encomendas, autoriza visitantes e vê as visitas registradas na sua unidade, abre chamados de manutenção, recebe comunicados da administração, vota nas enquetes e consulta cobranças e a segunda via.
 >
 > O Coral Assist responde dúvidas sobre normas, horários e regras do condomínio com base no Regimento Interno, na Convenção e nos manuais oficiais, sempre indicando de onde veio a resposta.
+>
+> A portaria do condomínio usa o mesmo app para registrar encomendas e visitantes.
 >
 > O acesso à área do morador é liberado pela administração do condomínio.
 
 ### 7. Formulários obrigatórios da Play Console
 
-- **Acesso ao app**: o app exige login. Criar um login de morador só para a revisão da Google (papel `morador`, numa unidade de teste) e informar e-mail e senha no formulário.
+- **Acesso ao app**: o app exige login. Criar um login de morador só para a revisão da Google (papel `morador`, numa unidade de teste) e informar e-mail e senha no formulário. Não entregar login de portaria, que abre fotos e documentos de visitantes reais: nas instruções ao revisor, dizer que essa função é restrita a funcionários.
 - **Segurança dos dados**: declarar coleta de nome, e-mail, telefone, CPF, fotos (morador, etiqueta de encomenda), placas de veículos, mensagens (chamados e ocorrências), informações financeiras (cobranças do condomínio) e dados de uso. Dados criptografados em trânsito; exclusão a pedido pelo canal de privacidade.
+- **Segurança dos dados, registro de visitantes**: a Google pede que se declare também o que é coletado pelo site que o app abre. Com o módulo ligado, acrescentar fotos (rosto de visitantes, tiradas pela portaria), nome de visitantes e "outras informações pessoais" (número do documento). Finalidade: funcionamento do app e segurança. Sem compartilhamento com terceiros (Supabase e Cloudflare são prestadores). Esses dados são apagados 90 dias depois da última visita. Se o app sair antes de o módulo ser ligado, atualizar o formulário no dia em que ligar; não precisa de novo pacote.
+- **Exclusão de conta**: obrigatória porque o portal aceita pedido de cadastro. Link para o formulário: https://coralvillage.com.br/privacidade#excluir-conta. Dentro do app, o caminho é Minha unidade > Excluir minha conta.
 - **Classificação de conteúdo**: questionário IARC (app de utilidade, sem conteúdo sensível).
 - **Público-alvo**: 18 anos ou mais.
 - **Anúncios**: não contém anúncios.
+
+## Câmera
+
+A permissão de câmera é pedida pelo Chrome para o site, e o pacote não deve precisar declará-la. Conferir no relatório do PWABuilder e, com o app instalado no celular, tirar uma foto na aba Visitantes com um login de portaria.
 
 ## Depois: App Store
 

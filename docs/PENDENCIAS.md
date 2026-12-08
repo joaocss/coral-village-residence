@@ -1,6 +1,6 @@
 # Estado do projeto e pendências
 
-Atualizado em 28/11/2026. Para retomar o trabalho, comece por aqui.
+Atualizado em 08/12/2026. Para retomar o trabalho, comece por aqui.
 
 ## Onde estamos
 
@@ -13,11 +13,30 @@ Atualizado em 28/11/2026. Para retomar o trabalho, comece por aqui.
 | Preparação do app Android (manifest, ícone maskable, offline, atalhos, assetlinks) | No ar |
 | Troca do chat para o Claude Opus 5.5 | Pronta na branch local `ia-claude`, sem push |
 | Correções médias (limites de IA e tamanho, push, cron, erros) | No ar (commit `1c7f6bf`) |
+| Registro de visitantes na portaria | Pronto e testado localmente; falta aplicar `db/visitas-portaria.sql`, publicar e ligar o módulo (ver abaixo) |
 | Documentos recebidos em 28/11 | Organizados em `documentos/` e no git; **falta enviar** ao portal |
 
 Decisões tomadas: pacote do app `br.com.coralvillage.app`, nome "Coral Village Residence", conta pessoal na Google Play, confraria das 8h às 22h.
 
 Contas: Supabase do Coral na organização "Vila Coral" (perfil Escola do Chrome, `joao.sena.ufs@gmail.com`); Cloudflare na mesma conta; site e API no Cloudflare Workers (a Vercel não é usada).
+
+## Registro de visitantes (08/12/2026)
+
+Plano em `docs/PLANO-PORTARIA-E-APP.md`. Para colocar em uso, nesta ordem:
+
+1. Colar `db/visitas-portaria.sql` inteiro no SQL Editor (organização "Vila Coral"). O módulo nasce desligado.
+2. Commit e push em `melhorias-portal`.
+3. Aval do síndico, como Encarregado, para a política 1.1 e o `docs/LGPD-RIPD.md`.
+4. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
+5. Criar um login de portaria para cada porteiro.
+6. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria, que não foi testada: o teste local usou imagem de arquivo.
+
+Ficou de fora, por decisão ou para depois:
+
+- **Pré-autorizações antigas** (`visitantes`) não são apagadas pela retenção. Para ligar: variável `VISITAS_RETENCAO_AUTORIZACOES=1` na Cloudflare.
+- **Aviso automático às 18h** de prestador sem saída: hoje a tela destaca e o porteiro avisa o síndico (tarefa 11 do plano).
+- **`registrarAuditoria` não grava**: em `painel.html`, o insert na tabela `auditoria` não tem `await` nem `.then`, e o supabase-js só envia quando a chamada é consumida. São 25 pontos do painel sem registro. O registro de visitantes não depende dela.
+- **Versão do consentimento**: o painel e o Worker gravam `texto_versao` "1.0" fixo, e a política passou para 1.1. Ligar os dois em `tenant.py`.
 
 ## O que foi publicado em 28/11 (commit `1c7f6bf`)
 
@@ -48,7 +67,7 @@ Nova análise de segurança em `docs/ANALISE-SEGURANCA-2026-11-28.md`, com as co
 
 ## Pendências que dependem do João
 
-1. **App Android**: seguir `docs/APP-ANDROID.md` (PWABuilder, conta da Play, teste fechado com 12 testadores por 14 dias, variável `ANDROID_SHA256` na Cloudflare).
+1. **App Android**: seguir `docs/APP-ANDROID.md`; não depende do registro de visitantes e pode começar já (PWABuilder, conta da Play, teste fechado com 12 testadores por 14 dias, variável `ANDROID_SHA256` na Cloudflare).
 2. **Cloudflare, Branch control**: comando de deploy das branches que não são de produção como `npx wrangler versions upload`. Hoje qualquer push publica no site.
 3. **Conta de teste** `teste-cadastro-fechado@example.invalid` no Supabase (Authentication > Users): apagar.
 4. **Taxa da confraria**: decidir entre "sem taxa" (quadro de horários do site) e a regra do comunicado da enquete (primeira reserva de fim de semana grátis, segunda em 60 dias por R$ 79,00). Depois alinhar `rag/fatos/areas-comuns-horarios.md` e o site.

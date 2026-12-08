@@ -1532,6 +1532,42 @@ async function tratarEncomendaNotificar(request, env) {
   return responderJson({ ok: true }, 200, origem);
 }
 
+// Avisa no celular os moradores da unidade que a portaria registrou uma entrada.
+// Do corpo só vale o id: unidade, tipo e quem liberou são lidos do banco. O texto não
+// leva o nome do visitante porque aparece na tela bloqueada.
+async function tratarVisitaAvisar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const u = await usuarioDoToken(request, env);
+  if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
+  const papel = await papelDoUsuario(env, u.id);
+  if (["portaria", "supervisor", "sindico", "subsindico", "superadmin"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const id = Number(b && b.visita_id);
+  if (!Number.isSafeInteger(id) || id <= 0) return responderJson({ erro: "visita inválida" }, 400, origem);
+  try {
+    // Marca e lê no mesmo pedido: dois toques seguidos não mandam dois avisos.
+    const limite = new Date(Date.now() - 15 * 60000).toISOString();
+    const r = await fetch(env.SUPABASE_URL + "/rest/v1/visitas?id=eq." + id + "&avisado_em=is.null&unidade_id=not.is.null&entrada_em=gte." +
+      encodeURIComponent(limite) + "&select=unidade_id,tipo,entrada_em,liberado_por_nome,unidades(identificador)", {
+      method: "PATCH", headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=representation" }),
+      body: JSON.stringify({ avisado_em: new Date().toISOString() })
+    });
+    if (!r.ok) throw new Error("supabase PATCH " + r.status);
+    const v = (await r.json())[0];
+    if (!v) return responderJson({ ok: true, avisados: 0, aviso: "visita já avisada ou antiga" }, 200, origem);
+    const perfis = await sbGet(env, "perfis?select=id&papel=eq.morador&ativo=eq.true&unidade_id=eq." + v.unidade_id);
+    const hora = new Date(v.entrada_em).toLocaleTimeString("pt-BR", { timeZone: "America/Maceio", hour: "2-digit", minute: "2-digit" });
+    const tipo = { visitante: "Visitante registrado", prestador: "Prestador registrado", entrega: "Entrega registrada" }[v.tipo] || "Entrada registrada";
+    const avisados = await enviarPushParaUsuarios(env, perfis.map(function (p) { return p.id; }), {
+      title: "Entrada na portaria", body: tipo + " para " + (v.unidades ? v.unidades.identificador : "sua unidade") + " às " + hora +
+        ", com liberação de " + v.liberado_por_nome + ".", url: "/painel.html#bloco-portaria", tag: "visita-" + id });
+    return responderJson({ ok: true, avisados: avisados }, 200, origem);
+  } catch (e) {
+    console.log("[visita] aviso: " + (e && e.message));
+    return responderJson({ erro: "não foi possível avisar" }, 502, origem);
+  }
+}
+
 // Lê a etiqueta da encomenda por IA de visão e devolve rastreio/transportadora/
 // unidade sugerida — a portaria só confere. Diferencial sobre concorrentes.
 // Acha "Bloco Numero" no texto lido da etiqueta e confere no cadastro. O mesmo
@@ -2455,6 +2491,45 @@ async function rodarAlertasVencimento(env) {
   if (destinos.length) await enviarEmail(env, destinos, "Manutenções e licenças a vencer — " + TENANT.nome, html);
 }
 
+// Retenção dos dados de visitantes (LGPD): o banco apaga o que venceu e enfileira as
+// fotos; aqui os arquivos saem do Storage. A fila também traz as fotos de cadastros
+// abandonados, por isso ela é lida mesmo quando a retenção não apaga ninguém.
+async function rodarRetencaoVisitas(env) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return;
+  const dias = Math.max(30, Math.floor(Number(env.VISITAS_RETENCAO_DIAS)) || 90);
+  const autorizacoes = /^(1|true|sim)$/i.test(String(env.VISITAS_RETENCAO_AUTORIZACOES || ""));
+  let apagados = { visitas: 0, pessoas: 0, autorizacoes: 0 }, fotos = 0;
+  try { apagados = await sbPost(env, "rpc/visitas_aplicar_retencao", { p_dias: dias, p_autorizacoes: autorizacoes }); }
+  catch (e) { console.log("[cron] retencao: " + (e && e.message)); }
+  try {
+    // Folga de 1 hora para não apagar uma foto que está sendo vinculada agora.
+    const corte = encodeURIComponent(new Date(Date.now() - 3600000).toISOString());
+    let ultimo = 0;
+    for (let lote = 0; lote < 5; lote++) {
+      const fila = await sbGet(env, "fotos_a_apagar?select=id,caminho&bucket=eq.visitantes&apagar_apos=lt." + corte + "&id=gt." + ultimo + "&order=id&limit=100");
+      if (!fila.length) break;
+      ultimo = fila[fila.length - 1].id;
+      const r = await fetch(env.SUPABASE_URL + "/storage/v1/object/visitantes", { method: "DELETE", headers: cabecalhoServico(env),
+        body: JSON.stringify({ prefixes: fila.map(function (f) { return f.caminho; }) }) });
+      // Lote que falhou continua na fila e volta amanhã.
+      if (!r.ok) { console.log("[cron] retencao: storage " + r.status); continue; }
+      const d = await fetch(env.SUPABASE_URL + "/rest/v1/fotos_a_apagar?id=in.(" + fila.map(function (f) { return f.id; }).join(",") + ")",
+        { method: "DELETE", headers: cabecalhoServico(env) });
+      if (!d.ok) console.log("[cron] retencao: fila " + d.status);
+      fotos += fila.length;
+      if (fila.length < 100) break;
+    }
+  } catch (e) { console.log("[cron] retencao: " + (e && e.message)); }
+  const total = apagados.visitas + apagados.pessoas + apagados.autorizacoes + fotos;
+  if (!total) return;
+  const resumo = apagados.visitas + " visitas, " + apagados.pessoas + " cadastros, " + apagados.autorizacoes + " autorizações e " + fotos + " fotos";
+  console.log("[cron] retencao: " + resumo);
+  try {
+    await sbPost(env, "auditoria", { acao: "excluir", entidade: "visita", descricao: "Retenção de " + dias + " dias: " + resumo,
+      ator_nome: "rotina de retenção" }, "return=minimal");
+  } catch (e) { console.log("[cron] retencao: " + (e && e.message)); }
+}
+
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
 async function tratarComunicadoEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
@@ -3059,12 +3134,15 @@ async function enviarPush(env, sub, payloadObj) {
 }
 // Dispara push para todos os inscritos com um dos papéis. Fire-and-forget seguro:
 // se o VAPID não estiver configurado, sai sem erro. Nunca lança para o chamador.
-async function enviarPushParaPapeis(env, papeis, payloadObj) {
+function enviarPushParaPapeis(env, papeis, payloadObj) { return enviarPushPara(env, "papel", papeis, payloadObj); }
+// Mesma coisa, só para os logins informados (ex.: moradores de uma unidade).
+function enviarPushParaUsuarios(env, ids, payloadObj) { return enviarPushPara(env, "usuario_id", ids, payloadObj); }
+async function enviarPushPara(env, coluna, valores, payloadObj) {
   try {
-    if (!pushConfigurado(env)) return 0;
-    const lista = "(" + papeis.join(",") + ")";
+    if (!pushConfigurado(env) || !valores.length) return 0;
+    const lista = "(" + valores.join(",") + ")";
     const r = await fetch(env.SUPABASE_URL +
-      "/rest/v1/push_inscricoes?select=endpoint,p256dh,auth&papel=in." + encodeURIComponent(lista),
+      "/rest/v1/push_inscricoes?select=endpoint,p256dh,auth&" + coluna + "=in." + encodeURIComponent(lista),
       { headers: cabecalhoServico(env) });
     if (!r.ok) return 0;
     const subs = await r.json();
@@ -3142,7 +3220,8 @@ const ROTAS_IA_LIMITADAS = ["/api/ia/redigir", "/api/chamados/triar", "/api/enco
   "/api/contratos/ingerir", "/api/ia/ingerir", "/api/manutencao/doc-ingerir"];
 // Rotas que disparam e-mail ou push com o remetente do condominio.
 const ROTAS_COM_EMAIL = ["/api/reserva/notificar", "/api/encomenda/notificar", "/api/cobranca/enviar",
-  "/api/admin/notificar", "/api/juridico/notificar", "/api/ocorrencia/notificar", "/api/comunicado/enviar"];
+  "/api/admin/notificar", "/api/juridico/notificar", "/api/ocorrencia/notificar", "/api/comunicado/enviar",
+  "/api/visita/avisar"];
 
 async function barrarExcesso(request, env, caminho) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
@@ -3181,9 +3260,11 @@ function linksDoApp(env) {
 }
 
 export default {
-  // Cron diário (ver wrangler.jsonc): alerta de manutenções/licenças a vencer.
+  // Cron diário (ver wrangler.jsonc): alerta de manutenções/licenças a vencer e
+  // retenção dos dados de visitantes. Uma falha não derruba a outra.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(rodarAlertasVencimento(env));
+    ctx.waitUntil(rodarRetencaoVisitas(env));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -3313,6 +3394,11 @@ export default {
     if (url.pathname === "/api/encomenda/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarEncomendaNotificar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/visita/avisar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarVisitaAvisar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/encomenda/ler-etiqueta") {

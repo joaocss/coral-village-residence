@@ -1,7 +1,7 @@
 # RIPD — Relatório de Impacto à Proteção de Dados Pessoais
 
 **Coral Village Residence** · CNPJ 63.656.388/0001-01
-Versão 1.0 · agosto de 2026 · Base legal: art. 5º, XVII e art. 38 da LGPD (Lei nº 13.709/2018)
+Versão 1.1 · dezembro de 2026 · Base legal: art. 5º, XVII e art. 38 da LGPD (Lei nº 13.709/2018)
 
 > Documento interno da governança. Descreve os tratamentos de dados pessoais do
 > portal e do sistema de gestão, os riscos e as medidas de mitigação. Deve ser
@@ -23,10 +23,18 @@ Versão 1.0 · agosto de 2026 · Base legal: art. 5º, XVII e art. 38 da LGPD (L
 | 1 | Cadastro (nome, unidade, vínculo, CPF, e-mail, telefone) | Administração do condomínio | Obrigação legal / convenção (art. 7º II, V) | Moradores | Vínculo + prazos legais |
 | 2 | Login e auditoria de uso | Segurança e rastreabilidade | Legítimo interesse (art. 7º IX) | Usuários do sistema | Vínculo + prazos legais |
 | 3 | Financeiro (taxas, cobranças, pagamento) | Cobrança e prestação de contas | Execução / obrigação (art. 7º VI, II) | Moradores | Prazos fiscais/prescricionais |
-| 4 | Portaria (encomendas, foto de etiqueta, visitantes) | Controle de entregas e acessos | Legítimo interesse (art. 7º IX) | Moradores/visitantes | Curto prazo operacional |
+| 4 | Portaria (encomendas, foto de etiqueta, pré-autorização de visitante) | Controle de entregas e acessos | Legítimo interesse (art. 7º IX) | Moradores/visitantes | Curto prazo operacional; a limpeza automática das pré-autorizações existe e está desligada |
 | 5 | **Imagem/foto do morador** | Identificação na portaria | **Consentimento** (art. 7º I) + legítimo interesse de segurança | Moradores | Vínculo / revogação |
 | 6 | **Biometria facial** (dado SENSÍVEL) | Controle de acesso | **Consentimento específico e destacado** (art. 11 I) | Moradores | Vínculo / revogação |
 | 7 | Mensagens ao Coral Assist | Atendimento e informação | Legítimo interesse (art. 7º IX) | Público/moradores | Monitoramento operacional |
+| 8 | Registro de visitantes (nome, foto do rosto, número do documento, unidade, quem liberou, porteiro, entrada e saída) | Controle de acesso e apuração de ocorrências | Legítimo interesse (art. 7º IX); Regimento Interno, arts. 11, 13 e 15 | Visitantes, prestadores e, por exceção, entregadores | 90 dias depois da última visita, com eliminação automática; o síndico pode preservar por ocorrência |
+
+### 2.1 Registro de visitantes: teste do legítimo interesse (art. 10 da LGPD)
+
+1. **Finalidade.** Saber quem está no condomínio, quem autorizou e quando saiu. O art. 15 do Regimento prevê o controle de acesso; o art. 11 exige nome completo e documento de prestadores e saída até as 18h; o art. 13 impede a entrada de entregadores, salvo exceção autorizada.
+2. **Necessidade.** A foto permite conferir a pessoa na volta sem pedir documento de novo. Do documento guarda-se só o número, opcional para visitantes. Não há foto de documento, telefone, endereço, placa nem reconhecimento facial.
+3. **Balanceamento.** Quem visita um condomínio espera se identificar na portaria. O impacto é reduzido pelo prazo curto, pelo acesso restrito e pela possibilidade de recusar a foto, com a recusa registrada. Menores não são fotografados nem têm documento registrado.
+4. **Salvaguardas.** Aviso na portaria (`docs/AVISO-VISITANTES.md`) e na política de privacidade; bucket privado com link assinado de 5 minutos; permissão aplicada no banco; autoria preenchida pelo banco a partir do login; auditoria sem nome nem documento do visitante; o morador vê só as visitas da própria unidade, sem foto e sem documento.
 
 ## 3. Riscos e mitigações
 
@@ -38,7 +46,11 @@ Versão 1.0 · agosto de 2026 · Base legal: art. 5º, XVII e art. 38 da LGPD (L
 | PII exposta pelo assistente de IA | Médio | Corpus sem PII; prompt proíbe divulgar CPF/RG/endereço/salário; nível público sem dados de morador |
 | Exposição de credenciais | Alto | Segredos fora do repositório; **rotação pendente dos segredos vazados em prints (item C1 da auditoria)** |
 | Excesso de retenção | Médio | Política de retenção definida; eliminação ao fim do vínculo/prazos |
-| Falta de rastreabilidade | Médio | Auditoria fire-and-forget das ações sensíveis |
+| Falta de rastreabilidade | Médio | Auditoria fire-and-forget das ações sensíveis (ver a falha registrada na seção 5) |
+| Consulta de visitantes por curiosidade | Médio | Login individual por porteiro; morador sem acesso à foto e ao documento; portaria não exclui nem corrige registros. A consulta em si não é registrada |
+| Foto de visitante guardada além do prazo | Médio | Rotina diária apaga registro e arquivo; fila própria para foto enviada e não usada |
+| Foto tirada fora do sistema, no celular do porteiro | Médio | Orientação no manual da gestão; preferir o aparelho da portaria |
+| Login de portaria compartilhado | Médio | Um login por porteiro, criado em Logins & papéis; desativar no desligamento |
 
 ## 4. Direitos dos titulares (art. 18)
 
@@ -52,6 +64,10 @@ consentimentos). Prazo de resposta conforme a LGPD.
 - [ ] Formalizar contrato/aditivo de **operador** com a administradora e demais operadores.
 - [ ] Designar formalmente o **Encarregado** (registrar em ata) e publicar o contato.
 - [ ] Colher e arquivar o **termo de consentimento** assinado por morador que usar imagem/biometria (o sistema registra o aceite; o termo físico/digital deve ser arquivado).
+- [ ] Aval do Encarregado para a política 1.1 e para o registro de visitantes, antes de ligar o módulo `visitas_portaria`.
+- [ ] Afixar o aviso de `docs/AVISO-VISITANTES.md` na portaria.
+- [ ] Corrigir `registrarAuditoria` no painel: as chamadas feitas pelo navegador não são gravadas (ver `docs/PENDENCIAS.md`). A auditoria de visitantes é feita no banco e não é afetada.
+- [ ] Conferir no Supabase por quanto tempo as cópias de segurança guardam dados já apagados.
 - [ ] Revisar este RIPD a cada novo módulo/operador e, no mínimo, anualmente.
 
 ## 6. Conclusão

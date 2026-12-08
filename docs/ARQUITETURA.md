@@ -170,6 +170,7 @@ envio de e-mail. Rotas:
 | Chamados | `/api/chamados/triar` | POST | Triagem IA (categoria+prioridade+resumo+sugestão, JSON) | autenticado |
 | Encomendas | `/api/encomenda/notificar` | POST | Avisa o morador da encomenda (Resend) | portaria/gestão |
 | Encomendas | `/api/encomenda/ler-etiqueta` | POST | **Visão IA**: lê a foto da etiqueta → rastreio/transportadora/unidade | portaria/gestão |
+| Visitantes | `/api/visita/avisar` | POST | Push aos moradores da unidade quando a portaria registra a entrada (uma vez por visita, até 15 min depois, sem o nome do visitante) | portaria/supervisor/síndico |
 | Financeiro | `/api/financeiro` | GET | Demonstrativo (const `FINANCEIRO` no Worker) | autenticado |
 | Financeiro | `/api/financeiro/perguntar` | POST | Assistente NL sobre o demonstrativo + inadimplência das cobranças | autenticado |
 | Cobrança | `/api/cobranca/sincronizar` | POST | **Ponto de conexão banco/PSP — inerte** até o secret `PSP_API_KEY` | supervisor/síndico |
@@ -193,6 +194,12 @@ Opcionais: `MODELO_CHAT`, `MODELO_EMBEDDING`, `ORIGEM_PERMITIDA`, `SITE_URL`.
 **WhatsApp** (protótipo): `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`,
 `WHATSAPP_APP_SECRET`, `WHATSAPP_API_VERSION`. **Cobrança** (quando conectar o banco/PSP):
 `PSP_API_KEY` — enquanto ausente, `/api/cobranca/sincronizar` responde "não conectado".
+**Retenção de visitantes** (opcionais): `VISITAS_RETENCAO_DIAS` (padrão 90, mínimo 30) e
+`VISITAS_RETENCAO_AUTORIZACOES` (`1` também apaga pré-autorizações antigas; padrão desligado).
+Mudar o prazo exige mudar a política, o RIPD, o aviso da portaria e o texto da ficha no painel.
+
+**Agendamento** (`scheduled`, todo dia às 9h): alerta de vencimentos e `rodarRetencaoVisitas`,
+que chama `visitas_aplicar_retencao` e apaga do Storage os arquivos da fila `fotos_a_apagar`.
 
 ---
 
@@ -216,8 +223,10 @@ Opcionais: `MODELO_CHAT`, `MODELO_EMBEDDING`, `ORIGEM_PERMITIDA`, `SITE_URL`.
 | `areas_comuns` + `reservas` | Áreas comuns (valor opcional, horário/duração, foto, critério de reserva) + agendamentos (bucket público `areas`) |
 | `chamados` | Chamados do morador com triagem IA (categoria/prioridade/status/resposta) |
 | `manutencao_preventiva` | Itens de manutenção com periodicidade e próxima data |
-| `encomendas` | Entregas na portaria (rastreio, foto, recebido_por, retirada; bucket público `encomendas`) |
-| `visitantes` | Pré-autorização de visitante/prestador com código curto |
+| `encomendas` | Entregas na portaria (rastreio, foto, recebido_por, retirada; bucket privado `encomendas`) |
+| `visitantes` | Pré-autorização de visitante/prestador com código curto; `criado_por_nome` guarda quem autorizou |
+| `pessoas_visitantes` + `visitas` | Quem entra pela portaria (nome, foto, documento) e cada entrada/saída com unidade e quem liberou. Autoria e horários vêm do banco |
+| `fotos_a_apagar` | Reservas de envio e fila de arquivos do bucket `visitantes` a remover pelo Worker |
 | `mural_posts` | Mural de avisos (fixável) |
 | `enquetes` + `enquete_opcoes` + `enquete_votos` | Votações (um voto por pessoa via `unique(enquete_id, usuario_id)`) |
 | `objetos_perdidos` | Achados e perdidos (foto no bucket público `comunidade`) |
@@ -230,8 +239,9 @@ Opcionais: `MODELO_CHAT`, `MODELO_EMBEDDING`, `ORIGEM_PERMITIDA`, `SITE_URL`.
 ### Buckets de Storage
 
 - **Privados** (URL assinada via `createSignedUrl`, RLS por `meu_papel()`): `provas`,
-  `docs-morador`, `ocorrencias`, `documentos-portal`, `contratos`.
-- **Públicos** (miniaturas/fotos exibidas direto): `areas`, `encomendas`, `comunidade`.
+  `docs-morador`, `ocorrencias`, `documentos-portal`, `contratos`, `encomendas`, `visitantes`
+  (só JPEG até 2 MB; envio só no caminho devolvido por `reservar_foto_visitante()`).
+- **Públicos** (miniaturas/fotos exibidas direto): `areas`, `comunidade`.
   A escrita continua restrita à gestão/portaria por RLS; só a leitura é pública.
 
 ### Funções e RLS
@@ -257,6 +267,7 @@ Opcionais: `MODELO_CHAT`, `MODELO_EMBEDDING`, `ORIGEM_PERMITIDA`, `SITE_URL`.
 | Áreas & reservas | — | reserva a própria | vê reservas | cadastra áreas + gerencia | supervisor idem |
 | Chamados | — | abre/cancela os seus | — | gerencia + manutenção | — |
 | Encomendas / visitantes | — | vê as suas + pré-autoriza | registra + confere | idem | — |
+| Registro de visitas (módulo `visitas_portaria`) | — | vê as da unidade, sem foto nem documento | registra entrada e saída | síndico/subsíndico também corrige, preserva e exclui | supervisor igual à portaria |
 | Mural / enquetes / achados | — | lê + vota | registra achados | publica/cria | administradora publica |
 | Comunicados | — | recebe os destinados | — | envia | **administradora** envia |
 | Financeiro (assistente) | — | ✅ (logado) | ✅ | ✅ | — |
@@ -299,6 +310,8 @@ db/seguranca-acesso.sql      # perfil ativo + alcance valendo tambem no bucket
 db/seguranca-lote3.sql       # o que o morador grava (reservas, chamados, visitantes, família, votos),
                              # auditoria e consentimento como prova, RPCs da IA só para o Worker
 db/seguranca-mfa.sql         # quem ativou o 2FA só tem acesso com a sessão em aal2 (também no Worker)
+db/seguranca-lote4.sql
+db/visitas-portaria.sql      # registro de visitantes; o módulo nasce desligado
 ```
 
 **Testes do banco:** `bash db/testes/rodar.sh` sobe um Postgres do Supabase descartável no

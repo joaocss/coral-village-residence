@@ -127,12 +127,25 @@ policies de RLS.
 - Migração `db/chamados.sql`.
 
 ### `encomendas` · aba "Encomendas & visitantes"
-- Tabelas `encomendas` (rastreio, `foto_caminho`, `recebido_por`, retirada; bucket público
+- Tabelas `encomendas` (rastreio, `foto_caminho`, `recebido_por`, retirada; bucket privado
   `encomendas`), `visitantes` (código curto, status autorizado/utilizado/cancelado).
 - Worker: `/api/encomenda/notificar` (avisa o morador) e `/api/encomenda/ler-etiqueta`
   (**visão IA** lê a foto da etiqueta → rastreio/transportadora/unidade).
 - Painel: `iniciarPortaria`, `registrarEncomenda`, `lerEtiqueta`, `carregarEncomendas`,
   `gerarAutorizacao`, `carregarVisitantes`. Migração `db/portaria.sql` + `encomendas-v2.sql`.
+
+### `visitas_portaria` · aba "Visitantes" (portaria, supervisor, síndico)
+- Nasce desligado: a aba só aparece com `ativo = true` explícito (`VISITAS_ON`). Desligar o
+  módulo esconde a aba e não apaga nada; a retenção continua rodando.
+- Tabelas `pessoas_visitantes`, `visitas`, `fotos_a_apagar`; bucket privado `visitantes`.
+  Regras do Regimento (arts. 11 e 13), autoria, horários e auditoria ficam em gatilhos.
+- Gravação em três passos: `reservar_foto_visitante()` e envio da foto, pessoa, visita. O
+  navegador nunca apaga arquivo: foto enviada e não usada vence na fila e o Worker remove.
+- Morador: `visitas_da_minha_unidade()` (30 dias, sem foto e sem documento).
+- Worker: `/api/visita/avisar` e `rodarRetencaoVisitas` (cron das 9h).
+- Painel: `iniciarVisitas`, `vsBuscar`, `vsAbrirForm`, `vsAjustarForm`, `vsGravar`,
+  `vsRenderDentro`, `vsAbrirFicha`. Migração `db/visitas-portaria.sql`, testes em
+  `db/testes/visitas-portaria.test.sql`.
 
 ### `mural` · aba "Mural"
 - Tabelas `mural_posts`; `enquetes`+`enquete_opcoes`+`enquete_votos` (um voto por pessoa via

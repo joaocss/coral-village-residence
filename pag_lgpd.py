@@ -37,7 +37,8 @@ PRIVACIDADE = topo_pagina(
       {_li('Cadastro do morador:', 'nome, unidade, tipo de vínculo (proprietário/inquilino/dependente), CPF, e-mail e telefone.')}
       {_li('Acesso ao sistema:', 'e-mail de login, papel de acesso e registros de uso (auditoria) das ações realizadas no painel.')}
       {_li('Financeiro:', 'taxas, cobranças, situação de pagamento e 2ª via — restritos ao próprio morador e à gestão/administradora.')}
-      {_li('Portaria:', 'encomendas (destinatário, transportadora, foto da etiqueta) e visitantes pré-autorizados.')}
+      {_li('Portaria:', 'encomendas (destinatário, transportadora, foto da etiqueta) e visitantes pré-autorizados pelo morador (nome, documento quando informado e validade).')}
+      {_li('Registro de visitantes:', 'nome, foto do rosto, número do documento, unidade visitada, quem autorizou a entrada e os horários de entrada e saída. Os detalhes estão em <a href="#visitantes">Visitantes e prestadores de serviço</a>.')}
       {_li('Imagem:', 'foto do morador, quando cadastrada, usada para identificação na portaria e controle de acesso.')}
       {_li('Dado biométrico (facial):', 'quando o condomínio adota reconhecimento facial no controle de acesso. É dado pessoal SENSÍVEL (art. 11 da LGPD) e só é tratado mediante CONSENTIMENTO ESPECÍFICO E DESTACADO do titular.')}
       {_li('Comunicação:', 'mensagens enviadas ao assistente Coral Assist e aos canais de atendimento.')}
@@ -51,6 +52,19 @@ PRIVACIDADE = topo_pagina(
       {_li('Biometria facial:', 'consentimento específico do titular (art. 11, I). A recusa não impede o acesso — há alternativa não biométrica (chave/tag/portaria).')}
       {_li('Cobrança e financeiro:', 'execução de obrigações do condômino e exercício regular de direitos (arts. 7º, VI e 7º, II).')}
       {_li('Comunicados e atendimento:', 'legítimo interesse na comunicação com os moradores (art. 7º, IX).')}
+    </ul>
+
+    <h3 id="visitantes" class="mt-24">Visitantes e prestadores de serviço</h3>
+    <p>A portaria registra quem entra no condomínio para a segurança de moradores e
+    visitantes, com base no legítimo interesse (art. 7º, IX da LGPD) e no controle de
+    acesso previsto no art. 15 do Regimento Interno.</p>
+    <ul class="regra-lista mt-8">
+      {_li('Foto do rosto:', 'serve para a portaria conferir quem é a pessoa. Não passa por reconhecimento facial nem gera dado biométrico. Quem não quiser ser fotografado pode dizer à portaria, que registra a recusa.')}
+      {_li('Documento:', 'opcional para visitantes. De prestadores de serviço, nome completo e documento são obrigatórios (art. 11 do Regimento Interno). Guardamos só o número, sem foto do documento.')}
+      {_li('Menores de idade:', 'não são fotografados e não têm documento registrado.')}
+      {_li('Quem vê:', 'a portaria, o supervisor, o síndico, o subsíndico e o responsável técnico pelo sistema. O morador vê as visitas feitas à própria unidade nos últimos 30 dias, com nome, horários e quem autorizou, sem foto e sem documento.')}
+      {_li('Por quanto tempo:', 'o registro é apagado automaticamente 90 dias depois da última visita. O síndico pode guardar por mais tempo o registro ligado a uma ocorrência em apuração.')}
+      {_li('Direitos:', 'o visitante pode pedir acesso, correção ou exclusão pelo canal do Encarregado (seção 6), mesmo sem ter login no portal.')}
     </ul>
 
     <span class="olho mt-40">3. Com quem compartilhamos</span>
@@ -69,7 +83,9 @@ PRIVACIDADE = topo_pagina(
     <p>Mantemos os dados enquanto durar o vínculo do morador com o condomínio e pelos
     prazos legais aplicáveis (fiscais, contábeis e de prescrição). Encerrado o vínculo
     e os prazos, os dados são eliminados ou anonimizados. Registros biométricos são
-    excluídos ao término do vínculo ou à revogação do consentimento, o que ocorrer antes.</p>
+    excluídos ao término do vínculo ou à revogação do consentimento, o que ocorrer antes.
+    O registro de visitantes tem prazo próprio: 90 dias depois da última visita
+    (<a href="#visitantes">ver detalhes</a>).</p>
 
     <span class="olho mt-40">5. Seus direitos</span>
     <h2>Direitos do titular (art. 18 da LGPD)</h2>
@@ -102,6 +118,17 @@ PRIVACIDADE = topo_pagina(
     seus direitos não foram atendidos, você pode acionar a Autoridade Nacional de
     Proteção de Dados (ANPD).</div>
 
+    <h3 id="excluir-conta" class="mt-24">Excluir minha conta e meus dados</h3>
+    <p>Para excluir o seu acesso ao portal e ao aplicativo, escreva para
+    <a href="mailto:{_EMAILP}?subject=Excluir%20minha%20conta%20no%20portal">{_EMAILP}</a>
+    com o assunto "Excluir minha conta no portal", a partir do e-mail que você usa para
+    entrar. Informe o seu nome e a sua unidade. Respondemos em até 15 dias.</p>
+    <ul class="regra-lista mt-8">
+      {_li('O que é excluído:', 'o login, as inscrições de notificação dos seus aparelhos, a sua foto e os dados de contato que não precisem ser mantidos.')}
+      {_li('O que pode ficar:', 'os dados que o condomínio precisa guardar por obrigação legal ou para exercer direitos, como cobranças, pagamentos, advertências, atas e o registro de propriedade da unidade, pelo prazo que a lei exigir.')}
+      {_li('Sem excluir a conta:', 'pelo mesmo e-mail você pode pedir a exclusão só de alguns dados, como a foto ou um familiar cadastrado.')}
+    </ul>
+
     <span class="olho mt-40">7. Segurança e cookies</span>
     <h2>Como protegemos</h2>
     <p>Adotamos controle de acesso por papel, isolamento por unidade, criptografia em
@@ -113,7 +140,8 @@ PRIVACIDADE = topo_pagina(
     <span class="olho mt-40">8. Menores e atualizações</span>
     <h2>Dependentes e mudanças nesta política</h2>
     <p>Dados de dependentes menores são tratados no interesse do morador responsável e
-    limitados à finalidade condominial. Podemos atualizar esta política; a versão vigente
+    limitados à finalidade condominial. Visitantes menores de idade não são fotografados
+    nem têm documento registrado. Podemos atualizar esta política; a versão vigente
     é sempre a publicada nesta página, com data e número de versão no topo.</p>
 
     <p class="sub mt-40" style="text-align:center">Dúvidas? Fale com o Encarregado pelo
