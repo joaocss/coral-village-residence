@@ -19,6 +19,8 @@ const LIMITE_SIMILARIDADE = 0.25;
 // documentos-base; o bônus faz esses trechos subirem na ordem da busca.
 const BONUS_COMPLEMENTAR = 0.08;
 const PAPEIS_GESTAO = ["sindico", "subsindico", "gestao", "superadmin"];
+// Os mesmos papeis que veem "Registrar encomenda" no painel.
+const PAPEIS_ENCOMENDA = ["portaria", "supervisor", "sindico", "subsindico", "superadmin"];
 const PAPEIS_GESTAO_DOCS = ["administradora", "supervisor", "sindico", "subsindico", "superadmin"];
 const MAX_CARACTERES_PERGUNTA = 500;
 
@@ -1499,7 +1501,7 @@ async function tratarEncomendaNotificar(request, env) {
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
-  if (["portaria", "supervisor", "sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  if (PAPEIS_ENCOMENDA.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   const destino = await emailCadastrado(env, b.email);
   if (!destino) return responderJson({ ok: true, aviso: "morador sem e-mail cadastrado" }, 200, origem);
@@ -1568,33 +1570,52 @@ async function tratarVisitaAvisar(request, env) {
   }
 }
 
-// Lê a etiqueta da encomenda por IA de visão e devolve rastreio/transportadora/
-// unidade sugerida — a portaria só confere. Diferencial sobre concorrentes.
-// Acha "Bloco Numero" no texto lido da etiqueta e confere no cadastro. O mesmo
-// apartamento (ex.: 307) existe nos tres blocos: sem bloco identificado, ou se a
-// unidade nao existir, devolve vazio e a portaria escolhe a unidade.
-async function unidadeDaEtiqueta(env, texto) {
-  const t = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// Acha a unidade no texto lido da etiqueta e confere no cadastro. O mesmo apartamento
+// (ex.: 307) existe nos tres blocos: sem bloco identificado, ou se a unidade nao existir,
+// devolve vazio e a portaria escolhe. Aceita "Bali 307", "Bl. Bali AP307" e "Bloco 1 apto 307".
+function acharUnidadeNoTexto(texto, unidades) {
+  const limpar = function (v) { return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+  // Separa letra de numero colados: "ap307" vira "ap 307".
+  let t = limpar(texto).replace(/([a-z])(\d)/g, "$1 $2").replace(/(\d)([a-z])/g, "$1 $2");
   if (!t.trim()) return "";
-  let unidades = [];
-  try { unidades = await sbGet(env, "unidades?select=bloco_nome,numero,identificador"); } catch (e) { return ""; }
-  const blocos = Array.from(new Set(unidades.map(function (u) { return u.bloco_nome; })));
-  const achados = blocos.filter(function (bl) {
-    const nome = bl.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    return new RegExp("\\b" + nome + "\\b").test(t);
-  });
+  const blocoNumerado = /\b(?:bloco|bl|blc|torre)\b[\s.:ºo°n-]*0?([1-9])\b(?!\d)/;
+  const nomes = Array.from(new Set(unidades.map(function (u) { return u.bloco_nome; })));
+  let achados = nomes.filter(function (nome) { return new RegExp("\\b" + limpar(nome) + "\\b").test(t); });
+  if (!achados.length) {
+    const m = t.match(blocoNumerado);
+    if (m) achados = nomes.filter(function (nome) {
+      return unidades.some(function (u) { return u.bloco_nome === nome && String(u.bloco_num) === m[1]; });
+    });
+  }
   if (achados.length !== 1) return "";
-  const numeros = (t.match(/\b\d{1,4}\b/g) || []).map(function (n) { return n.length < 3 ? n.padStart(3, "0") : n; });
-  const candidatas = unidades.filter(function (u) { return u.bloco_nome === achados[0] && numeros.indexOf(String(u.numero)) >= 0; });
-  return candidatas.length === 1 ? candidatas[0].identificador : "";
+  // O numero do bloco nao pode ser confundido com o do apartamento ("Bloco 1 Bali 307").
+  t = t.replace(blocoNumerado, " ");
+  const doBloco = unidades.filter(function (u) { return u.bloco_nome === achados[0]; });
+  const buscar = function (numeros) {
+    const alvo = numeros.map(function (n) { return String(Number(n)).padStart(3, "0"); });
+    const c = doBloco.filter(function (u) { return alvo.indexOf(String(u.numero)) >= 0; });
+    return c.length === 1 ? c[0].identificador : "";
+  };
+  const apto = t.match(/\b(?:apartamento|apto|apt|ap|unidade|unid)\b[\s.:ºo°n-]*(\d{1,4})\b/);
+  if (apto) return buscar([apto[1]]);
+  return buscar(t.match(/\b\d{3}\b/g) || []) || buscar(t.match(/\b\d{1,2}\b/g) || []);
+}
+async function unidadeDaEtiqueta(env, unidadeLida, endereco) {
+  if (!unidadeLida && !endereco) return "";
+  let unidades = [];
+  try { unidades = await sbGet(env, "unidades?select=bloco_num,bloco_nome,numero,identificador"); } catch (e) { return ""; }
+  return acharUnidadeNoTexto(unidadeLida, unidades) || acharUnidadeNoTexto(endereco, unidades) ||
+    acharUnidadeNoTexto(unidadeLida + " " + endereco, unidades);
 }
 
+// Lê a etiqueta da encomenda por IA de visão e devolve rastreio/transportadora/
+// unidade sugerida — a portaria só confere. Diferencial sobre concorrentes.
 async function tratarEncomendaLerEtiqueta(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
-  if (["portaria", "supervisor", "sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
+  if (PAPEIS_ENCOMENDA.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
   if (!env.OPENAI_API_KEY) return responderJson({ erro: "backend de IA não configurado" }, 500, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   let img = (b && b.imagem ? String(b.imagem) : "").trim();
@@ -1608,7 +1629,8 @@ async function tratarEncomendaLerEtiqueta(request, env) {
     "unidade (bloco e número SOMENTE se o endereço na etiqueta trouxer explicitamente o apartamento, ex.: 'Bali 307' — " +
     "NÃO adivinhe a partir de códigos internos da transportadora como 'E-03', 'C 2/2', números de coleta; deixe vazio se não tiver certeza), " +
     "endereco (as linhas do endereço do destinatário exatamente como aparecem, incluindo bloco, torre e apartamento), " +
-    "descricao (só o que a etiqueta informa, como peso ou volume; vazio se não houver — não estime o tamanho). " +
+    "descricao (o volume que aparece na foto, em poucas palavras, ex.: 'caixa', 'envelope', 'pacote plástico', com o peso se a etiqueta informar; " +
+    "vazio se só der para ver a etiqueta). " +
     "Não invente; se não estiver legível, deixe vazio.";
   try {
     const chat = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -1619,14 +1641,13 @@ async function tratarEncomendaLerEtiqueta(request, env) {
         messages: [{ role: "system", content: instrucao },
           { role: "user", content: [
             { type: "text", text: "Leia esta etiqueta:" },
-            { type: "image_url", image_url: { url: img } }
+            { type: "image_url", image_url: { url: img, detail: "high" } }
           ] }] })
     });
     if (!chat.ok) { const t = await chat.text(); throw new Error("chat " + chat.status + " " + t.slice(0, 200)); }
     const cj = await chat.json();
     let out = {};
     try { out = JSON.parse(cj.choices[0].message.content); } catch (e) { out = {}; }
-    const unidadeLida = [out.unidade, out.endereco].filter(Boolean).map(String).join(" ").slice(0, 300);
     let rastreio = (out.rastreio ? String(out.rastreio) : "").trim();
     if (/^[A-Za-z0-9 .-]+$/.test(rastreio)) rastreio = rastreio.replace(/[\s.-]+/g, "").toUpperCase();
     return responderJson({
@@ -1634,7 +1655,7 @@ async function tratarEncomendaLerEtiqueta(request, env) {
       rastreio: rastreio.slice(0, 60),
       transportadora: (out.transportadora ? String(out.transportadora) : "").slice(0, 60),
       // So devolve unidade que existe no cadastro; o texto lido vai a parte para a portaria conferir.
-      unidade: await unidadeDaEtiqueta(env, unidadeLida),
+      unidade: await unidadeDaEtiqueta(env, String(out.unidade || "").slice(0, 100), String(out.endereco || "").slice(0, 300)),
       unidade_lida: (out.unidade ? String(out.unidade) : "").slice(0, 60),
       descricao: (out.descricao ? String(out.descricao) : "").slice(0, 120)
     }, 200, origem);

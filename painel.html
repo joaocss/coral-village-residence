@@ -1585,7 +1585,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <input id="pt-foto" type="file" accept="image/*" style="max-width:240px">
             <button class="acao" id="pt-cam" style="background:var(--turq);padding:6px 12px;font-size:12.5px">📷 Câmera</button>
-            <button class="acao" id="pt-ler" style="background:var(--marinho);padding:6px 12px;font-size:12.5px">🔍 Ler etiqueta com IA</button>
+            <button class="acao" id="pt-ler" style="background:var(--marinho);padding:6px 12px;font-size:12.5px">🔍 Ler etiqueta de novo</button>
           </div>
           <div id="pt-cam-wrap" style="display:none;margin-top:10px">
             <video id="pt-cam-video" autoplay playsinline muted style="width:260px;max-width:100%;border-radius:8px;background:#000"></video>
@@ -6228,7 +6228,7 @@
         $("pt-cam-cancelar").addEventListener("click", pararWebcamEncomenda);
         $("pt-foto").addEventListener("change", function () {
           const f = this.files[0];
-          if (f) { $("pt-foto-prev").src = URL.createObjectURL(f); $("pt-foto-prev").style.display = "block"; }
+          if (f) { $("pt-foto-prev").src = URL.createObjectURL(f); $("pt-foto-prev").style.display = "block"; lerEtiqueta(); }
           else { $("pt-foto-prev").style.display = "none"; }
         });
         $("vt-busca").addEventListener("input", renderVisitantes);
@@ -6284,59 +6284,79 @@
       $("pt-add").disabled = false; msg.textContent = aviso; msg.className = "msg ok";
       $("pt-desc").value = ""; $("pt-transp").value = ""; $("pt-rastreio").value = "";
       $("pt-foto").value = ""; $("pt-foto-prev").style.display = "none"; $("pt-ia-msg").textContent = "";
+      // A próxima encomenda começa sem unidade, para não sair no apartamento da anterior.
+      PT_LEITURA++; PT_LIDO = {}; $("pt-ler").disabled = false;
+      $("pt-unidade").value = ""; carregarMoradoresPortaria();
       carregarEncomendas();
     }
-    // Lê a etiqueta do pacote com IA e preenche rastreio/transportadora/descrição + sugere unidade.
+    // Lê a etiqueta assim que a foto é escolhida ou tirada e preenche os campos; o botão lê de novo.
+    // PT_LIDO guarda o que veio da etiqueta: uma foto nova troca esses valores e preserva o que foi digitado.
+    var PT_LIDO = {}, PT_LEITURA = 0;
+    function ptPreencher(id, valor) {
+      const campo = $(id), atual = String(campo.value || "");
+      if (atual && atual !== PT_LIDO[id]) return false;
+      campo.value = valor || ""; PT_LIDO[id] = String(campo.value || "");
+      return true;
+    }
     async function lerEtiqueta() {
       const f = $("pt-foto").files[0];
       const iaMsg = $("pt-ia-msg"); iaMsg.style.color = "var(--suave)";
       if (!f) { iaMsg.textContent = "Escolha a foto do pacote primeiro."; return; }
+      const vez = ++PT_LEITURA;
+      const falhou = function (t) { $("pt-ler").disabled = false; iaMsg.style.color = "#c0392b"; iaMsg.textContent = t; };
       $("pt-ler").disabled = true; iaMsg.textContent = "Lendo a etiqueta…";
+      ["pt-rastreio", "pt-transp", "pt-desc"].forEach(function (id) { ptPreencher(id, ""); });
       try {
+        if (ptPreencher("pt-unidade", "")) await carregarMoradoresPortaria();
         const b64 = await reduzirFoto(f, 1600);
         const r = await api("/api/encomenda/ler-etiqueta", "POST", { imagem: b64 });
-        $("pt-ler").disabled = false;
-        if (!r.ok) { iaMsg.textContent = "Não consegui ler: " + esc((r.dados && r.dados.erro) || "erro"); return; }
+        if (vez !== PT_LEITURA) return;
+        if (!r.ok) { falhou("Não consegui ler: " + ((r.dados && (r.dados.mensagem || r.dados.erro)) || "erro") + ". Preencha os campos ou tente de novo."); return; }
         const d = r.dados;
-        if (d.rastreio && !$("pt-rastreio").value) $("pt-rastreio").value = d.rastreio;
-        if (d.transportadora && !$("pt-transp").value) $("pt-transp").value = d.transportadora;
-        if (d.descricao && !$("pt-desc").value) $("pt-desc").value = d.descricao;
+        if (!d.destinatario && !d.rastreio && !d.transportadora && !d.unidade && !d.unidade_lida) {
+          falhou("Não deu para ler a etiqueta. Tire a foto mais de perto, sem reflexo, ou preencha os campos."); return;
+        }
+        ptPreencher("pt-rastreio", d.rastreio);
+        ptPreencher("pt-transp", d.transportadora);
+        ptPreencher("pt-desc", d.descricao);
 
         // 1) Unidade da etiqueta: o Worker só devolve uma que existe no cadastro.
         let casou = "";
         const uni = d.unidade ? UNIDADES.find(function (x) { return (x.identificador || "").toLowerCase() === d.unidade.toLowerCase(); }) : null;
-        if (uni) {
-          $("pt-unidade").value = uni.id;
-          await carregarMoradoresPortaria();
-          casou = " Unidade: " + uni.identificador + ".";
-        }
         // 2) Destinatário: dentro da unidade lida, ou no cadastro todo se a etiqueta não trouxe unidade.
-        if (d.destinatario) {
-          const mor = await acharMoradorPorNome(d.destinatario, uni ? uni.id : null);
-          if (mor) {
-            if (!uni) { $("pt-unidade").value = mor.unidade_id; await carregarMoradoresPortaria(); }
-            $("pt-morador").value = mor.id;
-            const u2 = UNIDADES.find(function (u) { return String(u.id) === String(mor.unidade_id); });
-            casou += " Destinatário: " + mor.nome + (u2 && !uni ? " → " + u2.identificador : "") + " (confira).";
-          } else {
-            casou += ' Destinatário lido: "' + d.destinatario + '"' + (uni ? " não está cadastrado nessa unidade; selecione o morador." : " não encontrei no cadastro; selecione a unidade.");
-          }
+        const mor = d.destinatario ? await acharMoradorPorNome(d.destinatario, uni ? uni.id : null) : null;
+        if (vez !== PT_LEITURA) return;
+        const unidadeId = uni ? uni.id : (mor ? mor.unidade_id : null);
+        if (unidadeId) {
+          const u2 = UNIDADES.find(function (u) { return String(u.id) === String(unidadeId); });
+          const nomeUni = u2 ? u2.identificador : "";
+          if (ptPreencher("pt-unidade", unidadeId)) { await carregarMoradoresPortaria(); casou = " Unidade: " + nomeUni + "."; }
+          else if ($("pt-unidade").value !== String(unidadeId)) casou = " Atenção: a etiqueta indica " + nomeUni + ", diferente da unidade escolhida.";
+          if (vez !== PT_LEITURA) return;
+        }
+        if (mor) {
+          if ($("pt-unidade").value === String(mor.unidade_id) && !$("pt-morador").value) $("pt-morador").value = mor.id;
+          casou += " Destinatário: " + mor.nome + " (confira).";
+        } else if (d.destinatario) {
+          casou += ' Destinatário lido: "' + d.destinatario + '"' + (uni ? ", sem cadastro nessa unidade." : ", não encontrado no cadastro; selecione a unidade.");
         }
         if (!uni && d.unidade_lida) casou += " Endereço lido: " + d.unidade_lida + " (confira).";
+        $("pt-ler").disabled = false;
         iaMsg.style.color = "var(--turq)";
-        iaMsg.textContent = "Etiqueta lida — confira os campos." + casou;
+        iaMsg.textContent = "Etiqueta lida, confira os campos." + casou;
       } catch (e) {
-        $("pt-ler").disabled = false; iaMsg.textContent = "Falha ao processar a imagem.";
+        if (vez === PT_LEITURA) falhou("Falha ao processar a imagem. Tire outra foto ou preencha os campos.");
       }
     }
     // Webcam da encomenda — captura a foto do pacote direto pela câmera (câmera
-    // traseira em celular), joga no input de arquivo e reusa o "Ler etiqueta com IA".
+    // traseira em celular), joga no input de arquivo, e a leitura da etiqueta começa sozinha.
     var PT_CAM_STREAM = null;
     function iniciarWebcamEncomenda() {
       const iaMsg = $("pt-ia-msg"); iaMsg.style.color = "var(--suave)"; iaMsg.textContent = "";
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { iaMsg.textContent = "Este navegador não permite câmera aqui."; iaMsg.style.color = "#c0392b"; return; }
       $("pt-cam-wrap").style.display = "block";
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+      // Sem pedir resolução, a câmera abre em 640x480 e a etiqueta sai ilegível.
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } })
         .then(function (s) { PT_CAM_STREAM = s; $("pt-cam-video").srcObject = s; })
         .catch(function (e) { $("pt-cam-wrap").style.display = "none"; iaMsg.textContent = "Não foi possível acessar a câmera: " + (e.message || e); iaMsg.style.color = "#c0392b"; });
     }

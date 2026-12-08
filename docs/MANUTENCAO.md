@@ -130,7 +130,9 @@ policies de RLS.
 - Tabelas `encomendas` (rastreio, `foto_caminho`, `recebido_por`, retirada; bucket privado
   `encomendas`), `visitantes` (código curto, status autorizado/utilizado/cancelado).
 - Worker: `/api/encomenda/notificar` (avisa o morador) e `/api/encomenda/ler-etiqueta`
-  (**visão IA** lê a foto da etiqueta → rastreio/transportadora/unidade).
+  (**visão IA** lê a foto da etiqueta → rastreio/transportadora/unidade). A leitura começa sozinha quando a
+  foto é escolhida ou tirada; uma foto nova troca o que veio da anterior e preserva o digitado.
+  Quem pode usar: `PAPEIS_ENCOMENDA` em `src/index.js`, igual a quem vê o formulário no painel.
 - Painel: `iniciarPortaria`, `registrarEncomenda`, `lerEtiqueta`, `carregarEncomendas`,
   `gerarAutorizacao`, `carregarVisitantes`. Migração `db/portaria.sql` + `encomendas-v2.sql`.
 
