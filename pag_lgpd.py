@@ -139,7 +139,8 @@ PRIVACIDADE = topo_pagina(
 
     <span class="olho mt-40">8. Menores e atualizações</span>
     <h2>Dependentes e mudanças nesta política</h2>
-    <p>Dados de dependentes menores são tratados no interesse do morador responsável e
+    <p>O portal e o aplicativo são destinados a pessoas com 18 anos ou mais
+    (<a href="termos.html#publico-alvo">Termos de Uso</a>). Dados de dependentes menores são tratados no interesse do morador responsável e
     limitados à finalidade condominial. Visitantes menores de idade não são fotografados
     nem têm documento registrado. Podemos atualizar esta política; a versão vigente
     é sempre a publicada nesta página, com data e número de versão no topo.</p>

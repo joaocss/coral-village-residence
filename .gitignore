@@ -19,6 +19,7 @@
 !/pag_c.py
 !/pag_lgpd.py
 !/pag_manuais.py
+!/pag_termos.py
 !/tenant.py
 
 # Backend do chat + config do Worker (Cloudflare) — precisam ir pro deploy

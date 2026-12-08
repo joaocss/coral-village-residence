@@ -33,6 +33,8 @@ TENANT = {
     "email_privacidade": "condominiocoralvillage@gmail.com",
     "politica_versao": "1.1",
     "politica_data": "dezembro de 2026",
+    "termos_versao": "1.0",
+    "termos_data": "dezembro de 2026",
 }
 
 # --- Pessoas da gestão (renderizadas na página de Governança) ---

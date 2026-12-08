@@ -5,6 +5,7 @@ import pag_b
 import pag_c
 import pag_lgpd
 import pag_manuais
+import pag_termos
 
 PAGINAS = {
     "index.html": (
@@ -81,6 +82,11 @@ PAGINAS = {
         "Política de Privacidade — Coral Village Residence",
         "Como o Coral Village Residence trata os seus dados pessoais conforme a LGPD (Lei nº 13.709/2018): dados coletados, finalidades, direitos do titular e canal do Encarregado (DPO).",
         pag_lgpd.PRIVACIDADE,
+    ),
+    "termos.html": (
+        "Termos de Uso — Coral Village Residence",
+        "Quem pode usar o portal e o aplicativo do Coral Village Residence: público de 18 anos ou mais, uso gratuito, responsabilidades da conta e contato.",
+        pag_termos.TERMOS,
     ),
     "manual-morador.html": (
         "Manual do Morador — Coral Village Residence",

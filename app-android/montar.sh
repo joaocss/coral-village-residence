@@ -2,6 +2,7 @@
 # App Android do Coral Village. Roteiro em docs/APP-ANDROID.md.
 #   montar.sh teste     APK com a chave de debug, para celular simulado ou de teste
 #   montar.sh chave     cria a chave oficial (uma vez so; pede a senha na tela)
+#   montar.sh celular   APK com a chave oficial, para instalar direto e ver o app sem a barra do Chrome
 #   montar.sh oficial   .aab assinado com a chave oficial, para a Play Console
 set -euo pipefail
 
@@ -38,6 +39,21 @@ case "${1:-}" in
     chmod 600 "$chave"
     echo "Chave criada em $chave. Guarde uma copia fora deste computador."
     ;;
+  celular)
+    if [ ! -e "$chave" ]; then echo "Falta a chave oficial. Rode antes: montar.sh chave"; exit 1; fi
+    gerar
+    compilar assembleRelease
+    ferramentas="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+    pacote="$saida/coral-$versao-celular.apk"
+    rm -f "$pacote"
+    "$ferramentas/zipalign" -p 4 "$pasta/projeto/app/build/outputs/apk/release/app-release-unsigned.apk" "$pacote"
+    export PATH="$java:$PATH"
+    "$ferramentas/apksigner" sign --ks "$chave" --ks-type PKCS12 --ks-key-alias "$apelido" "$pacote" \
+      || { rm -f "$pacote"; exit 1; }
+    rm -f "$pacote.idsig"
+    "$ferramentas/apksigner" verify "$pacote"
+    echo "Pronto: $pacote"
+    ;;
   oficial)
     if [ ! -e "$chave" ]; then echo "Falta a chave oficial. Rode antes: montar.sh chave"; exit 1; fi
     gerar
@@ -52,6 +68,6 @@ case "${1:-}" in
     "$java/keytool" -printcert -jarfile "$pacote" | grep "SHA256:"
     ;;
   *)
-    sed -n '3,5s/^# *//p' "$0"; exit 1
+    sed -n '3,6s/^# *//p' "$0"; exit 1
     ;;
 esac

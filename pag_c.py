@@ -654,6 +654,10 @@ CADASTRO = topo_pagina(
           <input type="checkbox" id="cadConsent" style="margin-top:3px">
           <span>Li e concordo com o tratamento dos meus dados pessoais para fins de cadastro, identificação e comunicação do condomínio, conforme a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> (LGPD).</span>
         </label>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--texto-suave);margin:6px 0 14px">
+          <input type="checkbox" id="cadMaior" required style="margin-top:3px">
+          <span>Declaro que tenho 18 anos ou mais e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a>.</span>
+        </label>
         <button type="submit" class="btn btn-coral btn-bloco">Solicitar acesso</button>
         <p id="okCadastro" class="oculto" style="color:var(--turquesa);margin-top:14px;font-weight:600;text-align:center"></p>
         <p id="erroCadastro" class="oculto" style="color:var(--coral);margin-top:14px;font-size:13px;text-align:center"></p>

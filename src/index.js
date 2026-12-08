@@ -36,7 +36,17 @@ const TENANT = {
   whatsapp: "(79) 98149-4415",   // administração (aparece nos prompts/e-mails)
   portaria: "(79) 99105-8273",   // portaria
   emailFrom: "Coral Village Residence <nao-responda@coralvillage.com.br>",
-  assinatura: "Administração — Coral Village Residence"
+  assinatura: "Administração — Coral Village Residence",
+  // App Android: impressoes SHA-256 de quem pode abrir o site em tela cheia. Sao publicas.
+  androidPacote: "br.com.coralvillage.app",
+  androidImpressoes: [
+    // Assinatura da Google (Play Console > Assinatura de apps: atual, pos-quantica e anterior).
+    "46:CB:90:7C:5A:8C:D2:0C:36:44:37:C0:C8:02:80:FE:81:69:31:E5:60:A5:38:3F:6E:33:67:1D:3E:67:B4:AB",
+    "5E:05:4D:59:E7:23:30:53:C2:FC:94:E0:51:7C:EA:64:22:1B:C1:E5:93:D8:F5:4B:C3:B2:EB:DC:48:58:18:27",
+    "50:EA:F1:AD:04:89:E7:B9:ED:BC:29:F0:BB:31:DB:16:C0:64:03:30:31:F3:B4:24:14:BE:6E:9A:F9:66:D2:3E",
+    // Chave de upload (app-android/montar.sh), para o APK instalado direto no celular.
+    "1D:FC:BC:F3:31:0B:0B:19:90:BA:0C:88:11:61:88:65:6D:C2:B5:A9:60:DC:82:39:86:79:1A:9A:2D:E0:6B:07"
+  ]
 };
 
 // Links wa.me clicaveis derivados dos numeros do TENANT (clone-safe: mude so o TENANT).
@@ -3307,17 +3317,17 @@ async function barrarExcesso(request, env, caminho) {
 
 // Digital Asset Links: prova ao Android que o app br.com.coralvillage.app e este
 // dominio sao do mesmo dono, para o app abrir o site em tela cheia (TWA) e os
-// links de convite e de senha abrirem dentro do app. As impressoes SHA-256 vem
-// da Play Console (assinatura do app e chave de upload) e ficam na variavel
-// ANDROID_SHA256, separadas por virgula; sem ela a rota responde 404.
+// links de convite e de senha abrirem dentro do app. As impressoes ficam em
+// TENANT.androidImpressoes; a variavel ANDROID_SHA256 (separadas por virgula),
+// se existir, vale no lugar delas.
 function linksDoApp(env) {
-  const impressoes = String(env.ANDROID_SHA256 || "").split(",")
+  const impressoes = String(env.ANDROID_SHA256 || TENANT.androidImpressoes.join(",")).split(",")
     .map(function (s) { return s.trim().toUpperCase(); })
     .filter(function (s) { return /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(s); });
   if (!impressoes.length) return new Response("nao configurado", { status: 404 });
   return new Response(JSON.stringify([{
     relation: ["delegate_permission/common.handle_all_urls"],
-    target: { namespace: "android_app", package_name: env.ANDROID_PACOTE || "br.com.coralvillage.app",
+    target: { namespace: "android_app", package_name: env.ANDROID_PACOTE || TENANT.androidPacote,
       sha256_cert_fingerprints: impressoes }
   }]), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
 }

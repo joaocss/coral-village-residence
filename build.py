@@ -128,6 +128,7 @@ PAGINAS_MENU = {  # arquivo -> rotulo do grupo que deve ficar ativo
     "coral-assist.html": "",
     "area-morador.html": "",
     "privacidade.html": "",
+    "termos.html": "",
 }
 
 
@@ -241,7 +242,7 @@ RODAPE = """</main>
       </div>
     </div>
     <div class="rodape-base">
-      <span>© __ANO__ __NOME__ · Portal oficial do condomínio · <a href="privacidade.html">Privacidade (LGPD)</a></span>
+      <span>© __ANO__ __NOME__ · Portal oficial do condomínio · <a href="privacidade.html">Privacidade (LGPD)</a> · <a href="termos.html">Termos de Uso</a></span>
       <span>Gestão __PERIODO__ · Síndico __SINDICO__ · Subsíndico __SUBSINDICO__</span>
     </div>
   </div>

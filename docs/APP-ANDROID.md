@@ -22,7 +22,7 @@ O app é uma TWA (Trusted Web Activity): um app Android que abre o próprio port
 | Service worker que busca a versão nova quando há internet | `sw.js` |
 | Atalhos do ícone: Reservar, Encomendas, Chamados, Coral Assist | o painel abre a aba de `#bloco-...` |
 | Tabelas do painel com rolagem horizontal no celular | `painel.html` |
-| Rota `/.well-known/assetlinks.json` | `src/index.js`, lê a variável `ANDROID_SHA256` |
+| Rota `/.well-known/assetlinks.json` | `src/index.js`, lê `TENANT.androidImpressoes` |
 | Capturas 1080x1920 e imagem de destaque 1024x500 | `imagens/app/` |
 
 ## Passo a passo
@@ -36,6 +36,14 @@ bash /Users/joaosena/Projetos/coral-village-residence/app-android/montar.sh test
 ```
 
 O arquivo sai em `app-android/saida/coral-1.0.0-1-teste.apk` e pode ser instalado em qualquer Android, autorizando a instalação fora da loja. Ele abre com a barra de endereço no topo, porque a chave de teste não está ligada ao domínio. Desinstalar antes de instalar a versão da Play: as chaves são diferentes.
+
+Para ver o app no celular sem a barra, antes da Play, há uma versão assinada com a chave oficial (passo 2); ela pede a senha da chave:
+
+```bash
+bash /Users/joaosena/Projetos/coral-village-residence/app-android/montar.sh celular
+```
+
+Sai em `app-android/saida/coral-1.0.0-1-celular.apk`. Também precisa ser desinstalada antes de instalar a versão da Play.
 
 Testado em 08/12/2026 em celular simulado (Android 15): abertura, tela de login, os quatro atalhos no menu do ícone (abertos Reservar e Coral Assist), botão voltar, aviso sem conexão, modo escuro e a variante compactada da loja. A tela cheia foi vista com uma opção de teste do Chrome que dispensa a ligação com o domínio. Falta testar num celular de verdade: login, câmera e notificações.
 
@@ -71,14 +79,16 @@ A conta já existe (pessoal, do João) e está ativa. **Criar app**: nome Coral 
 
 ### 4. Ligar o domínio ao app
 
-1. Enviar o `.aab` para **Teste fechado** (passo 5). Na primeira versão, a Play ativa a assinatura pelo Google.
-2. Em **Testar e lançar > Configuração > Integridade do app > Assinatura do app**, copiar as duas impressões SHA-256: a do **certificado de assinatura do app** e a do **certificado da chave de upload**.
-3. Na Cloudflare (Workers & Pages > `coral-village-residence` > Settings > Variables and Secrets), criar a variável de texto `ANDROID_SHA256` com as duas impressões separadas por vírgula.
-4. Conferir que https://coralvillage.com.br/.well-known/assetlinks.json responde com o pacote e as duas impressões. Sem isso, o app abre com uma barra de endereço do Chrome no topo.
+As impressões SHA-256 ficam em `TENANT.androidImpressoes`, no `src/index.js`: as três da assinatura da Google (Play Console > Assinatura de apps > Copiar todas as impressões digitais do certificado) e a da chave de upload. São dados públicos. Ficam no código porque uma variável de texto criada no painel da Cloudflare pode ser sobrescrita no deploy seguinte.
+
+1. Depois de publicar, conferir que https://coralvillage.com.br/.well-known/assetlinks.json responde com o pacote e as quatro impressões. Sem isso, o app abre com uma barra de endereço do Chrome no topo.
+2. Depois do primeiro envio do `.aab`, conferir se as impressões na Play continuam as mesmas. Se a Google trocar a chave, acrescentar a nova.
 
 ### 5. Teste fechado (obrigatório na conta pessoal)
 
 A Google só libera a produção para conta pessoal nova depois de **12 testadores** inscritos no teste fechado por **14 dias seguidos**.
+
+Em 08/12/2026 a versão 1 (1.0.0) foi publicada no **teste interno**, ainda sem testadores. No teste fechado (faixa Alpha, só Brasil), o rascunho da versão está montado e espera as declarações do passo 7. Quem entra no teste interno não recebe o fechado, e só o fechado conta para os 14 dias: usar o interno só para a conferência do João.
 
 1. **Testar e lançar > Testes > Teste fechado**: criar a faixa, enviar o `.aab` e adicionar a lista de e-mails dos testadores (contas Google).
 2. Mandar o link de inscrição para moradores voluntários e para a gestão. Precisam ser 12 que aceitem e mantenham o app instalado.
@@ -89,7 +99,7 @@ A Google só libera a produção para conta pessoal nova depois de **12 testador
 | Campo | Conteúdo |
 |---|---|
 | Descrição curta (até 80 caracteres) | Reservas, encomendas, comunicados e chamados do Coral Village Residence. |
-| Ícone 512x512 | `icon-512.png` |
+| Ícone 512x512 | `icon-maskable-512.png` (o `icon-512.png` tem cantos transparentes, que a Play mostra em preto) |
 | Imagem de destaque 1024x500 | `imagens/app/destaque-play.png` |
 | Capturas de celular | `imagens/app/tela-*.png` (vale acrescentar capturas do painel logado, tiradas no celular; nenhuma com rosto, nome ou documento de pessoa real) |
 | Política de privacidade | https://coralvillage.com.br/privacidade |
@@ -107,15 +117,30 @@ Descrição completa sugerida:
 > A portaria do condomínio usa o mesmo app para registrar encomendas e visitantes.
 >
 > O acesso à área do morador é liberado pela administração do condomínio.
+>
+> O app é destinado a moradores, proprietários e funcionários do condomínio com 18 anos ou mais. Não há cobrança para instalar nem para usar.
 
 ### 7. Formulários obrigatórios da Play Console
 
+Situação em 08/12/2026, em Política > Conteúdo do app (nada foi enviado para revisão):
+
+| Declaração | Situação |
+|---|---|
+| Política de Privacidade, Anúncios, Apps governamentais, Apps de saúde, ID de publicidade, Recursos financeiros | Concluídas |
+| Segurança dos dados | Preenchida; a Play só aceita o envio depois de Público-alvo |
+| Detalhes do login | Falta o login de morador de teste |
+| Público-alvo e conteúdo | Só abre depois de Detalhes do login; responder 18 anos ou mais |
+| Classificações de conteúdo | Falta aceitar os termos da IARC e responder |
+| Status de comerciante | Falta a declaração do titular da conta |
+
+Categoria (Estilo de vida), e-mail da administração e site já estão nas Configurações da loja.
+
 - **Acesso ao app**: o app exige login. Criar um login de morador só para a revisão da Google (papel `morador`, numa unidade de teste) e informar e-mail e senha no formulário. Não entregar login de portaria, que abre fotos e documentos de visitantes reais: nas instruções ao revisor, dizer que essa função é restrita a funcionários.
-- **Segurança dos dados**: declarar coleta de nome, e-mail, telefone, CPF, fotos (morador, etiqueta de encomenda), placas de veículos, mensagens (chamados e ocorrências), informações financeiras (cobranças do condomínio) e dados de uso. Dados criptografados em trânsito; exclusão a pedido pelo canal de privacidade.
-- **Segurança dos dados, registro de visitantes**: a Google pede que se declare também o que é coletado pelo site que o app abre. Com o módulo ligado, acrescentar fotos (rosto de visitantes, tiradas pela portaria), nome de visitantes e "outras informações pessoais" (número do documento). Finalidade: funcionamento do app e segurança. Sem compartilhamento com terceiros (Supabase e Cloudflare são prestadores). Esses dados são apagados 90 dias depois da última visita. Se o app sair antes de o módulo ser ligado, atualizar o formulário no dia em que ligar; não precisa de novo pacote.
+- **Segurança dos dados**: declarados nome, e-mail, ID de usuário, endereço (unidade), telefone, outras informações (CPF, documento, placa), cobranças, perguntas ao Coral Assist, fotos, vídeos, áudios, arquivos, interações no app, textos de chamados e ocorrências e identificador do aparelho (avisos). Nada compartilhado com terceiros: Supabase, Cloudflare, OpenAI, Resend e Meta foram tratados como prestadores. Dados criptografados em trânsito; exclusão a pedido pelo canal de privacidade.
+- **Segurança dos dados, registro de visitantes**: a Google pede que se declare também o que é coletado pelo site que o app abre. Os tipos usados pelo módulo (nome, foto e número do documento) já estão na declaração. Rever o formulário se o portal passar a coletar outro tipo de dado.
 - **Exclusão de conta**: obrigatória porque o portal aceita pedido de cadastro. Link para o formulário: https://coralvillage.com.br/privacidade#excluir-conta. Dentro do app, o caminho é Minha unidade > Excluir minha conta.
 - **Classificação de conteúdo**: questionário IARC (app de utilidade, sem conteúdo sensível).
-- **Público-alvo**: 18 anos ou mais.
+- **Público-alvo**: 18 anos ou mais. O texto está em `pag_termos.py` (https://coralvillage.com.br/termos), e o cadastro pede a declaração de maioridade.
 - **Anúncios**: não contém anúncios.
 
 ## Câmera
