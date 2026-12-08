@@ -36,6 +36,16 @@ db/.env
 rag/.env
 rag/corpus/
 
+# App Android (o projeto e os pacotes são gerados; a chave nunca entra aqui)
+!/app-android/
+app-android/projeto/
+app-android/saida/
+*.p12
+*.jks
+*.keystore
+*.aab
+*.apk
+
 # Logo e ícones
 !/logo*.svg
 !/logo.png

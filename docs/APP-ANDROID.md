@@ -7,7 +7,7 @@ O app é uma TWA (Trusted Web Activity): um app Android que abre o próprio port
 | Item | Valor | Observação |
 |---|---|---|
 | Pacote | `br.com.coralvillage.app` | Não muda depois de publicado |
-| Nome | Coral Village Residence | Nome na loja e embaixo do ícone |
+| Nome | Coral Village Residence | Nome na loja e embaixo do ícone, onde o Android pode cortar para "Coral Village…" |
 | Conta da Play | Conta pessoal do João | Exige teste fechado com 12 testadores por 14 dias antes da produção |
 | Abre em | `/painel` | Sem login, o painel leva para `/entrar` |
 | Domínio | `coralvillage.com.br` | Ligado ao app pelo `/.well-known/assetlinks.json` |
@@ -27,35 +27,47 @@ O app é uma TWA (Trusted Web Activity): um app Android que abre o próprio port
 
 ## Passo a passo
 
-### 1. Publicar o site com estas mudanças
+### 1. Versão de teste
 
-Commit e push como de costume. Depois, conferir em https://www.pwabuilder.com que o relatório de `https://coralvillage.com.br` não aponta erro no manifest nem no service worker.
+O projeto Android é gerado pelo Bubblewrap, a ferramenta da Google para TWA, a partir de `app-android/twa-manifest.json` (nome, cores, versão e atalhos). `app-android/projeto/` e `app-android/saida/` são gerados e ficam fora do git: não editar à mão.
 
-### 2. Gerar o pacote Android no PWABuilder
+```bash
+bash /Users/joaosena/Projetos/coral-village-residence/app-android/montar.sh teste
+```
 
-Em https://www.pwabuilder.com, informar `https://coralvillage.com.br`, escolher **Package for stores > Android > Generate package** e preencher:
+O arquivo sai em `app-android/saida/coral-1.0.0-1-teste.apk` e pode ser instalado em qualquer Android, autorizando a instalação fora da loja. Ele abre com a barra de endereço no topo, porque a chave de teste não está ligada ao domínio. Desinstalar antes de instalar a versão da Play: as chaves são diferentes.
 
-| Campo | Valor |
-|---|---|
-| Package ID | `br.com.coralvillage.app` |
-| App name | Coral Village Residence |
-| Launcher name | Coral Village Residence |
-| App version / version code | `1.0.0` / `1` |
-| Host | `coralvillage.com.br` |
-| Start URL | `/painel` |
-| Theme color / Background color | `#E8604C` / `#FBF6F2` |
-| Status bar / Navigation bar | `#E8604C` / `#FBF6F2` |
-| Icon / Maskable icon | `https://coralvillage.com.br/icon-512.png` / `https://coralvillage.com.br/icon-maskable-512.png` |
-| Display mode | Standalone |
-| Notifications | ligado (o portal já usa notificações push) |
-| Signing key | **Create new** |
+Testado em 08/12/2026 em celular simulado (Android 15): abertura, tela de login, os quatro atalhos no menu do ícone (abertos Reservar e Coral Assist), botão voltar, aviso sem conexão, modo escuro e a variante compactada da loja. A tela cheia foi vista com uma opção de teste do Chrome que dispensa a ligação com o domínio. Falta testar num celular de verdade: login, câmera e notificações.
 
-O PWABuilder entrega um `.zip` com o `.aab` (o arquivo que vai para a Play), o arquivo de chave (`.keystore`) e um texto com as senhas da chave. **Guarde a chave e as senhas fora do repositório e com cópia** (gerenciador de senhas ou cofre): sem elas, não dá para enviar atualizações do app; com a assinatura pela Play ativada, a Google consegue trocar a chave de upload, mas só por solicitação ao suporte.
+### 2. Chave e pacote oficial
 
-### 3. Criar a conta de desenvolvedor e o app
+A chave é criada uma vez só, pelo João, que escolhe a senha:
 
-1. https://play.google.com/console/signup, conta pessoal, taxa única de US$ 25 e verificação de identidade.
-2. **Criar app**: nome Coral Village Residence, idioma Português (Brasil), tipo App, gratuito.
+```bash
+bash /Users/joaosena/Projetos/coral-village-residence/app-android/montar.sh chave
+```
+
+Ela fica em `~/Chaves/coral-village/coral-upload.p12`, fora do repositório. **Guardar uma cópia fora do computador e a senha no gerenciador de senhas.** Sem a chave não dá para enviar atualizações; com a assinatura pela Play ativada, a Google troca a chave de upload, mas só por solicitação.
+
+Depois, o pacote da loja:
+
+```bash
+bash /Users/joaosena/Projetos/coral-village-residence/app-android/montar.sh oficial
+```
+
+Sai em `app-android/saida/coral-1.0.0-1.aab`, e a tela mostra a impressão SHA-256 da chave de upload.
+
+Para enviar uma atualização do pacote, aumentar `appVersionCode` (sempre) e `appVersion` em `twa-manifest.json`. Mudança no site não precisa de pacote novo; nome, ícone, cores e atalhos do app precisam.
+
+Em outro computador: Node, SDK do Android com a plataforma 36, JDK 17 (caminho em `CORAL_JAVA_HOME`) e o Bubblewrap:
+
+```bash
+npm install --prefix ~/.bubblewrap/cli --ignore-scripts @bubblewrap/cli@1.28.1
+```
+
+### 3. Criar o app na Play Console
+
+A conta já existe (pessoal, do João) e está ativa. **Criar app**: nome Coral Village Residence, idioma Português (Brasil), tipo App, gratuito. O app sai publicado em nome do titular da conta; combinar isso com o síndico antes.
 
 ### 4. Ligar o domínio ao app
 
@@ -108,7 +120,7 @@ Descrição completa sugerida:
 
 ## Câmera
 
-A permissão de câmera é pedida pelo Chrome para o site, e o pacote não deve precisar declará-la. Conferir no relatório do PWABuilder e, com o app instalado no celular, tirar uma foto na aba Visitantes com um login de portaria.
+A permissão de câmera é pedida pelo Chrome para o site, e o pacote não deve precisar declará-la. O pacote gerado não a declara: só pede a de notificações. Com o app instalado no celular, tirar uma foto na aba Visitantes com um login de portaria.
 
 ## Depois: App Store
 

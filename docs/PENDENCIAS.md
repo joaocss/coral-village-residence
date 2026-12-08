@@ -11,6 +11,7 @@ Atualizado em 08/12/2026. Para retomar o trabalho, comece por aqui.
 | Fotos novas: galeria com 12 fotos, piscina, entrada, capas dos blocos Capri e Maldivas | No ar |
 | Coral Assist | Reingerido; `db/rag-peso-complementar.sql` aplicado em 08/12 (90 trechos complementares de 1.096). Testado no ar: car wash das 8h às 20h e nota fiscal da churrasqueira |
 | Preparação do app Android (manifest, ícone maskable, offline, atalhos, assetlinks) | No ar |
+| App Android (`app-android/`) | Versão de teste pronta; falta a chave oficial e a Play |
 | Troca do chat para o Claude Opus 5.5 | Pronta na branch local `ia-claude`, sem push |
 | Correções médias (limites de IA e tamanho, push, cron, erros) | No ar (commit `1c7f6bf`) |
 | Registro de visitantes na portaria | No ar e aplicado no Supabase, com o módulo desligado; falta o que está abaixo |
@@ -68,7 +69,7 @@ Nova análise de segurança em `docs/ANALISE-SEGURANCA-2026-11-28.md`, com as co
 
 ## Pendências que dependem do João
 
-1. **App Android**: seguir `docs/APP-ANDROID.md`; não depende do registro de visitantes e pode começar já (PWABuilder, conta da Play, teste fechado com 12 testadores por 14 dias, variável `ANDROID_SHA256` na Cloudflare).
+1. **App Android**: versão de teste pronta e conferida em celular simulado em 08/12. Próximos passos, em `docs/APP-ANDROID.md`: testar login, câmera e notificações num celular de verdade, criar a chave oficial, gerar o pacote, criar o app na Play, fazer o teste fechado com 12 testadores por 14 dias e cadastrar `ANDROID_SHA256` na Cloudflare.
 2. **Cloudflare, Branch control**: comando de deploy das branches que não são de produção como `npx wrangler versions upload`. Hoje qualquer push publica no site.
 3. **Conta de teste** `teste-cadastro-fechado@example.invalid` no Supabase (Authentication > Users): apagar.
 4. **Taxa da confraria**: decidir entre "sem taxa" (quadro de horários do site) e a regra do comunicado da enquete (primeira reserva de fim de semana grátis, segunda em 60 dias por R$ 79,00). Depois alinhar `rag/fatos/areas-comuns-horarios.md` e o site.
