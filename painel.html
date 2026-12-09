@@ -162,9 +162,11 @@
     display:flex; align-items:center; justify-content:center; font-weight:600; color:var(--suave); }
   .vs-foto.grande { width:112px; height:112px; font-size:12.5px; text-align:center; line-height:1.3; padding:6px; }
   img.vs-foto { cursor:zoom-in; padding:0 !important; }
-  #vs-ampliada { border:none; border-radius:14px; padding:16px; max-width:min(92vw,640px); text-align:center; }
-  #vs-ampliada::backdrop { background:rgba(16,51,61,.7); }
+  #vs-ampliada, #vs-rec-conf { border:none; border-radius:14px; padding:16px; max-width:min(92vw,640px); text-align:center; }
+  #vs-ampliada::backdrop, #vs-rec-conf::backdrop { background:rgba(16,51,61,.7); }
   #vs-ampliada img { display:block; max-width:100%; max-height:70vh; margin:0 auto 10px; border-radius:10px; }
+  #vs-rec-conf img { display:block; max-width:100%; max-height:50vh; margin:0 auto 10px; border-radius:10px; }
+  .vs-acoes { display:flex; flex-wrap:wrap; gap:8px; }
   .vs-alerta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
   .vs-conta { display:inline-block; min-width:20px; margin-left:6px; padding:1px 6px; border-radius:10px; background:#e3e8e7; color:#17303a;
     font-size:12px; font-weight:600; text-align:center; }
@@ -181,7 +183,8 @@
   .vs-check input { width:20px; height:20px; flex:none; }
   #vs-prev { width:120px; height:120px; object-fit:cover; border-radius:12px; background:#eef1f0; }
   @media (max-width:560px){ .vs-dentro .vs-item { flex-wrap:wrap; } .vs-dentro .vs-item > button, .vs-dentro .vs-item > .vs-opcoes { width:100%; }
-    .vs-dentro .vs-opcoes button { flex:1; } }
+    .vs-dentro .vs-opcoes button { flex:1; }
+    .vs-rec-item { flex-wrap:wrap; } .vs-rec-item > .vs-acoes { width:100%; } .vs-rec-item .vs-acoes button { flex:1; } }
 </style>
 </head>
 <body>
@@ -1680,6 +1683,11 @@
       <div class="cartao" id="vsm-wrap" style="display:none;margin-top:16px">
         <h2 style="font-size:17px;margin:0 0 4px">Visitas na minha unidade</h2>
         <p class="sub" style="margin:0 0 8px">Entradas registradas pela portaria nos últimos 30 dias. Não reconhece uma visita? Fale com a portaria.</p>
+        <div id="vsm-rec" style="display:none">
+          <div class="vs-grupo">Liberados como recorrentes</div>
+          <div id="vsm-rec-lista"></div>
+          <p class="sub" style="font-size:12.5px;margin:6px 0 10px">Entram sem nova liberação até a data indicada. Para encerrar antes, fale com a portaria.</p>
+        </div>
         <div class="mon-tabwrap"><table id="tab-vsm"><tbody></tbody></table></div>
         <div id="sem-vsm" class="vazio">Nenhuma visita nos últimos 30 dias.</div>
       </div>
@@ -1699,6 +1707,15 @@
       </div>
       <dialog id="vs-ampliada" aria-label="Foto do visitante"><img alt=""><p id="vs-ampliada-nome" style="margin:0 0 10px;font-weight:600"></p>
         <button type="button" class="acao vs-btn" id="vs-ampliada-fechar">Fechar</button></dialog>
+      <dialog id="vs-rec-conf" aria-label="Confirmar a entrada do recorrente"><img alt="" style="display:none">
+        <p id="vs-rec-conf-nome" style="margin:0;font-weight:600"></p>
+        <p class="sub" id="vs-rec-conf-txt" style="margin:4px 0 10px"></p>
+        <div class="campo" style="text-align:left"><label for="vs-rec-conf-acomp">Acompanhantes</label><input id="vs-rec-conf-acomp" type="number" inputmode="numeric" min="0" max="20" value="0"></div>
+        <p class="msg" id="vs-rec-conf-msg" role="status"></p>
+        <div class="vs-acoes" style="justify-content:center">
+          <button type="button" class="acao vs-btn" id="vs-rec-conf-ok">Confirmar entrada</button>
+          <button type="button" class="acao vs-btn" id="vs-rec-conf-nao" style="background:var(--suave)">Cancelar</button>
+        </div></dialog>
 
       <div class="cartao" style="margin-bottom:16px">
         <div id="vs-busca-wrap">
@@ -1781,12 +1798,25 @@
             <div class="campo"><label for="vs-saida">Saiu em (se já saiu)</label><input id="vs-saida" type="datetime-local"></div>
           </div>
 
+          <div id="vs-rec-novo-wrap" style="display:none">
+            <label class="vs-check"><input type="checkbox" id="vs-rec-novo"> Vem com frequência: guardar como recorrente desta unidade</label>
+            <div class="campo" id="vs-rec-novo-ate-wrap" style="display:none"><label for="vs-rec-novo-ate">Recorrente válido até (no máximo 90 dias)</label><input id="vs-rec-novo-ate" type="date"></div>
+          </div>
+
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
             <button class="acao vs-btn" id="vs-registrar">Registrar entrada</button>
             <button class="acao vs-btn" id="vs-cancelar" style="background:var(--suave)">Cancelar</button>
           </div>
           <p class="msg" id="vs-msg" role="status"></p>
         </div>
+      </div>
+
+      <!-- Só aparece com db/visitas-recorrentes.sql aplicado -->
+      <div class="cartao" id="vs-rec" style="display:none;margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Recorrentes <span id="vs-rec-n"></span></h2>
+        <p class="sub" style="margin:0">Quem vem com frequência e já está autorizado pela unidade. Confira a foto e registre a entrada sem redigitar.</p>
+        <p class="msg" id="vs-rec-msg" role="status" style="margin:0"></p>
+        <div id="vs-rec-lista"></div>
       </div>
 
       <div id="vs-ficha"></div>
@@ -6630,7 +6660,7 @@
     var VS_CONDOMINIO = "condominio";
     var VS_TIPOS = { visitante: "Visitante", prestador: "Prestador", entrega: "Entrega" };
     var VS_MEIOS = { interfone: "interfone", telefone: "telefone", whatsapp: "WhatsApp", presencial: "pessoalmente",
-      pre_autorizacao: "autorização no portal", administracao: "administração" };
+      pre_autorizacao: "autorização no portal", administracao: "administração", recorrente: "cadastro de recorrente" };
     var VS_ART13 = "Entregador não entra (Regimento, art. 13). A encomenda fica na portaria: use a aba Encomendas. Registre aqui só a exceção autorizada pelo síndico ou pela administração.";
     var VS_CAMPOS_PESSOA = "id,nome,documento_tipo,documento_numero,menor,foto_caminho,sem_foto_motivo,ultima_visita_em";
 
@@ -6715,6 +6745,9 @@
       $("vs-menor").addEventListener("change", vsAjustarForm);
       $("vs-liberou").addEventListener("input", function () { VS_MORADOR_ID = null; vsPressionar("vs-moradores", null); });
       $("vs-tardio").addEventListener("change", vsAjustarForm);
+      $("vs-rec-novo").addEventListener("change", vsAjustarForm);
+      $("vs-rec-conf-ok").addEventListener("click", vsRecEntrar);
+      $("vs-rec-conf-nao").addEventListener("click", function () { VS_REC_ATUAL = null; $("vs-rec-conf").close(); });
       $("vs-doc").addEventListener("change", vsProcurarDocumento);
       $("vs-foto-btn").addEventListener("click", function () { $("vs-foto").click(); });
       $("vs-foto").addEventListener("change", function () { const f = this.files[0]; this.value = ""; if (f) vsUsarFoto(f); });
@@ -6734,11 +6767,12 @@
       }
       // Mantém "Dentro agora", a conferência e o alerta das 18h em dia. Na portaria, em qualquer aba.
       setInterval(function () {
-        if (!document.hidden && (PERFIL.papel === "portaria" || $("bloco-visitas").classList.contains("mostrar"))) vsCarregarDentro();
+        if (document.hidden || !(PERFIL.papel === "portaria" || $("bloco-visitas").classList.contains("mostrar"))) return;
+        vsCarregarDentro(); vsCarregarRecorrentes();
       }, 60000);
       VS_INICIADO = true;
       if ($("bloco-visitas").classList.contains("mostrar")) $("vs-busca").focus();
-      await vsCarregarDentro(); await vsCarregarHistorico();
+      await vsCarregarDentro(); await vsCarregarRecorrentes(); await vsCarregarHistorico();
     }
 
     // ---- Busca ----
@@ -6771,7 +6805,12 @@
         if (vistos[p.id]) return false; vistos[p.id] = 1; return true; }).slice(0, 8);
       const auts = (r[2].data || []).filter(function (a) {
         return vsAutorizacaoVale(a) && ((a.codigo || "").toUpperCase() === doc || (nome.length > 1 && normNome(a.nome).indexOf(nome) > -1)); }).slice(0, 8);
+      const palavras = nome.split(" ").filter(Boolean);
+      const recs = VS_RECS.filter(function (x) {
+        const p = x.pessoas_visitantes || {}, n = normNome(p.nome);
+        return (nome.length > 1 && palavras.every(function (w) { return n.indexOf(w) > -1; })) || (/\d/.test(doc) && p.documento_numero === doc); }).slice(0, 8);
       let h = "";
+      if (recs.length) h += '<div class="vs-grupo">Recorrentes</div>' + recs.map(vsRecHtml).join("");
       if (auts.length) h += '<div class="vs-grupo">Autorizados pelo morador</div>' + auts.map(function (a) {
         return '<div class="vs-item"><div class="vs-dados"><b>' + esc(a.nome) + "</b>" + esc((a.unidades && a.unidades.identificador) || "Sem unidade") +
           ", " + VS_TIPOS[a.tipo].toLowerCase() + ", código " + esc(a.codigo || "não informado") +
@@ -6781,7 +6820,7 @@
       if (pessoas.length) h += '<div class="vs-grupo">Já vieram</div>' + pessoas.map(function (p) { return vsPessoaHtml(p, "Registrar"); }).join("");
       if (!h) h = '<div class="vazio">Ninguém encontrado com "' + esc(termo) + '".</div>';
       caixa.innerHTML = h;
-      vsCarregarFotos(caixa);
+      vsCarregarFotos(caixa); vsLigarRecorrentes(caixa);
       caixa.querySelectorAll("[data-vsaut]").forEach(function (b) {
         b.addEventListener("click", function () { vsUsarAutorizacao(auts.find(function (a) { return String(a.id) === b.dataset.vsaut; })); }); });
       caixa.querySelectorAll("[data-vspes]").forEach(function (b) {
@@ -6815,8 +6854,8 @@
       vsPararWebcam(); vsLimparFoto(); vsMsg("vs-msg", ""); vsMsg("vs-foto-msg", ""); vsMsg("vs-busca-msg", "");
       VS_AUT = aut || null; VS_MORADOR_ID = null;
       $("vs-busca-wrap").style.display = "none"; $("vs-form").style.display = "block";
-      ["vs-conferido", "vs-tardio"].forEach(function (id) { $(id).checked = false; });
-      ["vs-liberou", "vs-obs", "vs-entrada", "vs-saida", "vs-meio"].forEach(function (id) { $(id).value = ""; });
+      ["vs-conferido", "vs-tardio", "vs-rec-novo"].forEach(function (id) { $(id).checked = false; });
+      ["vs-liberou", "vs-obs", "vs-entrada", "vs-saida", "vs-meio", "vs-rec-novo-ate"].forEach(function (id) { $(id).value = ""; });
       $("vs-acomp").value = "0"; $("vs-parecidos").innerHTML = "";
       vsPreencherPessoa(pessoa, (aut && aut.nome) || nome || "", aut ? vsNormDoc(aut.documento) : "");
       VS_TIPO = aut ? aut.tipo : "visitante";
@@ -6936,6 +6975,13 @@
       $("vs-obs-rot").textContent = entrega ? "Justificativa" : "Observação (opcional)";
       $("vs-tardio-wrap").style.display = $("vs-tardio").checked ? "grid" : "none";
       if ($("vs-tardio").checked && !$("vs-entrada").value) $("vs-entrada").value = vsLocal().slice(0, 16).replace(" ", "T");
+      // Recorrente: só para unidade, com foto; entregador e menor ficam de fora (o banco confere).
+      const podeRec = VS_REC_ON && !entrega && !cond && !menor;
+      if (!podeRec) $("vs-rec-novo").checked = false;
+      $("vs-rec-novo-wrap").style.display = podeRec ? "block" : "none";
+      $("vs-rec-novo-ate-wrap").style.display = $("vs-rec-novo").checked ? "block" : "none";
+      $("vs-rec-novo-ate").min = vsHoje(); $("vs-rec-novo-ate").max = vsHoje(90);
+      if ($("vs-rec-novo").checked && !$("vs-rec-novo-ate").value) $("vs-rec-novo-ate").value = vsHoje(90);
     }
 
     // ---- Foto ----
@@ -7001,6 +7047,11 @@
         if (!$("vs-entrada").value) return ["vs-entrada", "Informe quando a pessoa entrou."];
         if ($("vs-saida").value && $("vs-saida").value < $("vs-entrada").value) return ["vs-saida", "A saída não pode ser antes da entrada."];
       }
+      if ($("vs-rec-novo").checked) {
+        if (!VS_BLOB && !(VS_PESSOA && VS_PESSOA.foto_caminho)) return ["vs-foto-btn", "Recorrente precisa de foto. Tire a foto ou desmarque Vem com frequência."];
+        const ate = $("vs-rec-novo-ate").value;
+        if (!ate || ate < vsHoje() || ate > vsHoje(90)) return ["vs-rec-novo-ate", "A validade do recorrente vai de hoje a no máximo 90 dias."];
+      }
       return null;
     }
     async function vsRegistrar() {
@@ -7061,15 +7112,25 @@
       const v = await sb.from("visitas").insert(visita).select("id").single();
       if (v.error) throw v.error;
 
+      // (d) Recorrente: vale a liberação desta entrada. Se falhar, a entrada continua registrada.
+      let sufixo = "", recErro = null;
+      if ($("vs-rec-novo").checked) {
+        const ate = $("vs-rec-novo-ate").value;
+        recErro = (await sb.from("visitantes_recorrentes").insert({ pessoa_id: VS_PESSOA.id, unidade_id: uid, tipo: VS_TIPO,
+          autorizado_por_nome: visita.liberado_por_nome, autorizado_por_morador_id: VS_MORADOR_ID, autorizacao_meio: visita.liberacao_meio, valido_ate: ate })).error;
+        sufixo = !recErro ? " Recorrente salvo até " + dataBR(ate) + "." : " O recorrente não foi salvo: " +
+          (recErro.code === "23505" ? "esta pessoa já é recorrente nesta unidade." : recErro.code === "P0001" ? recErro.message : "tente de novo pela próxima entrada.");
+      }
+
       const nome = VS_PESSOA.nome, uni = UNIDADES.find(function (u) { return u.id === uid; }), eraAut = !!VS_AUT;
-      const ok = "Entrada de " + nome + " registrada" + (uni ? " para " + uni.identificador : "") + ".";
-      vsFecharForm(); vsMsg("vs-busca-msg", ok, "ok"); $("vs-busca").focus();
-      vsCarregarDentro(); vsCarregarHistorico();
+      const ok = "Entrada de " + nome + " registrada" + (uni ? " para " + uni.identificador : "") + "." + sufixo;
+      vsFecharForm(); vsMsg("vs-busca-msg", ok, recErro ? "err" : "ok"); $("vs-busca").focus();
+      vsCarregarDentro(); vsCarregarHistorico(); if (sufixo) vsCarregarRecorrentes();
       if (eraAut) carregarVisitantes();
       // Aviso ao morador: se falhar, o registro continua valendo.
       if (uid && !tardio) api("/api/visita/avisar", "POST", { visita_id: v.data.id }).then(function (r) {
         if (!r.ok || $("vs-busca-msg").textContent !== ok) return;
-        vsMsg("vs-busca-msg", ok + (r.dados && r.dados.avisados ? " Morador avisado no celular." : " Ninguém da unidade recebe avisos no celular."), "ok");
+        vsMsg("vs-busca-msg", ok + (r.dados && r.dados.avisados ? " Morador avisado no celular." : " Ninguém da unidade recebe avisos no celular."), recErro ? "err" : "ok");
       }).catch(function () {});
     }
     // Vinda da lista de autorizações da aba de encomendas ou da busca.
@@ -7100,7 +7161,7 @@
       if (seq !== VS_SEQ_DENTRO) return;
       if (error) { vsMsg("vs-dentro-msg", vsSemRede(error) ? "Sem conexão: a lista pode estar desatualizada." : "Não foi possível atualizar a lista: " + error.message, "err"); return; }
       vsMsg("vs-dentro-msg", "");
-      VS_DENTRO = data || []; vsRenderDentro(); vsRenderPlantao();
+      VS_DENTRO = data || []; vsRenderDentro(); vsRenderPlantao(); vsRenderRecorrentes();
     }
     // Só troca o que mudou: a atualização automática não pisca as fotos nem tira o botão do dedo.
     function vsTrocarHtml(id, html) {
@@ -7190,15 +7251,148 @@
           '<button class="acao vs-btn" data-vssaida="' + v.id + '">Registrar saída</button></div>';
       }).join(""))) return;
       caixa.querySelectorAll("[data-vssaida]").forEach(function (b) {
+        b.addEventListener("click", function () { vsRegistrarSaida(b, b.dataset.vssaida, "vs-dentro-msg"); }); });
+    }
+    // A hora que vale é a do banco; a do aparelho vai só como pedido.
+    async function vsRegistrarSaida(b, visitaId, msgId) {
+      b.disabled = true;
+      const { data, error } = await sb.from("visitas").update({ saida_em: new Date().toISOString() })
+        .eq("id", visitaId).is("saida_em", null).select("id");
+      if (error) { b.disabled = false; vsMsg(msgId, vsErro(error), "err"); return; }
+      await vsCarregarDentro();
+      vsMsg(msgId, data && data.length ? "Saída registrada." : "A saída já tinha sido registrada em outro aparelho.", "ok");
+      vsCarregarHistorico();
+    }
+
+    // ---- Recorrentes: quem vem com frequência (db/visitas-recorrentes.sql) ----
+    // Sem a migration a consulta falha, VS_REC_ON fica falso e a aba segue como antes.
+    var VS_REC_ON = false, VS_RECS = [], VS_REC_ATUAL = null, VS_REC_DA_BUSCA = false;
+    var VS_SELECT_REC = "id,pessoa_id,unidade_id,tipo,autorizado_por_nome,autorizacao_meio,valido_ate,observacao,pessoas_visitantes(id,nome,foto_caminho,documento_numero),unidades(identificador)";
+    function vsHoje(dias) { return vsLocal(Date.now() + (dias || 0) * 86400000).slice(0, 10); }
+    function vsRecUnidade(r) { return r.unidades ? r.unidades.identificador : "Unidade"; }
+    function vsRecDentro(r) { return VS_DENTRO.find(function (v) { return v.pessoa_id === r.pessoa_id && v.unidade_id === r.unidade_id; }); }
+    async function vsCarregarRecorrentes() {
+      const { data, error } = await sb.from("visitantes_recorrentes").select(VS_SELECT_REC).is("encerrado_em", null).limit(500);
+      if (error) { if (VS_REC_ON) vsMsg("vs-rec-msg", vsSemRede(error) ? "Sem conexão: a lista pode estar desatualizada." : "Não foi possível atualizar os recorrentes.", "err"); return; }
+      VS_REC_ON = true;
+      VS_RECS = (data || []).sort(function (a, b) {
+        return normNome((a.pessoas_visitantes || {}).nome).localeCompare(normNome((b.pessoas_visitantes || {}).nome)); });
+      vsRenderRecorrentes();
+    }
+    function vsRecHtml(r) {
+      const p = r.pessoas_visitantes || {}, vencido = r.valido_ate < vsHoje(), dentro = vsRecDentro(r);
+      const dias = Math.round((new Date(r.valido_ate + "T00:00:00Z") - new Date(vsHoje() + "T00:00:00Z")) / 86400000);
+      const selo = vencido ? "Vencido em " + dataBR(r.valido_ate) : dias === 0 ? "Vence hoje" : dias <= 7 ? "Vence em " + dias + (dias === 1 ? " dia" : " dias") : "";
+      return '<div class="vs-item vs-rec-item' + (vencido ? " alerta" : "") + '">' + vsFotoHtml(p) + '<div class="vs-dados"><b>' + esc(p.nome) + "</b>" +
+        esc(vsRecUnidade(r)) + ", " + VS_TIPOS[r.tipo].toLowerCase() + ", recorrente até " + dataBR(r.valido_ate) +
+        "<br>Autorizado por " + esc(r.autorizado_por_nome) + (dentro ? "<br>Dentro desde " + vsDataHora(dentro.entrada_em) : "") +
+        (selo ? '<br><span class="chip nao">' + selo + "</span>" : "") + '</div><div class="vs-acoes">' +
+        (dentro ? '<button class="acao vs-btn" data-vsrecsaida="' + dentro.id + '">Registrar saída</button>'
+          : vencido ? "" : '<button class="acao vs-btn" data-vsrecentrada="' + r.id + '">Entrada</button>') +
+        '<button class="acao vs-btn" style="background:var(--suave)" data-vsrecger="' + r.id + '">' + (vencido ? "Renovar" : "Renovar ou encerrar") + "</button></div></div>";
+    }
+    function vsRenderRecorrentes() {
+      $("vs-rec").style.display = VS_REC_ON ? "block" : "none";
+      if (!VS_REC_ON) return;
+      $("vs-rec-n").textContent = VS_RECS.length ? "(" + VS_RECS.length + ")" : "";
+      if (!vsTrocarHtml("vs-rec-lista", VS_RECS.length ? VS_RECS.map(vsRecHtml).join("")
+        : '<div class="vazio">Nenhum recorrente. Para cadastrar, registre a entrada e marque Vem com frequência.</div>')) return;
+      vsLigarRecorrentes($("vs-rec-lista"));
+    }
+    // Os mesmos botões servem ao cartão e aos resultados da busca.
+    function vsLigarRecorrentes(raiz) {
+      const daBusca = raiz.id === "vs-resultados";
+      raiz.querySelectorAll("[data-vsrecentrada]").forEach(function (b) {
+        b.addEventListener("click", function () { vsRecConfirmar(Number(b.dataset.vsrecentrada), daBusca); }); });
+      raiz.querySelectorAll("[data-vsrecsaida]").forEach(function (b) {
         b.addEventListener("click", async function () {
-          b.disabled = true;
-          const { data, error } = await sb.from("visitas").update({ saida_em: new Date().toISOString() })
-            .eq("id", b.dataset.vssaida).is("saida_em", null).select("id");
-          if (error) { b.disabled = false; vsMsg("vs-dentro-msg", vsErro(error), "err"); return; }
-          await vsCarregarDentro();
-          vsMsg("vs-dentro-msg", data && data.length ? "Saída registrada." : "A saída já tinha sido registrada em outro aparelho.", "ok");
-          vsCarregarHistorico();
-        });
+          await vsRegistrarSaida(b, b.dataset.vsrecsaida, daBusca ? "vs-busca-msg" : "vs-rec-msg");
+          if (daBusca) { $("vs-busca").value = ""; $("vs-resultados").innerHTML = ""; VS_SEQ++; }
+        }); });
+      raiz.querySelectorAll("[data-vsrecger]").forEach(function (b) {
+        b.addEventListener("click", function () { vsRecGerenciar(Number(b.dataset.vsrecger), b.closest(".vs-item"), daBusca); }); });
+    }
+    // Entrada em dois toques: o segundo confirma que a pessoa é a da foto.
+    function vsRecConfirmar(id, daBusca) {
+      const r = VS_RECS.find(function (x) { return x.id === id; });
+      if (!r) return;
+      VS_REC_ATUAL = r; VS_REC_DA_BUSCA = !!daBusca;
+      const p = r.pessoas_visitantes || {}, d = $("vs-rec-conf"), img = d.querySelector("img");
+      img.removeAttribute("src"); img.style.display = "none";
+      $("vs-rec-conf-nome").textContent = p.nome || "";
+      $("vs-rec-conf-txt").textContent = vsRecUnidade(r) + ", " + VS_TIPOS[r.tipo].toLowerCase() + ". Autorizado por " + r.autorizado_por_nome +
+        " até " + dataBR(r.valido_ate) + ". Confira se é a pessoa da foto.";
+      $("vs-rec-conf-acomp").value = "0"; $("vs-rec-conf-ok").disabled = false; vsMsg("vs-rec-conf-msg", "");
+      if (p.foto_caminho) vsUrlsFotos([p.foto_caminho]).then(function (url) {
+        const u = url(p.foto_caminho);
+        if (u && VS_REC_ATUAL === r) { img.src = u; img.alt = "Foto de " + p.nome; img.style.display = "block"; }
+      }).catch(function () {});
+      if (!d.open) d.showModal();
+    }
+    async function vsRecEntrar() {
+      const r = VS_REC_ATUAL, ac = Number($("vs-rec-conf-acomp").value || 0);
+      if (!r) return;
+      if (!Number.isInteger(ac) || ac < 0 || ac > 20) { vsMsg("vs-rec-conf-msg", "Acompanhantes: de 0 a 20.", "err"); return; }
+      $("vs-rec-conf-ok").disabled = true; vsMsg("vs-rec-conf-msg", "Registrando…");
+      // Unidade, tipo e quem liberou são gravados pelo banco a partir do cadastro de recorrente.
+      const v = await sb.from("visitas").insert({ pessoa_id: r.pessoa_id, recorrente_id: r.id, unidade_id: r.unidade_id, tipo: r.tipo,
+        liberado_por_nome: r.autorizado_por_nome, liberacao_meio: "recorrente", acompanhantes: ac }).select("id").single();
+      if (v.error) {
+        $("vs-rec-conf-ok").disabled = false; vsMsg("vs-rec-conf-msg", vsErro(v.error), "err");
+        if (!vsSemRede(v.error)) vsCarregarRecorrentes(); // pode ter vencido ou sido encerrado em outro aparelho
+        return;
+      }
+      $("vs-rec-conf").close(); VS_REC_ATUAL = null;
+      const msgId = VS_REC_DA_BUSCA ? "vs-busca-msg" : "vs-rec-msg";
+      const ok = "Entrada de " + ((r.pessoas_visitantes || {}).nome || "recorrente") + " registrada para " + vsRecUnidade(r) + ".";
+      if (VS_REC_DA_BUSCA) { $("vs-busca").value = ""; $("vs-resultados").innerHTML = ""; VS_SEQ++; $("vs-busca").focus(); }
+      vsMsg(msgId, ok, "ok");
+      vsCarregarDentro(); vsCarregarHistorico();
+      // Aviso ao morador: se falhar, o registro continua valendo.
+      api("/api/visita/avisar", "POST", { visita_id: v.data.id }).then(function (a) {
+        if (!a.ok || $(msgId).textContent !== ok) return;
+        vsMsg(msgId, ok + (a.dados && a.dados.avisados ? " Morador avisado no celular." : " Ninguém da unidade recebe avisos no celular."), "ok");
+      }).catch(function () {});
+    }
+    // Renovar pede nova confirmação do morador; por isso os campos começam vazios.
+    function vsRecGerenciar(id, item, daBusca) {
+      const r = VS_RECS.find(function (x) { return x.id === id; });
+      if (!r || !item) return;
+      const nome = (r.pessoas_visitantes || {}).nome || "", msgId = daBusca ? "vs-busca-msg" : "vs-rec-msg";
+      item.innerHTML = '<div class="vs-dados" style="flex-basis:100%"><b>' + esc(nome) + "</b>" + esc(vsRecUnidade(r)) + ", recorrente até " + dataBR(r.valido_ate) +
+        ". Para renovar, confirme de novo com o morador.</div>" +
+        '<div class="linha-form" style="width:100%"><div class="campo"><label>Válido até (no máximo 90 dias)</label><input data-c="ate" type="date" min="' + vsHoje() + '" max="' + vsHoje(90) + '" value="' + vsHoje(90) + '"></div>' +
+        '<div class="campo"><label>Quem confirmou</label><input data-c="quem" type="text" maxlength="120" autocomplete="off" placeholder="Nome do morador"></div></div>' +
+        '<div class="campo" style="width:100%"><label>Como confirmou</label><select data-c="meio"><option value="">Escolha</option><option value="interfone">Interfone</option>' +
+        '<option value="telefone">Telefone</option><option value="whatsapp">WhatsApp</option><option value="presencial">Pessoalmente</option></select></div>' +
+        '<div class="vs-acoes" style="width:100%"><button class="acao vs-btn" data-c="renovar">Renovar</button>' +
+        '<button class="acao vs-btn" data-c="encerrar" style="background:#c0392b">Encerrar recorrente</button>' +
+        '<button class="acao vs-btn" data-c="fechar" style="background:var(--suave)">Fechar</button></div>';
+      item.style.flexWrap = "wrap";
+      const campo = function (c) { return item.querySelector('[data-c="' + c + '"]'); };
+      const refazer = async function (texto) {
+        VS_HTML["vs-rec-lista"] = null; await vsCarregarRecorrentes();
+        if (daBusca) await vsBuscar();
+        if (texto) vsMsg(msgId, texto, "ok");
+      };
+      const gravar = async function (reg, texto) {
+        item.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+        const { data, error } = await sb.from("visitantes_recorrentes").update(reg).eq("id", r.id).is("encerrado_em", null).select("id");
+        if (error) { item.querySelectorAll("button").forEach(function (b) { b.disabled = false; }); vsMsg(msgId, vsErro(error), "err"); return; }
+        await refazer(data && data.length ? texto : "Este recorrente já tinha sido encerrado em outro aparelho.");
+      };
+      campo("fechar").addEventListener("click", function () { refazer(""); });
+      campo("renovar").addEventListener("click", function () {
+        const ate = campo("ate").value, quem = campo("quem").value.trim(), meio = campo("meio").value;
+        if (!ate || ate < vsHoje() || ate > vsHoje(90)) { vsMsg(msgId, "A validade vai de hoje a no máximo 90 dias.", "err"); campo("ate").focus(); return; }
+        if (quem.length < 2) { vsMsg(msgId, "Informe o morador que confirmou.", "err"); campo("quem").focus(); return; }
+        if (!meio) { vsMsg(msgId, "Informe como o morador confirmou.", "err"); campo("meio").focus(); return; }
+        // O nome foi digitado: o vínculo com o cadastro do morador antigo deixa de valer.
+        gravar({ valido_ate: ate, autorizado_por_nome: quem, autorizacao_meio: meio, autorizado_por_morador_id: null }, "Recorrente de " + nome + " renovado até " + dataBR(ate) + ".");
+      });
+      campo("encerrar").addEventListener("click", function () {
+        if (!confirm("Encerrar o recorrente de " + nome + " em " + vsRecUnidade(r) + "?\n\nA pessoa volta a entrar pelo registro comum, com liberação a cada visita.")) return;
+        gravar({ encerrado_em: new Date().toISOString() }, "Recorrente de " + nome + " encerrado.");
       });
     }
     async function vsCarregarHistorico() {
@@ -7232,7 +7426,7 @@
     // ---- Correções: o banco guarda o valor anterior e o novo (db/visitas-correcoes.sql) ----
     var VS_CAMPOS = { pessoa: "Pessoa", unidade: "Unidade", tipo: "Tipo de visita", liberado_por: "Quem liberou", liberacao_meio: "Como liberou",
       acompanhantes: "Acompanhantes", documento_conferido: "Documento conferido", observacao: "Observação", entrada: "Entrada", saida: "Saída",
-      nome: "Nome", documento: "Documento", foto: "Foto", menor: "Menor de idade", preservar_ate: "Preservar até" };
+      nome: "Nome", documento: "Documento", foto: "Foto", menor: "Menor de idade", preservar_ate: "Preservar até", recorrente: "Recorrente" };
     function vsCorrecaoHtml(c) {
       const valor = function (v) {
         if (v == null || v === "") return "vazio";
@@ -7327,9 +7521,10 @@
       const r = await Promise.all([
         sb.from("pessoas_visitantes").select("*").eq("id", id).maybeSingle(),
         sb.from("visitas").select(vsSelect()).eq("pessoa_id", id).order("entrada_em", { ascending: false }).limit(20),
-        sb.from("visitantes_correcoes").select("*").eq("pessoa_id", id).order("id", { ascending: false }).limit(100)
+        sb.from("visitantes_correcoes").select("*").eq("pessoa_id", id).order("id", { ascending: false }).limit(100),
+        sb.from("visitantes_recorrentes").select("*,unidades(identificador)").eq("pessoa_id", id).order("id", { ascending: false }).limit(50)
       ]);
-      const p = r[0].data, visitas = r[1].data || [], correcoes = r[2].data || [];
+      const p = r[0].data, visitas = r[1].data || [], correcoes = r[2].data || [], recorrentes = r[3].data || [];
       if (!p) { caixa.innerHTML = '<div class="cartao" style="margin-bottom:16px"><p class="msg err">Não foi possível abrir a ficha.</p></div>'; return; }
       caixa.innerHTML = '<div class="cartao" style="margin-bottom:16px"><h2 style="font-size:17px;margin:0 0 8px">Ficha do visitante</h2>' +
         '<div class="vs-item">' + vsFotoHtml(p, true) + '<div class="vs-dados"><b>' + esc(p.nome) + "</b>Pessoa nº " + p.id + " (é assim que aparece na Auditoria)<br>" +
@@ -7344,6 +7539,12 @@
             "<br>" + (v.saida_em ? "Saída em " + vsDataHora(v.saida_em) + ", registrada por " + esc(v.saida_registrada_por_nome || "login sem nome") + (vsConstatada(v) ? " na conferência de plantão (a hora real não foi vista)" : "") : "Saída não registrada") +
             vsConferenciasLinhas(v).map(function (l) { return "<br>" + esc(l); }).join("") + '</div><button class="acao vs-btn" style="background:var(--suave)" data-vscorrigir="' + v.id + '">Corrigir visita</button></div>';
         }).join("") || '<div class="vazio">Nenhuma visita.</div>') +
+        (recorrentes.length ? '<div class="vs-grupo">Recorrente</div>' + recorrentes.map(function (x) {
+          return '<div class="vs-item"><div class="vs-dados"><b>' + esc(vsRecUnidade(x)) + "</b>" + VS_TIPOS[x.tipo] + ", válido até " + dataBR(x.valido_ate) +
+            ", autorizado por " + esc(x.autorizado_por_nome) + " (" + (VS_MEIOS[x.autorizacao_meio] || x.autorizacao_meio) + ")" +
+            "<br>Cadastrado em " + vsDataHora(x.criado_em) + " por " + esc(x.criado_por_nome || "login sem nome") +
+            "<br>" + (x.encerrado_em ? "Encerrado em " + vsDataHora(x.encerrado_em) + " por " + esc(x.encerrado_por_nome || "login sem nome")
+              : x.valido_ate < vsHoje() ? "Vencido" : "Ativo") + "</div></div>"; }).join("") : "") +
         '<div class="vs-grupo">Correções</div>' + (r[2].error ? '<div class="vazio">Não foi possível carregar as correções.</div>' :
           correcoes.map(function (c) {
             return '<div class="vs-item"><div class="vs-dados"><b>' + (c.visita_id ? "Visita nº " + c.visita_id : "Cadastro") + "</b>" + vsCorrecaoHtml(c) + "</div></div>";
@@ -7359,11 +7560,11 @@
         vsMsg("vs-ficha-msg", error ? vsErro(error) : "Data salva.", error ? "err" : "ok");
       });
       $("vs-excluir").addEventListener("click", async function () {
-        if (!confirm("Excluir " + p.nome + "?\n\nApaga o cadastro, todas as visitas e a foto. Não dá para desfazer.")) return;
+        if (!confirm("Excluir " + p.nome + "?\n\nApaga o cadastro, todas as visitas, o recorrente e a foto. Não dá para desfazer.")) return;
         const { data, error } = await sb.from("pessoas_visitantes").delete().eq("id", p.id).select("id");
         if (error || !data || !data.length) { vsMsg("vs-ficha-msg", error ? vsErro(error) : "Nada foi excluído.", "err"); return; }
         caixa.innerHTML = ""; vsFecharForm(); vsMsg("vs-busca-msg", "Visitante excluído. O arquivo da foto é removido em até dois dias.", "ok");
-        vsCarregarDentro(); vsCarregarHistorico();
+        vsCarregarDentro(); vsCarregarHistorico(); vsCarregarRecorrentes();
       });
       caixa.querySelectorAll("[data-vscorrigir]").forEach(function (b) {
         b.addEventListener("click", function () { vsCorrigir(visitas.find(function (v) { return String(v.id) === b.dataset.vscorrigir; }), p.id); }); });
@@ -7389,6 +7590,14 @@
 
     // ---- Morador: o que foi registrado na própria unidade, sem foto e sem documento ----
     async function carregarVisitasDaUnidade() {
+      // Sem db/visitas-recorrentes.sql a função não existe e o trecho fica escondido.
+      sb.rpc("recorrentes_da_minha_unidade").then(function (rec) {
+        const lista = rec.error ? [] : rec.data || [];
+        $("vsm-rec").style.display = lista.length ? "block" : "none";
+        $("vsm-rec-lista").innerHTML = lista.map(function (x) {
+          return '<div class="vs-item"><div class="vs-dados"><b>' + esc(x.nome) + "</b>" + VS_TIPOS[x.tipo] + ", liberado até " + dataBR(x.valido_ate) +
+            "<br>Autorizado por " + esc(x.autorizado_por_nome) + "</div></div>"; }).join("");
+      });
       const { data, error } = await sb.rpc("visitas_da_minha_unidade");
       const tb = $("tab-vsm").querySelector("tbody");
       $("sem-vsm").textContent = error ? "Não foi possível carregar as visitas." : "Nenhuma visita nos últimos 30 dias.";

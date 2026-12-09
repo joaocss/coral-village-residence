@@ -1,6 +1,6 @@
 # Estado do projeto e pendências
 
-Atualizado em 08/12/2026. Para retomar o trabalho, comece por aqui.
+Atualizado em 09/12/2026. Para retomar o trabalho, comece por aqui.
 
 ## Onde estamos
 
@@ -15,6 +15,7 @@ Atualizado em 08/12/2026. Para retomar o trabalho, comece por aqui.
 | Troca do chat para o Claude Opus 5.5 | Pronta na branch local `ia-claude`, sem push |
 | Correções médias (limites de IA e tamanho, push, cron, erros) | No ar (commit `1c7f6bf`) |
 | Registro de visitantes na portaria | No ar e aplicado no Supabase, com o módulo desligado; falta o que está abaixo |
+| Visitantes recorrentes | Pronto na máquina em 09/12, testado em banco local e no painel simulado; **falta commit, push e aplicar `db/visitas-recorrentes.sql`** |
 | Documentos recebidos em 28/11 | Organizados em `documentos/` e no git; **falta enviar** ao portal |
 
 Decisões tomadas: pacote do app `br.com.coralvillage.app`, nome "Coral Village Residence", conta pessoal na Google Play, confraria das 8h às 22h.
@@ -25,15 +26,26 @@ Contas: Supabase do Coral na organização "Coral Village", projeto `coral-villa
 
 Plano em `docs/PLANO-PORTARIA-E-APP.md`. O código está publicado (commit `dac9c50`) e `db/visitas-portaria.sql` foi aplicado e conferido. O histórico de correções, os números na Ficha e o relatório por período também estão no ar (commit `eaeacd5`, `db/visitas-correcoes.sql` aplicado em 08/12). A conferência na troca de plantão (6h e 18h) e as fotos no histórico e no relatório também (commit `8290957`, `db/visitas-plantao.sql` aplicado em 08/12). Para colocar em uso, nesta ordem:
 
-1. Aval do síndico, como Encarregado, para a política 1.1 e o `docs/LGPD-RIPD.md`.
+1. Aval do síndico, como Encarregado, para a política 1.2 (a 1.1 mais o visitante recorrente) e o `docs/LGPD-RIPD.md`.
 2. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
 3. Criar um login de portaria para cada porteiro.
 4. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria. Em 08/12 o João testou no site, pelo computador, e a webcam funcionou.
 5. No aparelho da portaria e no celular do síndico, tocar em "Ativar avisos" e conferir se o lembrete da troca de plantão chega (5h40 e 17h40, só com visitante sem saída).
 
+### Visitantes recorrentes (09/12/2026)
+
+Para quem vem com frequência (diarista, cuidador, parente). O porteiro marca "Vem com frequência" ao registrar uma entrada com foto; nas vezes seguintes, toca em Entrada no cartão Recorrentes ou na busca, confere a foto e confirma. A saída continua em um toque. Decisões do João em 09/12: validade máxima de 90 dias, renovável só com nova confirmação do morador; porteiro e gestão cadastram, renovam e encerram; o morador só vê os recorrentes da própria unidade e pede o encerramento à portaria; um recorrente por pessoa e unidade.
+
+- Migration `db/visitas-recorrentes.sql`: rodar no SQL Editor depois das outras três de visitas. Ela redefine `visitas_aplicar_retencao` e `visitas_apos`.
+- A entrada do recorrente é uma visita comum (`visitas.recorrente_id`, meio "cadastro de recorrente"): entra na auditoria, na conferência de plantão, no relatório e no aviso ao morador. Cadastro, renovação e encerramento ficam na Auditoria (sem nome) e no histórico da Ficha.
+- Retenção: a pessoa com recorrente válido não é apagada; as visitas com mais de 90 dias saem do mesmo jeito; recorrente vencido ou encerrado há mais de 90 dias é apagado.
+- O código tolera a migration ausente: sem ela, o cartão Recorrentes e a opção do formulário não aparecem.
+- Política de privacidade na versão 1.2, RIPD, aviso impresso (`docs/AVISO-VISITANTES.md`, reimprimir se já estiver afixado) e manuais atualizados. A declaração de Segurança dos dados da Play não mudou: os tipos de dado são os mesmos.
+- Para depois: o morador cadastrar ou encerrar o recorrente pelo portal (hoje a pré-autorização de vários dias vira "utilizado" na primeira entrada); recorrente do condomínio, sem unidade (prestador contratado pela administração); aviso ao morador quando o recorrente estiver perto de vencer.
+
 Ficou de fora, por decisão ou para depois:
 
-- **Visitas no cadastro do morador** (pedido do João em 08/12, para depois): mostrar, no cadastro de cada morador, as visitas que ele liberou. O vínculo já é gravado em `visitas.liberado_por_morador_id`, mas só quando o porteiro toca no nome do morador; nome digitado e autorização feita no portal não vinculam. Depende também de importar os moradores. Vale o mesmo prazo de 90 dias.
+- **Visitas no cadastro do morador** (pedido do João em 08/12, para depois): mostrar, no cadastro de cada morador, as visitas que ele liberou. O vínculo já é gravado em `visitas.liberado_por_morador_id`, mas só quando o porteiro toca no nome do morador; nome digitado e autorização feita no portal não vinculam. A entrada de recorrente herda o vínculo do cadastro (`visitantes_recorrentes.autorizado_por_morador_id`), que se perde na renovação, porque o nome é digitado. Depende também de importar os moradores. Vale o mesmo prazo de 90 dias.
 - **Notificação da liberação** (pedido do João em 08/12, para depois): hoje o aviso vai por push a todos os logins de morador da unidade que ativaram as notificações. Decidir se passa a ir para quem liberou e se sai também por e-mail ou WhatsApp. Falta testar a chegada num celular.
 - **Tela de Auditoria**: carrega os 500 registros mais recentes e não exporta. O relatório por período cobre as visitas.
 - **Pré-autorizações antigas** (`visitantes`) não são apagadas pela retenção. Para ligar: variável `VISITAS_RETENCAO_AUTORIZACOES=1` na Cloudflare.

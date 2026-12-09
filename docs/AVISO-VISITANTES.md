@@ -13,6 +13,8 @@ Para a segurança de moradores e visitantes, o Condomínio Coral Village Residen
 
 **Prazo:** os dados são apagados 90 dias depois da última visita. Só ficam por mais tempo quando ligados a uma ocorrência em apuração.
 
+**Quem vem com frequência** pode ficar liberado para uma unidade a pedido do morador, por no máximo 90 dias. Nesse período o cadastro é mantido; quando a liberação termina, vale o prazo acima.
+
 **Seus direitos:** para pedir acesso, correção ou exclusão, escreva para condominiocoralvillage@gmail.com.
 
 Política completa: coralvillage.com.br/privacidade#visitantes

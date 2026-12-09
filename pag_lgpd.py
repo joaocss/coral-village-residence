@@ -63,7 +63,8 @@ PRIVACIDADE = topo_pagina(
       {_li('Documento:', 'opcional para visitantes. De prestadores de serviço, nome completo e documento são obrigatórios (art. 11 do Regimento Interno). Guardamos só o número, sem foto do documento.')}
       {_li('Menores de idade:', 'não são fotografados e não têm documento registrado.')}
       {_li('Quem vê:', 'a portaria, o supervisor, o síndico, o subsíndico e o responsável técnico pelo sistema. O morador vê as visitas feitas à própria unidade nos últimos 30 dias, com nome, horários e quem autorizou, sem foto e sem documento.')}
-      {_li('Por quanto tempo:', 'o registro é apagado automaticamente 90 dias depois da última visita. O síndico pode guardar por mais tempo o registro ligado a uma ocorrência em apuração.')}
+      {_li('Visitante recorrente:', 'quem vem com frequência (diarista, cuidador, parente) pode ficar liberado para uma unidade a pedido do morador, por no máximo 90 dias, renováveis só com nova confirmação do morador. O morador vê quem está liberado na própria unidade e pode pedir o encerramento à portaria a qualquer momento.')}
+      {_li('Por quanto tempo:', 'o registro é apagado automaticamente 90 dias depois da última visita. Enquanto a liberação de recorrente estiver válida, o cadastro (nome, foto e documento) é mantido, e as visitas com mais de 90 dias são apagadas do mesmo jeito. O síndico pode guardar por mais tempo o registro ligado a uma ocorrência em apuração.')}
       {_li('Direitos:', 'o visitante pode pedir acesso, correção ou exclusão pelo canal do Encarregado (seção 6), mesmo sem ter login no portal.')}
     </ul>
 
@@ -84,7 +85,8 @@ PRIVACIDADE = topo_pagina(
     prazos legais aplicáveis (fiscais, contábeis e de prescrição). Encerrado o vínculo
     e os prazos, os dados são eliminados ou anonimizados. Registros biométricos são
     excluídos ao término do vínculo ou à revogação do consentimento, o que ocorrer antes.
-    O registro de visitantes tem prazo próprio: 90 dias depois da última visita
+    O registro de visitantes tem prazo próprio: 90 dias depois da última visita ou,
+    para o visitante recorrente, do fim da liberação
     (<a href="#visitantes">ver detalhes</a>).</p>
 
     <span class="olho mt-40">5. Seus direitos</span>

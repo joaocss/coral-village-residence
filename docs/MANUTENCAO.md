@@ -156,8 +156,15 @@ policies de RLS.
 - Troca de plantão: `db/visitas-plantao.sql` (`visitas_a_conferir`, `conferir_visita`, tabela
   `visitas_conferencias`), `vsRenderPlantao` no painel e `avisarTrocaDePlantao` no Worker. Se a
   escala mudar, ajuste `plantao_da_conferencia()` e os crons do `wrangler.jsonc`.
-- `visitas-correcoes.sql` redefine `visitas_aplicar_retencao`: se rodar `visitas-portaria.sql`
-  de novo, rode `visitas-correcoes.sql` em seguida.
+- Recorrentes: `db/visitas-recorrentes.sql` (tabela `visitantes_recorrentes`, coluna
+  `visitas.recorrente_id`, gatilho `visitas_recorrente`, função `recorrentes_da_minha_unidade`).
+  O gatilho `visitas_recorrente` precisa rodar antes de `visitas_regras`; a ordem é a
+  alfabética dos nomes, então não renomeie. No painel: `vsCarregarRecorrentes`, `vsRecHtml`,
+  `vsRecConfirmar`, `vsRecEntrar`, `vsRecGerenciar`. Sem a migration, `VS_REC_ON` fica falso e
+  o cartão e a opção do formulário somem.
+- `visitas-correcoes.sql` redefine `visitas_aplicar_retencao`, e `visitas-recorrentes.sql`
+  redefine de novo essa função e `visitas_apos`. Se rodar `visitas-portaria.sql` outra vez,
+  rode `visitas-correcoes.sql` e `visitas-recorrentes.sql` em seguida, nessa ordem.
 
 ### `mural` · aba "Mural"
 - Tabelas `mural_posts`; `enquetes`+`enquete_opcoes`+`enquete_votos` (um voto por pessoa via

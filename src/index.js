@@ -2572,9 +2572,11 @@ async function rodarRetencaoVisitas(env) {
       if (fila.length < 100) break;
     }
   } catch (e) { console.log("[cron] retencao: " + (e && e.message)); }
-  const total = apagados.visitas + apagados.pessoas + apagados.autorizacoes + fotos;
+  // Sem db/visitas-recorrentes.sql a contagem de recorrentes não vem.
+  const recorrentes = apagados.recorrentes || 0;
+  const total = apagados.visitas + apagados.pessoas + recorrentes + apagados.autorizacoes + fotos;
   if (!total) return;
-  const resumo = apagados.visitas + " visitas, " + apagados.pessoas + " cadastros, " + apagados.autorizacoes + " autorizações e " + fotos + " fotos";
+  const resumo = apagados.visitas + " visitas, " + apagados.pessoas + " cadastros, " + recorrentes + " recorrentes, " + apagados.autorizacoes + " autorizações e " + fotos + " fotos";
   console.log("[cron] retencao: " + resumo);
   try {
     await sbPost(env, "auditoria", { acao: "excluir", entidade: "visita", descricao: "Retenção de " + dias + " dias: " + resumo,

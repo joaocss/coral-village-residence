@@ -282,7 +282,7 @@ insert into visitas (id, pessoa_id, unidade_id, liberado_por_nome, liberacao_mei
 insert into visitantes (id, unidade_id, nome, status, criado_em) values (6510, 1, 'Autorizacao Velha', 'utilizado', now() - interval '100 days');
 set local role service_role;
 select throws_ok($$ select visitas_aplicar_retencao(5) $$, 'P0001', null, 'retencao abaixo de 30 dias e recusada');
-select is(visitas_aplicar_retencao(90), '{"visitas": 2, "pessoas": 2, "autorizacoes": 0}'::jsonb, 'retencao apaga so o vencido');
+select is(visitas_aplicar_retencao(90), '{"visitas": 2, "pessoas": 2, "recorrentes": 0, "autorizacoes": 0}'::jsonb, 'retencao apaga so o vencido');
 select lives_ok($$ select * from fotos_a_apagar $$, 'Worker le a fila de fotos');
 reset role;
 select is((select string_agg(id::text, ',' order by id) from pessoas_visitantes where id between 9611 and 9614), '9612,9613', 'ficam quem voltou e quem esta preservado');

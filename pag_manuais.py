@@ -63,7 +63,7 @@ MANUAL_MORADOR = topo_pagina(
     _card("carrinho", "Encomendas & visitantes", [
         "Ser avisado quando chega uma encomenda para você.",
         "Pré-autorizar um visitante com código de acesso.",
-        "Ver as visitas registradas na sua unidade nos últimos 30 dias.",
+        "Ver as visitas registradas na sua unidade nos últimos 30 dias e quem está liberado como visitante recorrente. Para encerrar um recorrente, fale com a portaria.",
     ]),
     _card("cartao", "2ª via de cobrança", [
         "Ver suas taxas e a situação de pagamento.",
@@ -153,6 +153,13 @@ MANUAL_GESTAO = topo_pagina(
         "Escolher o bloco e o apartamento, <strong>quem liberou</strong> e como liberou (interfone, telefone, WhatsApp). Se o nome do morador aparecer em um botão, toque nele em vez de digitar.",
         "Tocar em <strong>Registrar entrada</strong>. O morador que ativou as notificações é avisado no celular.",
     ]),
+    _card("chat", "Quem vem com frequência (recorrente)", [
+        "Serve para diarista, cuidador, professor particular ou parente que vem sempre. Entregador e menor de idade não entram como recorrentes.",
+        "Para cadastrar: registrar a entrada normalmente, com foto, e marcar <strong>Vem com frequência</strong>. Vale a liberação que o morador deu naquela entrada, por no máximo 90 dias.",
+        "Nas próximas vezes: achar a pessoa na busca ou no cartão <strong>Recorrentes</strong>, tocar em <strong>Entrada</strong>, conferir a foto e confirmar. A saída é um toque em <strong>Registrar saída</strong>.",
+        "Para <strong>renovar</strong>, confirme de novo com o morador e informe quem confirmou. Se o morador pedir, toque em <strong>Encerrar recorrente</strong>.",
+        "Recorrente vencido não tem o botão Entrada: renove ou registre pelo formulário comum.",
+    ]),
     _card("seta", "Registrar a saída", [
         "Na lista <strong>Dentro agora</strong>, tocar em <strong>Registrar saída</strong>.",
         "Prestador de serviço sai até as <strong>18h</strong> (Regimento, art. 11). Depois disso a tela destaca quem ficou: avise o síndico.",
@@ -182,7 +189,7 @@ MANUAL_GESTAO = topo_pagina(
         "<strong>Preservar os dados até</strong> guarda o registro ligado a uma ocorrência. Sem isso, tudo é apagado 90 dias depois da última visita.",
     ]),
     _card("escudo", "Consultar e comprovar", [
-        "A <strong>Ficha</strong> mostra o número da pessoa e de cada visita, quem registrou a entrada e a saída e o que foi corrigido, com o valor anterior.",
+        "A <strong>Ficha</strong> mostra o número da pessoa e de cada visita, quem registrou a entrada e a saída, os cadastros de recorrente (quem autorizou, validade, renovações e encerramento) e o que foi corrigido, com o valor anterior.",
         "Na aba <strong>Auditoria</strong>, busque por “Pessoa nº” e o número da Ficha para ver quem fez cada registro.",
         "<strong>Relatório por período</strong> imprime ou salva em PDF as visitas, as conferências e as correções, com ou sem a foto. Sai sem o número do documento. Descarte a cópia quando não precisar mais.",
     ]),
