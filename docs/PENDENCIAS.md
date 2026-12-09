@@ -15,7 +15,7 @@ Atualizado em 09/12/2026. Para retomar o trabalho, comece por aqui.
 | Troca do chat para o Claude Opus 5.5 | Pronta na branch local `ia-claude`, sem push |
 | Correções médias (limites de IA e tamanho, push, cron, erros) | No ar (commit `1c7f6bf`) |
 | Registro de visitantes na portaria | No ar e aplicado no Supabase, com o módulo desligado; falta o que está abaixo |
-| Visitantes recorrentes | Pronto na máquina em 09/12, testado em banco local e no painel simulado; **falta commit, push e aplicar `db/visitas-recorrentes.sql`** |
+| Visitantes recorrentes | No ar (commit `8f28050`) e `db/visitas-recorrentes.sql` aplicado no Supabase em 09/12, com o módulo desligado; falta abrir a aba Visitantes e ver o cartão Recorrentes com dados reais |
 | Documentos recebidos em 28/11 | Organizados em `documentos/` e no git; **falta enviar** ao portal |
 
 Decisões tomadas: pacote do app `br.com.coralvillage.app`, nome "Coral Village Residence", conta pessoal na Google Play, confraria das 8h às 22h.
@@ -36,7 +36,8 @@ Plano em `docs/PLANO-PORTARIA-E-APP.md`. O código está publicado (commit `dac9
 
 Para quem vem com frequência (diarista, cuidador, parente). O porteiro marca "Vem com frequência" ao registrar uma entrada com foto; nas vezes seguintes, toca em Entrada no cartão Recorrentes ou na busca, confere a foto e confirma. A saída continua em um toque. Decisões do João em 09/12: validade máxima de 90 dias, renovável só com nova confirmação do morador; porteiro e gestão cadastram, renovam e encerram; o morador só vê os recorrentes da própria unidade e pede o encerramento à portaria; um recorrente por pessoa e unidade.
 
-- Migration `db/visitas-recorrentes.sql`: rodar no SQL Editor depois das outras três de visitas. Ela redefine `visitas_aplicar_retencao` e `visitas_apos`.
+- Migration `db/visitas-recorrentes.sql`: aplicada em 09/12 (resultado "ENTROU TUDO"). Ela redefine `visitas_aplicar_retencao` e `visitas_apos`. Publicação conferida no ar: política 1.2 e painel com o cartão.
+- Falta conferir com o banco de verdade: abrir a aba Visitantes, ver o cartão Recorrentes, cadastrar um recorrente de teste, registrar entrada e saída e encerrar. Até aqui a tela só rodou contra um Supabase simulado.
 - A entrada do recorrente é uma visita comum (`visitas.recorrente_id`, meio "cadastro de recorrente"): entra na auditoria, na conferência de plantão, no relatório e no aviso ao morador. Cadastro, renovação e encerramento ficam na Auditoria (sem nome) e no histórico da Ficha.
 - Retenção: a pessoa com recorrente válido não é apagada; as visitas com mais de 90 dias saem do mesmo jeito; recorrente vencido ou encerrado há mais de 90 dias é apagado.
 - O código tolera a migration ausente: sem ela, o cartão Recorrentes e a opção do formulário não aparecem.
