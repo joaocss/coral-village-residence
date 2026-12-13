@@ -1544,9 +1544,42 @@ async function tratarEncomendaNotificar(request, env) {
   return responderJson({ ok: true }, 200, origem);
 }
 
-// Avisa no celular os moradores da unidade que a portaria registrou uma entrada.
-// Do corpo só vale o id: unidade, tipo e quem liberou são lidos do banco. O texto não
-// leva o nome do visitante porque aparece na tela bloqueada.
+// Para quem vai o e-mail da entrada: quem liberou, se a portaria tocou no nome dele. Sem
+// isso, só os logins de morador da unidade, que já veem a visita no portal; os demais
+// cadastrados ficam de fora porque o proprietário pode não morar ali.
+function destinosDaVisita(visita, perfis) {
+  // Recorrente entra todo dia: fica só o aviso no celular.
+  if (visita.liberacao_meio === "recorrente") return [];
+  // O cadastro às vezes traz dois endereços no mesmo campo: vale o primeiro.
+  const endereco = function (texto) {
+    return String(texto || "").toLowerCase().split(/[\s,;<>]+/).find(function (e) { return /^[^@]+@[^@]+\.[^@]+$/.test(e); });
+  };
+  const quemLiberou = endereco(visita.moradores && visita.moradores.email);
+  const lista = quemLiberou ? [quemLiberou] : perfis.map(function (p) { return endereco(p.email); }).filter(Boolean);
+  return Array.from(new Set(lista)).slice(0, 5);
+}
+// Um e-mail por pessoa: com todos no mesmo envio, um veria o endereço do outro.
+async function enviarEmailDaVisita(env, visita, tipo, hora, destinos) {
+  if (!destinos.length) return 0;
+  const unidade = visita.unidades ? visita.unidades.identificador : "sua unidade";
+  const dia = new Date(visita.entrada_em).toLocaleDateString("pt-BR", { timeZone: "America/Maceio" });
+  const linha = function (rotulo, valor) { return valor ? "<p><strong>" + rotulo + ":</strong> " + escHtml(valor) + "</p>" : ""; };
+  const html = "<p>A portaria do " + escHtml(TENANT.nome) + " registrou uma entrada para <strong>" + escHtml(unidade) + "</strong>.</p>" +
+    linha("Nome", visita.pessoas_visitantes && visita.pessoas_visitantes.nome) + linha("Quando", dia + " às " + hora) +
+    linha("Acompanhantes", visita.acompanhantes ? String(visita.acompanhantes) : "") + linha("Quem liberou", visita.liberado_por_nome) +
+    "<p>Não reconhece esta entrada? Fale com a portaria.</p>" +
+    "<p><a href='" + TENANT.site + "/painel.html#bloco-portaria'>Ver as visitas da unidade no portal</a></p>" +
+    "<p>Portaria, " + escHtml(TENANT.nome) + "</p>";
+  const envios = await Promise.all(destinos.map(function (d) {
+    return enviarEmail(env, d, tipo + " para " + unidade + " às " + hora, html).catch(function (e) { return { ok: false, detalhe: String(e && e.message) }; });
+  }));
+  envios.forEach(function (r) { if (!r.ok) console.log("[visita] e-mail: " + r.detalhe); });
+  return envios.filter(function (r) { return r.ok; }).length;
+}
+
+// Avisa no celular e por e-mail que a portaria registrou uma entrada. Do corpo só vale o
+// id: unidade, tipo e quem liberou são lidos do banco. O aviso do celular não leva o nome
+// do visitante porque aparece na tela bloqueada.
 async function tratarVisitaAvisar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
@@ -1560,20 +1593,24 @@ async function tratarVisitaAvisar(request, env) {
     // Marca e lê no mesmo pedido: dois toques seguidos não mandam dois avisos.
     const limite = new Date(Date.now() - 15 * 60000).toISOString();
     const r = await fetch(env.SUPABASE_URL + "/rest/v1/visitas?id=eq." + id + "&avisado_em=is.null&unidade_id=not.is.null&entrada_em=gte." +
-      encodeURIComponent(limite) + "&select=unidade_id,tipo,entrada_em,liberado_por_nome,unidades(identificador)", {
+      encodeURIComponent(limite) + "&select=unidade_id,tipo,entrada_em,acompanhantes,liberacao_meio,liberado_por_nome,unidades(identificador),moradores(email),pessoas_visitantes(nome)", {
       method: "PATCH", headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=representation" }),
       body: JSON.stringify({ avisado_em: new Date().toISOString() })
     });
     if (!r.ok) throw new Error("supabase PATCH " + r.status);
     const v = (await r.json())[0];
     if (!v) return responderJson({ ok: true, avisados: 0, aviso: "visita já avisada ou antiga" }, 200, origem);
-    const perfis = await sbGet(env, "perfis?select=id&papel=eq.morador&ativo=eq.true&unidade_id=eq." + v.unidade_id);
+    const perfis = await sbGet(env, "perfis?select=id,email&papel=eq.morador&ativo=eq.true&unidade_id=eq." + v.unidade_id)
+      .catch(function (e) { console.log("[visita] perfis: " + (e && e.message)); return []; }); // quem liberou ainda recebe o e-mail
     const hora = new Date(v.entrada_em).toLocaleTimeString("pt-BR", { timeZone: "America/Maceio", hour: "2-digit", minute: "2-digit" });
     const tipo = { visitante: "Visitante registrado", prestador: "Prestador registrado", entrega: "Entrega registrada" }[v.tipo] || "Entrada registrada";
-    const avisados = await enviarPushParaUsuarios(env, perfis.map(function (p) { return p.id; }), {
+    const celular = enviarPushParaUsuarios(env, perfis.map(function (p) { return p.id; }), {
       title: "Entrada na portaria", body: tipo + " para " + (v.unidades ? v.unidades.identificador : "sua unidade") + " às " + hora +
-        ", com liberação de " + v.liberado_por_nome + ".", url: "/painel.html#bloco-portaria", tag: "visita-" + id });
-    return responderJson({ ok: true, avisados: avisados }, 200, origem);
+        ", com liberação de " + v.liberado_por_nome + ".", url: "/painel.html#bloco-portaria", tag: "visita-" + id })
+      .catch(function (e) { console.log("[visita] push: " + (e && e.message)); return 0; });
+    const destinos = destinosDaVisita(v, perfis);
+    const r2 = await Promise.all([celular, enviarEmailDaVisita(env, v, tipo, hora, destinos)]);
+    return responderJson({ ok: true, avisados: r2[0], emails: r2[1], falhou: r2[1] < destinos.length }, 200, origem);
   } catch (e) {
     console.log("[visita] aviso: " + (e && e.message));
     return responderJson({ erro: "não foi possível avisar" }, 502, origem);

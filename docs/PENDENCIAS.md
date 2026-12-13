@@ -53,6 +53,24 @@ Ficou de fora, por decisão ou para depois:
 - **Aviso automático às 18h** de prestador sem saída: hoje a tela destaca e o porteiro avisa o síndico (tarefa 11 do plano).
 - **Versão do consentimento**: o painel e o Worker gravam `texto_versao` "1.0" fixo, e a política passou para 1.1. Ligar os dois em `tenant.py`.
 
+## Cadastro de moradores na portaria (13/12/2026)
+
+A planilha da administradora foi importada: 240 proprietários em 191 das 192 unidades (falta Capri 701), sem inquilinos e sem CPF. Com isso:
+
+- **Encomendas**: o nome lido na etiqueta vincula a unidade e o morador quando todo o nome lido bate com uma única pessoa. Em dúvida (parentes, nome que sobra, letra trocada, unidade diferente), a tela mostra os nomes possíveis e não vincula sozinha. As regras estão em `assets/moradores.js`, com testes em `db/testes/moradores.test.mjs`.
+- **Visitantes e encomendas**: campo Buscar morador, por nome ou apartamento.
+- **E-mail da visita** (`/api/visita/avisar`): vai para quem liberou, se a portaria escolheu o nome no cadastro. Sem isso, vai para os logins de morador ativos da unidade. O proprietário que não foi escolhido não recebe, porque pode não morar ali. Recorrente gera só o aviso no celular.
+- Não depende de migration.
+
+Para depois:
+
+- Cadastrar os inquilinos. Enquanto faltarem, a encomenda deles não vincula pelo nome.
+- A portaria e o jurídico leem todas as colunas de `moradores` (`moradores_portaria_ler`, `moradores_juridico_ler`). Restringir antes de incluir o CPF.
+- O comunicado para "todos" agora alcança cerca de 240 pessoas, e o envio por e-mail vem marcado. Falta confirmação com a contagem e aviso das falhas.
+- O formulário de advertência e multa abre com a primeira unidade e o primeiro morador já escolhidos. Exigir a escolha.
+- O cadastro público compara o CPF, que a planilha não tem: todo pedido cai em análise manual, e aprovar cria um segundo cadastro. Comparar também e-mail e unidade.
+- A régua de cobrança pega o primeiro morador da unidade, sem ordem. Preferir proprietário com e-mail.
+
 ## Auditoria do painel (08/12/2026)
 
 As ações feitas pelo painel (moradores, funcionários, áreas, reservas, encomendas, veículos, cobranças, documentos, comunicados, chamados, advertências e 2FA) não eram gravadas na auditoria. Corrigido em `painel.html`, com teste em banco local. O que aconteceu antes da publicação não tem como ser recuperado. Falta definir por quanto tempo a auditoria é guardada.

@@ -150,8 +150,13 @@ MANUAL_GESTAO = topo_pagina(
     _card("pessoas", "Registrar a entrada", [
         "Buscar pelo nome, documento ou código da autorização. Quem já veio aparece com a foto; toque nela para ampliar.",
         "Se não achar, tocar em <strong>Novo visitante</strong> e tirar a foto do rosto. O documento é opcional.",
-        "Escolher o bloco e o apartamento, <strong>quem liberou</strong> e como liberou (interfone, telefone, WhatsApp). Se o nome do morador aparecer em um botão, toque nele em vez de digitar.",
-        "Tocar em <strong>Registrar entrada</strong>. O morador que ativou as notificações é avisado no celular.",
+        "Em <strong>Buscar morador</strong>, digitar o nome ou o apartamento e tocar na pessoa: o bloco, o apartamento e <strong>quem liberou</strong> são preenchidos. Se quem liberou foi outra pessoa, trocar o nome. Depois, informar como liberou (interfone, telefone, WhatsApp).",
+        "Tocar em <strong>Registrar entrada</strong>. Quem liberou recebe um e-mail, se foi escolhido no cadastro e tem e-mail. Quem tem login na unidade e ativou os avisos também é avisado no celular.",
+    ]),
+    _card("camera", "Encomendas", [
+        "Na aba Encomendas, tirar a foto da etiqueta. O sistema lê o nome e preenche a <strong>unidade</strong> e o <strong>morador</strong> pelo cadastro. Conferir e tocar em <strong>Registrar encomenda</strong>.",
+        "Se houver dúvida, aparecem os nomes possíveis: tocar no certo.",
+        "Se ninguém for encontrado, usar <strong>Buscar morador</strong> ou escolher a unidade.",
     ]),
     _card("chat", "Quem vem com frequência (recorrente)", [
         "Serve para diarista, cuidador, professor particular ou parente que vem sempre. Entregador e menor de idade não entram como recorrentes.",

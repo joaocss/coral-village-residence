@@ -179,6 +179,9 @@
     color:var(--tinta); font:inherit; font-size:14px; cursor:pointer; }
   .vs-opcoes button[aria-pressed="true"] { background:var(--marinho); border-color:var(--marinho); color:#fff; }
   .vs-opcoes button:disabled { opacity:.55; cursor:default; }
+  .mor-achados:not(:empty) { margin-top:8px; }
+  .mor-achados button { width:100%; text-align:left; }
+  .mor-achados small { display:block; color:var(--suave); font-size:12.5px; }
   .vs-check { display:flex; align-items:center; gap:9px; min-height:40px; font-size:14px; color:var(--tinta); margin:0; }
   .vs-check input { width:20px; height:20px; flex:none; }
   #vs-prev { width:120px; height:120px; object-fit:cover; border-radius:12px; background:#eef1f0; }
@@ -1608,6 +1611,9 @@
       <!-- Portaria/gestão: registrar encomenda -->
       <div class="cartao" id="pt-reg-wrap" style="display:none;margin-bottom:16px">
         <h2 style="font-size:17px;margin:0 0 8px">Registrar encomenda</h2>
+        <div class="campo"><label for="pt-busca">Buscar morador por nome ou apartamento</label>
+          <input id="pt-busca" type="search" autocomplete="off" placeholder="Ex.: Maria ou Capri 307">
+          <div class="vs-opcoes mor-achados" id="pt-achados"></div></div>
         <div class="linha-form">
           <div class="campo"><label>Unidade</label><select id="pt-unidade"></select></div>
           <div class="campo"><label>Morador (opcional)</label><select id="pt-morador"></select></div>
@@ -1628,6 +1634,7 @@
           <img id="pt-foto-prev" alt="" style="display:none;max-width:140px;border-radius:8px;margin-top:8px">
         </div>
         <p class="sub" id="pt-ia-msg" style="margin:0 0 8px" role="status"></p>
+        <div class="vs-opcoes mor-achados" id="pt-ia-mor" style="margin:0 0 12px"></div>
         <div id="pt-ia-op" style="display:none;gap:8px;flex-wrap:wrap;margin:0 0 12px"></div>
         <div class="campo"><label>Nome na etiqueta</label><input id="pt-dest" type="text" maxlength="120" autocomplete="off" placeholder="Destinatário, como está na etiqueta"></div>
         <div class="linha-form">
@@ -1776,11 +1783,15 @@
             <label class="vs-check"><input type="checkbox" id="vs-conferido"> Documento conferido</label>
           </div>
 
+          <div class="campo" id="vs-mor-wrap" style="margin-top:10px"><label for="vs-mor-busca">Buscar o morador que liberou, por nome ou apartamento</label>
+            <input id="vs-mor-busca" type="search" autocomplete="off" placeholder="Ex.: Maria ou Capri 307">
+            <div class="vs-opcoes mor-achados" id="vs-mor-achados"></div></div>
           <div class="campo" style="margin-top:10px"><label>Para onde vai</label>
             <div class="vs-opcoes" id="vs-bloco"></div></div>
           <div class="campo" id="vs-unidade-wrap"><label for="vs-unidade">Apartamento</label><select id="vs-unidade"></select></div>
 
           <div class="campo"><label for="vs-liberou" id="vs-liberou-rot">Quem liberou</label>
+            <p class="sub" id="vs-moradores-dica" style="margin:0 0 6px;font-size:13px"></p>
             <div class="vs-opcoes" id="vs-moradores" style="margin-bottom:8px"></div>
             <input id="vs-liberou" type="text" maxlength="120" autocomplete="off" placeholder="Nome de quem autorizou a entrada"></div>
           <div class="linha-form">
@@ -1951,6 +1962,7 @@
 
   <script src="assets/config.js"></script>
   <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/moradores.js"></script>
   <script src="assets/vendor/xlsx.js"></script>
   <script src="assets/vendor/pdf.js"></script>
   <script>
@@ -2008,6 +2020,48 @@
         .select("id,identificador,bloco_nome,bloco_num,andar,numero").order("bloco_num").order("numero");
       UNIDADES = data || [];
       return UNIDADES;
+    }
+    // Cadastro usado pela portaria (encomendas e visitantes). Vale por 5 minutos: o aparelho
+    // fica ligado o dia todo e um morador novo precisa aparecer sem recarregar o app.
+    var MORADORES = [], MORADORES_EM = 0;
+    async function garantirMoradores() {
+      if (MORADORES_EM > Date.now() - 300000) return MORADORES;
+      await garantirUnidades();
+      const nomes = {}, lista = [];
+      UNIDADES.forEach(function (u) { nomes[u.id] = u.identificador; });
+      for (let de = 0; ; de += 1000) { // o banco devolve no máximo 1000 por vez
+        const { data, error } = await sb.from("moradores").select("id,nome,email,unidade_id").not("unidade_id", "is", null)
+          .order("id").range(de, de + 999);
+        if (error) throw error;
+        data.forEach(function (m) { m.unidade = nomes[m.unidade_id] || ""; lista.push(m); });
+        if (data.length < 1000) break;
+      }
+      MORADORES = lista; MORADORES_EM = Date.now();
+      return MORADORES;
+    }
+    function mostrarMoradores(caixaId, lista, aoEscolher) {
+      const caixa = $(caixaId); caixa.innerHTML = "";
+      lista.slice(0, 5).forEach(function (m) {
+        const b = document.createElement("button"); b.type = "button";
+        b.innerHTML = esc(m.nome) + "<small>" + esc(m.unidade) + "</small>";
+        b.addEventListener("click", function () { caixa.innerHTML = ""; aoEscolher(m); });
+        caixa.appendChild(b);
+      });
+      if (lista.length > 5) caixa.appendChild(document.createTextNode("Há mais pessoas. Busque pelo nome e sobrenome."));
+    }
+    function ligarBuscaMorador(campoId, caixaId, aoEscolher) {
+      const campo = $(campoId), caixa = $(caixaId);
+      campo.addEventListener("input", async function () {
+        const texto = campo.value;
+        if (texto.trim().length < 2) { caixa.innerHTML = ""; return; }
+        let lista;
+        try { lista = await garantirMoradores(); }
+        catch (e) { caixa.textContent = "Não consegui carregar o cadastro. Escolha o bloco e o apartamento."; return; }
+        if (campo.value !== texto) return; // já digitou mais
+        const achados = MORADORES_BUSCA.buscar(texto, lista, 6);
+        if (!achados.length) { caixa.textContent = "Nenhum morador encontrado. Escolha o bloco e o apartamento."; return; }
+        mostrarMoradores(caixaId, achados, function (m) { campo.value = ""; aoEscolher(m); });
+      });
     }
     function optsUnidades(sel, incluirVazio) {
       const base = incluirVazio ? '<option value="">— sem unidade —</option>' : "";
@@ -6285,6 +6339,7 @@
         await garantirUnidades();
         $("pt-unidade").innerHTML = optsUnidades("", true);
         $("pt-unidade").addEventListener("change", carregarMoradoresPortaria);
+        ligarBuscaMorador("pt-busca", "pt-achados", function (m) { ptEscolherMorador(m, false); });
         $("pt-add").addEventListener("click", registrarEncomenda);
         $("pt-ler").addEventListener("click", lerEtiqueta);
         $("pt-cam").addEventListener("click", iniciarWebcamEncomenda);
@@ -6305,31 +6360,51 @@
     async function carregarMoradoresPortaria() {
       PT_MORADORES = {};
       const uid = $("pt-unidade").value;
-      if (!uid) { $("pt-morador").innerHTML = '<option value="">—</option>'; return; }
-      const { data } = await sb.from("moradores").select("id,nome,email").eq("unidade_id", uid);
+      $("pt-morador").innerHTML = '<option value="">—</option>';
+      if (!uid) return;
+      const { data } = await sb.from("moradores").select("id,nome,email").eq("unidade_id", uid).order("nome");
+      if ($("pt-unidade").value !== uid) return; // trocou de unidade enquanto carregava
       (data || []).forEach(function (m) { PT_MORADORES[m.id] = m; });
       $("pt-morador").innerHTML = '<option value="">— opcional —</option>' +
         (data || []).map(function (m) { return '<option value="' + m.id + '">' + esc(m.nome) + "</option>"; }).join("");
+    }
+    function ptLimparBusca() {
+      ptOpcoes([]); $("pt-achados").innerHTML = ""; $("pt-ia-mor").innerHTML = ""; $("pt-busca").value = "";
+    }
+    // Toque num nome: preenche a unidade e o morador de uma vez. O que veio da busca é escolha do
+    // porteiro, e uma foto tirada depois não troca; o que veio da etiqueta, troca.
+    async function ptEscolherMorador(m, daEtiqueta) {
+      $("pt-unidade").value = m.unidade_id; ptLimparBusca();
+      PT_LIDO["pt-unidade"] = daEtiqueta ? String(m.unidade_id) : ""; PT_LIDO["pt-morador"] = daEtiqueta ? String(m.id) : "";
+      await carregarMoradoresPortaria();
+      if ($("pt-unidade").value !== String(m.unidade_id)) return;
+      $("pt-morador").value = m.id;
+      const iaMsg = $("pt-ia-msg");
+      if ($("pt-morador").value !== String(m.id)) { MORADORES_EM = 0; iaMsg.style.color = "#c0392b"; iaMsg.textContent = "O cadastro mudou. Busque o morador de novo."; return; }
+      iaMsg.style.color = "var(--turq)";
+      iaMsg.textContent = "Vinculada a " + m.nome + ", " + m.unidade + ". Confira e registre.";
     }
     async function registrarEncomenda() {
       const msg = $("pt-msg"); msg.className = "msg"; msg.textContent = "";
       if (!$("pt-unidade").value) { msg.textContent = "Escolha a unidade."; msg.className = "msg err"; return; }
       $("pt-add").disabled = true; msg.textContent = "Registrando…";
-      const midv = $("pt-morador").value;
+      // Lê a tela inteira antes de qualquer espera: uma leitura de etiqueta que terminasse durante
+      // o envio da foto trocaria a unidade no meio do registro.
+      PT_LEITURA++; $("pt-ler").disabled = false;
+      const uidv = $("pt-unidade").value, midv = $("pt-morador").value, dest = $("pt-dest").value.trim();
+      const m = PT_MORADORES[midv], uni = UNIDADES.find(function (u) { return String(u.id) === uidv; });
+      const reg = { unidade_id: Number(uidv), morador_id: midv ? Number(midv) : null,
+        descricao: $("pt-desc").value.trim() || null, transportadora: $("pt-transp").value.trim() || null,
+        codigo_rastreio: $("pt-rastreio").value.trim() || null, foto_caminho: null,
+        recebido_por: PERFIL.nome || null, status: "aguardando", registrado_por: PERFIL.id };
       // Foto do pacote (opcional) → bucket PRIVADO 'encomendas' (a etiqueta tem PII).
       // Guarda o CAMINHO (unidade/arquivo) e exibe por URL assinada.
-      let fotoPath = null;
       const foto = $("pt-foto").files[0];
       if (foto) {
-        const caminho = Number($("pt-unidade").value) + "/" + Date.now() + "-" + foto.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const caminho = Number(uidv) + "/" + Date.now() + "-" + foto.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const up = await sb.storage.from("encomendas").upload(caminho, foto, { upsert: true });
-        if (!up.error) fotoPath = caminho;
+        if (!up.error) reg.foto_caminho = caminho;
       }
-      const reg = { unidade_id: Number($("pt-unidade").value), morador_id: midv ? Number(midv) : null,
-        descricao: $("pt-desc").value.trim() || null, transportadora: $("pt-transp").value.trim() || null,
-        codigo_rastreio: $("pt-rastreio").value.trim() || null, foto_caminho: fotoPath,
-        recebido_por: PERFIL.nome || null, status: "aguardando", registrado_por: PERFIL.id };
-      const dest = $("pt-dest").value.trim();
       let { error } = await sb.from("encomendas").insert(dest ? Object.assign({ destinatario: dest }, reg) : reg);
       // Banco ainda sem db/encomendas-destinatario.sql: registra sem o nome, em vez de travar a portaria.
       const semColuna = !!(error && error.code === "PGRST204" && dest);
@@ -6337,8 +6412,6 @@
       if (error) { $("pt-add").disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
       let aviso = "Encomenda registrada." + (semColuna ? " O nome da etiqueta não foi guardado: falta atualizar o banco." : "");
       if ($("pt-notif").checked) {
-        const m = PT_MORADORES[midv];
-        const uni = UNIDADES.find(function (u) { return String(u.id) === $("pt-unidade").value; });
         if (m && m.email) {
           const r = await api("/api/encomenda/notificar", "POST", { email: m.email, nome: m.nome,
             unidade: uni ? uni.identificador : "", descricao: reg.descricao, transportadora: reg.transportadora,
@@ -6346,11 +6419,10 @@
           aviso += r.ok ? " Morador avisado por e-mail." : " (e-mail falhou)";
         } else { aviso += " (morador sem e-mail — não avisado)"; }
       }
-      const uniA = UNIDADES.find(function (u) { return String(u.id) === $("pt-unidade").value; });
       registrarAuditoria("registrar", "encomenda", null,
-        "Encomenda" + (reg.descricao ? " (" + reg.descricao + ")" : "") + (uniA ? " — " + uniA.identificador : ""));
+        "Encomenda" + (reg.descricao ? " (" + reg.descricao + ")" : "") + (uni ? " — " + uni.identificador : ""));
       $("pt-add").disabled = false; msg.textContent = aviso; msg.className = "msg ok";
-      $("pt-desc").value = ""; $("pt-transp").value = ""; $("pt-rastreio").value = ""; $("pt-dest").value = ""; ptOpcoes([]);
+      $("pt-desc").value = ""; $("pt-transp").value = ""; $("pt-rastreio").value = ""; $("pt-dest").value = ""; ptLimparBusca();
       $("pt-foto").value = ""; $("pt-foto-prev").style.display = "none"; $("pt-ia-msg").textContent = "";
       // A próxima encomenda começa sem unidade, para não sair no apartamento da anterior.
       PT_LEITURA++; PT_LIDO = {}; $("pt-ler").disabled = false;
@@ -6374,9 +6446,10 @@
       const falhou = function (t) { $("pt-ler").disabled = false; iaMsg.style.color = "#c0392b"; iaMsg.textContent = t; };
       $("pt-ler").disabled = true; iaMsg.textContent = "Lendo a etiqueta…";
       ["pt-dest", "pt-rastreio", "pt-transp", "pt-desc"].forEach(function (id) { ptPreencher(id, ""); });
-      ptOpcoes([]);
+      ptLimparBusca();
       try {
-        if (ptPreencher("pt-unidade", "")) await carregarMoradoresPortaria();
+        if (ptPreencher("pt-unidade", "")) await carregarMoradoresPortaria(); else ptPreencher("pt-morador", "");
+        if (vez !== PT_LEITURA) return;
         const b64 = await reduzirFoto(f, 1600);
         const r = await api("/api/encomenda/ler-etiqueta", "POST", { imagem: b64 });
         if (vez !== PT_LEITURA) return;
@@ -6390,39 +6463,56 @@
         ptPreencher("pt-transp", d.transportadora);
         ptPreencher("pt-desc", d.descricao);
 
-        // 1) Unidade da etiqueta: o Worker só devolve uma que existe no cadastro.
-        let casou = "";
+        // A unidade escrita na etiqueta vale mais que o nome; sem ela, o nome no cadastro decide.
         const uni = d.unidade ? UNIDADES.find(function (x) { return (x.identificador || "").toLowerCase() === d.unidade.toLowerCase(); }) : null;
-        // 2) Destinatário no cadastro: na unidade lida, nos blocos que têm o apartamento lido, ou em todos.
-        // 3) Sem cadastro, vale a unidade das encomendas anteriores para o mesmo nome.
         const possiveis = !uni && d.apartamento ? UNIDADES.filter(function (u) { return String(u.numero) === d.apartamento; }) : [];
         const ids = uni ? [uni.id] : possiveis.map(function (u) { return u.id; });
-        const mor = d.destinatario ? await acharMoradorPorNome(d.destinatario, ids) : null;
-        const anterior = d.destinatario && !uni && !mor ? await acharUnidadePorHistorico(d.destinatario, ids) : null;
+        let achado = { morador: null, candidatos: [] }, emOutra = null, semCadastro = false;
+        if (d.destinatario) {
+          const todos = await garantirMoradores().catch(function () { semCadastro = true; return []; });
+          const locais = ids.length ? todos.filter(function (m) { return ids.indexOf(m.unidade_id) > -1; }) : todos;
+          achado = MORADORES_BUSCA.casar(d.destinatario, locais, !!uni);
+          if (ids.length && !achado.morador && !achado.candidatos.length) {
+            // O nome está no cadastro, mas em outra unidade: a etiqueta e o cadastro discordam.
+            const geral = MORADORES_BUSCA.casar(d.destinatario, todos);
+            if (uni) emOutra = geral.morador; else achado.candidatos = geral.morador ? [geral.morador] : geral.candidatos;
+          }
+        }
+        const anterior = d.destinatario && !uni && !achado.morador && !achado.candidatos.length ? await acharUnidadePorHistorico(d.destinatario, ids) : null;
         if (vez !== PT_LEITURA) return;
-        const unidadeId = uni ? uni.id : (mor ? mor.unidade_id : anterior);
-        if (unidadeId) {
-          const u2 = UNIDADES.find(function (u) { return String(u.id) === String(unidadeId); });
-          const nomeUni = u2 ? u2.identificador : "";
-          if (ptPreencher("pt-unidade", unidadeId)) {
-            await carregarMoradoresPortaria();
-            casou = " Unidade: " + nomeUni + (anterior ? ", pela última encomenda nesse nome (confira)." : ".");
-          } else if ($("pt-unidade").value !== String(unidadeId)) casou = " Atenção: a etiqueta indica " + nomeUni + ", diferente da unidade escolhida.";
-          if (vez !== PT_LEITURA) return;
+
+        const mor = achado.morador, unidadeId = uni ? uni.id : (mor ? mor.unidade_id : anterior);
+        const u2 = unidadeId ? UNIDADES.find(function (u) { return String(u.id) === String(unidadeId); }) : null, nomeUni = u2 ? u2.identificador : "";
+        let casou = "", vinculou = false;
+        if (unidadeId && ptPreencher("pt-unidade", unidadeId)) await carregarMoradoresPortaria();
+        if (vez !== PT_LEITURA) return;
+        if (unidadeId && $("pt-unidade").value !== String(unidadeId)) {
+          casou = " Atenção: a etiqueta indica " + nomeUni + (mor ? ", " + mor.nome : "") + ", diferente da unidade escolhida.";
+        } else if (mor) {
+          ptPreencher("pt-morador", mor.id);
+          const escolhido = $("pt-morador").selectedOptions[0];
+          casou = $("pt-morador").value === String(mor.id) ? " Vinculada a " + mor.nome + ", " + nomeUni + "."
+            : " Atenção: a etiqueta indica " + mor.nome + ($("pt-morador").value ? ", e está escolhido " + escolhido.textContent : "") + ".";
+        } else if (unidadeId) {
+          casou = " Unidade: " + nomeUni + (anterior ? ", pela última encomenda nesse nome." : ".") +
+            (achado.candidatos.length ? " Toque no morador:" : emOutra ? " No cadastro, " + emOutra.nome + " está em " + emOutra.unidade + "." :
+              d.destinatario ? " O destinatário não está no cadastro dessa unidade." : "");
+        } else if (achado.candidatos.length) {
+          casou = " Não deu para ter certeza de quem é. Toque no morador:";
         } else if (possiveis.length) {
           casou = " Apartamento " + d.apartamento + ", sem o bloco. Toque no bloco certo:";
-          ptOpcoes(possiveis);
         } else {
-          casou = d.endereco ? " Não achei bloco e apartamento; selecione a unidade." : " A etiqueta não mostra bloco e apartamento; selecione a unidade.";
+          casou = (d.destinatario ? " O destinatário não está no cadastro" : " Não achei o nome") + (d.endereco ? " e não achei bloco e apartamento" : " e a etiqueta não mostra bloco e apartamento") +
+            "; busque o morador ou selecione a unidade.";
         }
-        if (mor) {
-          if ($("pt-unidade").value === String(mor.unidade_id) && !$("pt-morador").value) $("pt-morador").value = mor.id;
-          casou = " Morador: " + mor.nome + " (confira)." + casou;
-        } else if (d.destinatario && unidadeId) casou += " O destinatário não está no cadastro dessa unidade.";
-        if (!uni && d.endereco) casou = " Endereço lido: " + d.endereco + "." + casou;
+        if (semCadastro) casou = " Não consegui consultar o cadastro." + (unidadeId ? " Unidade: " + nomeUni + "." : " Busque o morador ou selecione a unidade.");
+        vinculou = !!mor && $("pt-morador").value === String(mor.id);
+        if (achado.candidatos.length) mostrarMoradores("pt-ia-mor", achado.candidatos, function (m) { ptEscolherMorador(m, true); });
+        if (possiveis.length && !unidadeId) ptOpcoes(possiveis);
+        if (!unidadeId && d.endereco) casou = " Endereço lido: " + d.endereco + "." + casou;
         $("pt-ler").disabled = false;
         iaMsg.style.color = "var(--turq)";
-        iaMsg.textContent = "Etiqueta lida, confira os campos." + casou;
+        iaMsg.textContent = "Etiqueta lida." + casou + (vinculou ? " Confira e registre." : "");
       } catch (e) {
         if (vez === PT_LEITURA) falhou("Falha ao processar a imagem. Tire outra foto ou preencha os campos.");
       }
@@ -6456,7 +6546,7 @@
       }, "image/jpeg", 0.85);
     }
 
-    // Normaliza nome (sem acento/pontuação) e casa o destinatário da etiqueta com um morador.
+    // Nome sem acento e sem pontuação.
     function normNome(s) {
       return (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
         .replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
@@ -6495,26 +6585,6 @@
     function palavrasDoNome(t) {
       const vazias = ["de", "da", "do", "das", "dos", "e", "di", "du"];
       return normNome(t).split(" ").filter(function (w) { return w.length >= 2 && vazias.indexOf(w) === -1; });
-    }
-    // Casa o nome da etiqueta com o cadastro. Artigos ("da", "de") não contam: antes
-    // "Maria da Silva" casava com "Pedro da Silva". Exige 2 nomes iguais e um
-    // vencedor único; com unidade informada, procura só nela.
-    async function acharMoradorPorNome(nomeEtiqueta, unidadeIds) {
-      const alvo = palavrasDoNome(nomeEtiqueta);
-      if (!alvo.length) return null;
-      let q = sb.from("moradores").select("id,nome,email,unidade_id");
-      if (unidadeIds.length) q = q.in("unidade_id", unidadeIds);
-      const { data } = await q;
-      let melhor = null, melhorScore = 0, empate = false;
-      (data || []).forEach(function (m) {
-        const palavras = palavrasDoNome(m.nome);
-        let score = 0;
-        alvo.forEach(function (w) { if (palavras.indexOf(w) > -1) score++; });
-        if (score > melhorScore) { melhorScore = score; melhor = m; empate = false; }
-        else if (score > 0 && score === melhorScore) empate = true;
-      });
-      if (!melhor || empate) return null;
-      return (melhorScore >= 2 || (unidadeIds.length === 1 && melhorScore >= 1)) ? melhor : null;
     }
     // Reduz a foto antes de mandar à IA: mais rápido, mais barato e sem dados do aparelho (EXIF).
     async function reduzirFoto(arquivo, ladoMax) {
@@ -6742,6 +6812,7 @@
       $("vs-tipo").addEventListener("click", function (e) { const b = e.target.closest("button"); if (b) vsTrocarTipo(b.dataset.v); });
       $("vs-bloco").addEventListener("click", function (e) { const b = e.target.closest("button"); if (b) vsTrocarBloco(b.dataset.v, ""); });
       $("vs-unidade").addEventListener("change", vsMoradoresDaUnidade);
+      ligarBuscaMorador("vs-mor-busca", "vs-mor-achados", vsEscolherMorador);
       $("vs-menor").addEventListener("change", vsAjustarForm);
       $("vs-liberou").addEventListener("input", function () { VS_MORADOR_ID = null; vsPressionar("vs-moradores", null); });
       $("vs-tardio").addEventListener("change", vsAjustarForm);
@@ -6856,7 +6927,7 @@
       $("vs-busca-wrap").style.display = "none"; $("vs-form").style.display = "block";
       ["vs-conferido", "vs-tardio", "vs-rec-novo"].forEach(function (id) { $(id).checked = false; });
       ["vs-liberou", "vs-obs", "vs-entrada", "vs-saida", "vs-meio", "vs-rec-novo-ate"].forEach(function (id) { $(id).value = ""; });
-      $("vs-acomp").value = "0"; $("vs-parecidos").innerHTML = "";
+      $("vs-acomp").value = "0"; $("vs-parecidos").innerHTML = ""; $("vs-mor-busca").value = ""; $("vs-mor-achados").innerHTML = "";
       vsPreencherPessoa(pessoa, (aut && aut.nome) || nome || "", aut ? vsNormDoc(aut.documento) : "");
       VS_TIPO = aut ? aut.tipo : "visitante";
       const uni = aut ? UNIDADES.find(function (u) { return u.id === aut.unidade_id; }) : null;
@@ -6930,15 +7001,25 @@
       VS_BLOCO = bloco;
       $("vs-unidade").innerHTML = '<option value="">Escolha</option>' + (bloco && bloco !== VS_CONDOMINIO ? optsUnidadesFiltrado(bloco, "", unidadeId) : "");
       if (saiuDoCondominio && VS_TIPO !== "entrega") $("vs-meio").value = "";
-      vsAjustarForm(); vsMoradoresDaUnidade();
+      vsAjustarForm(); return vsMoradoresDaUnidade();
+    }
+    // Morador achado pela busca: bloco, apartamento e quem liberou de uma vez.
+    async function vsEscolherMorador(m) {
+      const uni = UNIDADES.find(function (u) { return u.id === m.unidade_id; }), seq = VS_SEQ_FORM;
+      if (!uni || VS_AUT) return;
+      await vsTrocarBloco(uni.bloco_nome, uni.id);
+      if (seq !== VS_SEQ_FORM || $("vs-unidade").value !== String(uni.id)) return;
+      const b = $("vs-moradores").querySelector('[data-v="' + m.id + '"]');
+      if (b && VS_TIPO !== "entrega") b.click();
     }
     async function vsMoradoresDaUnidade() {
-      const uid = $("vs-unidade").value, seq = ++VS_SEQ_MOR, caixa = $("vs-moradores");
-      caixa.innerHTML = "";
+      const uid = $("vs-unidade").value, seq = ++VS_SEQ_MOR, caixa = $("vs-moradores"), dica = $("vs-moradores-dica");
+      caixa.innerHTML = ""; dica.textContent = "";
       if (VS_MORADOR_ID) { VS_MORADOR_ID = null; $("vs-liberou").value = ""; }
       if (!uid || VS_AUT || VS_TIPO === "entrega") return;
-      const { data } = await sb.from("moradores").select("id,nome").eq("unidade_id", uid).order("nome");
+      const { data, error } = await sb.from("moradores").select("id,nome").eq("unidade_id", uid).order("nome");
       if (seq !== VS_SEQ_MOR) return;
+      dica.textContent = error ? "Não consegui consultar o cadastro. Digite o nome de quem liberou." : data && data.length ? "Toque em quem liberou. Se foi outra pessoa, digite o nome." : "Ninguém cadastrado neste apartamento. Digite o nome de quem liberou.";
       caixa.innerHTML = (data || []).map(function (m) {
         return '<button type="button" aria-pressed="false" data-v="' + m.id + '">' + esc(m.nome) + "</button>"; }).join("");
       caixa.querySelectorAll("button").forEach(function (b) {
@@ -6971,6 +7052,8 @@
       $("vs-liberou").readOnly = !!(VS_AUT && VS_AUT.criado_por_nome);
       $("vs-liberou-rot").textContent = entrega || cond ? "Quem autorizou (síndico ou administração)" : "Quem liberou";
       $("vs-moradores").style.display = entrega || cond ? "none" : "flex";
+      $("vs-moradores-dica").style.display = entrega || cond ? "none" : "block";
+      $("vs-mor-wrap").style.display = VS_AUT ? "none" : "block";
       if ((entrega || cond) && VS_MORADOR_ID) { VS_MORADOR_ID = null; $("vs-liberou").value = ""; vsPressionar("vs-moradores", null); }
       $("vs-obs-rot").textContent = entrega ? "Justificativa" : "Observação (opcional)";
       $("vs-tardio-wrap").style.display = $("vs-tardio").checked ? "grid" : "none";
@@ -7130,8 +7213,15 @@
       // Aviso ao morador: se falhar, o registro continua valendo.
       if (uid && !tardio) api("/api/visita/avisar", "POST", { visita_id: v.data.id }).then(function (r) {
         if (!r.ok || $("vs-busca-msg").textContent !== ok) return;
-        vsMsg("vs-busca-msg", ok + (r.dados && r.dados.avisados ? " Morador avisado no celular." : " Ninguém da unidade recebe avisos no celular."), recErro ? "err" : "ok");
+        vsMsg("vs-busca-msg", ok + vsTextoAviso(r.dados), recErro ? "err" : "ok");
       }).catch(function () {});
+    }
+    function vsTextoAviso(d, recorrente) {
+      const meios = [d && d.emails ? "por e-mail" : "", d && d.avisados ? "no celular" : ""].filter(Boolean).join(" e ");
+      if (meios) return " Morador avisado " + meios + "." + (d.falhou ? " O e-mail falhou." : "");
+      if (d && d.falhou) return " O e-mail de aviso falhou. A entrada está registrada.";
+      if (d && d.aviso) return "";
+      return recorrente ? " Ninguém da unidade recebe avisos no celular." : " O morador não foi avisado: sem e-mail no cadastro e sem avisos no celular.";
     }
     // Vinda da lista de autorizações da aba de encomendas ou da busca.
     function vsUsarAutorizacao(a) {
@@ -7351,7 +7441,7 @@
       // Aviso ao morador: se falhar, o registro continua valendo.
       api("/api/visita/avisar", "POST", { visita_id: v.data.id }).then(function (a) {
         if (!a.ok || $(msgId).textContent !== ok) return;
-        vsMsg(msgId, ok + (a.dados && a.dados.avisados ? " Morador avisado no celular." : " Ninguém da unidade recebe avisos no celular."), "ok");
+        vsMsg(msgId, ok + vsTextoAviso(a.dados, true), "ok");
       }).catch(function () {});
     }
     // Renovar pede nova confirmação do morador; por isso os campos começam vazios.
