@@ -115,7 +115,8 @@ policies de RLS.
 - Tabelas `comunicados` + `comunicado_alvos`; `documentos_portal` ganhou `alcance`
   (todos/sindico/selecionados) + `documento_portal_alvos`.
 - RLS de leitura respeita o alcance (morador só vê o destinado a ele/à sua unidade).
-- Worker: `/api/comunicado/enviar` (e-mail individual por privacidade). Botão **"Gerar com
+- Worker: `/api/comunicado/enviar` (um e-mail por pessoa, em lotes de
+  100; com `contar: true` só devolve a quantidade; com `email: false` só avisa no celular). Botão **"Gerar com
   IA"** usa `/api/ia/redigir`.
 - Painel: `iniciarAdministradora`, `enviarComunicado`, `enviarDocumentoAlcance`,
   `carregarComunicadosMorador`, `redigirComIa`. Migração `db/administradora.sql`.

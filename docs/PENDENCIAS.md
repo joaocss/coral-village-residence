@@ -60,14 +60,15 @@ A planilha da administradora foi importada: 240 proprietários em 191 das 192 un
 - **Encomendas**: o nome lido na etiqueta vincula a unidade e o morador quando todo o nome lido bate com uma única pessoa. Em dúvida (parentes, nome que sobra, letra trocada, unidade diferente), a tela mostra os nomes possíveis e não vincula sozinha. As regras estão em `assets/moradores.js`, com testes em `db/testes/moradores.test.mjs`.
 - **Visitantes e encomendas**: campo Buscar morador, por nome ou apartamento.
 - **E-mail da visita** (`/api/visita/avisar`): vai para quem liberou, se a portaria escolheu o nome no cadastro. Sem isso, vai para os logins de morador ativos da unidade. O proprietário que não foi escolhido não recebe, porque pode não morar ali. Recorrente gera só o aviso no celular.
+- **Comunicados**: o e-mail vem desmarcado, a tela confirma a quantidade de destinatários e mostra quantos não saíram. O envio é em lotes de 100 por chamada. O aviso no celular sai mesmo sem e-mail.
+- **Advertências, multas, cobranças e ocorrências**: nenhuma unidade vem escolhida. Advertência e multa pedem confirmação com nome, unidade e valor.
 - Não depende de migration.
 
 Para depois:
 
 - Cadastrar os inquilinos. Enquanto faltarem, a encomenda deles não vincula pelo nome.
 - A portaria e o jurídico leem todas as colunas de `moradores` (`moradores_portaria_ler`, `moradores_juridico_ler`). Restringir antes de incluir o CPF.
-- O comunicado para "todos" agora alcança cerca de 240 pessoas, e o envio por e-mail vem marcado. Falta confirmação com a contagem e aviso das falhas.
-- O formulário de advertência e multa abre com a primeira unidade e o primeiro morador já escolhidos. Exigir a escolha.
+- Conferir o plano do Resend. O gratuito envia 100 e-mails por dia e 3.000 por mês: um comunicado por e-mail para todos (cerca de 240 pessoas) não sai inteiro e consome a cota dos avisos de encomenda, visita e recuperação de senha.
 - O cadastro público compara o CPF, que a planilha não tem: todo pedido cai em análise manual, e aprovar cria um segundo cadastro. Comparar também e-mail e unidade.
 - A régua de cobrança pega o primeiro morador da unidade, sem ordem. Preferir proprietário com e-mail.
 

@@ -123,12 +123,17 @@ MANUAL_GESTAO = topo_pagina(
         "O morador é avisado por e-mail automaticamente.",
     ]),
     _card("chat", "Comunicados & enquetes", [
-        "Publicar comunicado por alcance (todos / síndico / unidades).",
+        "Publicar comunicado por alcance (todos / síndico / unidades). A tela pede confirmação antes de publicar.",
+        "Para mandar também por e-mail, marcar a opção: a confirmação mostra quantas pessoas vão receber, e o resultado diz se algum e-mail não saiu.",
         "Criar enquete; <strong>só o síndico e a administradora veem a apuração</strong>.",
     ]),
     _card("cartao", "Cobranças", [
         "Registrar cobranças por unidade e dar baixa.",
         "Gerar régua de cobrança por IA e enviar por e-mail.",
+    ]),
+    _card("balanca", "Advertências e multas", [
+        "Escolher a unidade e o morador: nada vem selecionado.",
+        "Conferir na confirmação o nome, a unidade, o valor e se o morador será avisado por e-mail.",
     ]),
     _card("balanca", "Jurídico", [
         "Encaminhar advertência/multa ao jurídico e receber de volta.",

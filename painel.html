@@ -1299,7 +1299,7 @@
           <select id="cm-unidades" multiple size="6"></select></div>
         <div id="cm-preview" class="ia-flog" style="margin:0 0 12px"></div>
         <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
-          <input type="checkbox" id="cm-email" checked style="width:auto"> Também enviar por e-mail</label>
+          <input type="checkbox" id="cm-email" style="width:auto"> Também enviar por e-mail</label>
         <button class="acao" id="cm-add">Enviar comunicado</button>
         <p class="msg" id="cm-msg"></p>
 
@@ -2973,13 +2973,13 @@
 
     async function iniciarAdvertencias() {
       const { data } = await sb.from("unidades").select("id,identificador").order("bloco_num").order("numero");
-      $("a-unidade").innerHTML = (data || []).map(function (u) {
+      $("a-unidade").innerHTML = '<option value="">— escolha a unidade —</option>' + (data || []).map(function (u) {
         return '<option value="' + u.id + '">' + esc(u.identificador) + "</option>"; }).join("");
       $("a-unidade").addEventListener("change", carregarMoradoresAdv);
       $("a-morador").addEventListener("change", function () { carregarAdvertencias(); carregarDocsMorador(); });
       var hoje = new Date().toISOString().slice(0, 10);
       $("a-data").value = hoje;
-      if (data && data.length) carregarMoradoresAdv();
+      carregarMoradoresAdv();
       iniciarRelatorio();
     }
 
@@ -3052,20 +3052,27 @@
 
     async function carregarMoradoresAdv() {
       const uid = unidadeSelAdv();
-      const { data } = await sb.from("moradores").select("id,nome,email,tipo").eq("unidade_id", uid).order("tipo");
+      // Nada vem escolhido: a multa iria para o primeiro da lista se alguém esquecesse de trocar.
       MORADORES_ADV = {};
-      (data || []).forEach(function (m) { MORADORES_ADV[m.id] = m; });
-      $("a-morador").innerHTML = (data || []).map(function (m) {
-        return '<option value="' + m.id + '">' + esc(m.nome) + " (" + esc(m.tipo) + ")</option>"; }).join("");
-      if (!data || !data.length) $("a-morador").innerHTML = '<option value="">— sem moradores nesta unidade —</option>';
+      $("a-morador").innerHTML = '<option value="">' + (uid ? "Carregando…" : "— escolha a unidade primeiro —") + "</option>";
       carregarAdvertencias(); carregarDocsMorador();
+      if (!uid) return;
+      const { data, error } = await sb.from("moradores").select("id,nome,email,tipo").eq("unidade_id", uid).order("tipo").order("nome");
+      if (uid !== unidadeSelAdv()) return;
+      if (error) { $("a-morador").innerHTML = '<option value="">— não consegui carregar; escolha a unidade de novo —</option>'; return; }
+      (data || []).forEach(function (m) { MORADORES_ADV[m.id] = m; });
+      $("a-morador").innerHTML = '<option value="">' + (data && data.length ? "— escolha o morador —" : "— sem moradores nesta unidade —") + "</option>" +
+        (data || []).map(function (m) {
+          return '<option value="' + m.id + '">' + esc(m.nome) + " (" + esc(m.tipo) + ")</option>"; }).join("");
     }
 
     async function carregarAdvertencias() {
       const mid = moradorSel();
       const tb = $("tab-adv").querySelector("tbody");
-      if (!mid) { tb.innerHTML = ""; $("sem-adv").style.display = "block"; return; }
+      $("sem-adv").textContent = mid ? "Nenhuma ocorrência para este morador." : "Escolha a unidade e o morador.";
+      if (!mid) { tb.innerHTML = ""; $("sem-adv").style.display = "block"; $("adv-provas-viewer").innerHTML = ""; return; }
       const { data } = await sb.from("advertencias").select("*, advertencia_provas(id,caminho,tipo,nome)").eq("morador_id", mid).order("data_ocorrencia", { ascending: false });
+      if (mid !== moradorSel()) return;
       if (!data || !data.length) { tb.innerHTML = ""; $("sem-adv").style.display = "block"; $("adv-provas-viewer").innerHTML = ""; return; }
       $("sem-adv").style.display = "none"; $("adv-provas-viewer").innerHTML = "";
       ADV_MAP = {};
@@ -3146,8 +3153,13 @@
     $("a-add").addEventListener("click", async function () {
       const msg = $("a-msg"); msg.textContent = ""; msg.className = "msg";
       const mid = moradorSel();
-      if (!mid) { msg.textContent = "Selecione um morador."; msg.className = "msg err"; return; }
+      if (!mid) { msg.textContent = "Escolha a unidade e o morador."; msg.className = "msg err"; return; }
       if (!$("a-titulo").value.trim()) { msg.textContent = "Informe o título."; msg.className = "msg err"; return; }
+      const m = MORADORES_ADV[mid] || {}, avisar = $("a-notificar").checked;
+      const quem = m.nome + ", " + $("a-unidade").selectedOptions[0].text;
+      const oQue = $("a-tipo").value === "multa" ? "MULTA" + ($("a-valor").value ? " de " + brl(Number($("a-valor").value)) : " sem valor informado") : "advertência";
+      if (!confirm("Registrar " + oQue + " para " + quem + "?\n\n" + (!avisar ? "O morador não será avisado por e-mail."
+        : (m.email ? "O morador será avisado por e-mail." : "Este morador não tem e-mail no cadastro e não será avisado.")))) return;
       this.disabled = true; msg.textContent = "Salvando…";
       const reg = {
         unidade_id: unidadeSelAdv(), morador_id: mid, tipo: $("a-tipo").value,
@@ -3159,29 +3171,30 @@
       if (error) { this.disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
 
       // upload das provas
-      const arquivos = $("a-provas").files;
+      const arquivos = $("a-provas").files; let provasFalharam = 0;
       for (let i = 0; i < arquivos.length; i++) {
         const f = arquivos[i];
         const caminho = "adv/" + adv.id + "/" + i + "-" + f.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const up = await sb.storage.from("provas").upload(caminho, f, { upsert: true });
         if (!up.error) {
           const tp = f.type.indexOf("video") === 0 ? "video" : (f.type.indexOf("image") === 0 ? "imagem" : "documento");
-          await sb.from("advertencia_provas").insert({ advertencia_id: adv.id, caminho: caminho, tipo: tp, nome: f.name });
-        }
+          const gravou = await sb.from("advertencia_provas").insert({ advertencia_id: adv.id, caminho: caminho, tipo: tp, nome: f.name });
+          if (gravou.error) provasFalharam++;
+        } else provasFalharam++;
       }
 
       // notificação por e-mail (opcional)
-      const m = MORADORES_ADV[mid];
-      if ($("a-notificar").checked && m && m.email) {
+      if (avisar && m.email) {
         const r = await api("/api/admin/notificar", "POST", {
           advertencia_id: adv.id, email: m.email, nome: m.nome,
           tipo: reg.tipo, titulo: reg.titulo, descricao: reg.descricao, valor: reg.valor
         });
-        msg.innerHTML = r.ok ? "Ocorrência registrada e e-mail enviado." : "Ocorrência registrada (e-mail falhou: " + esc((r.dados && r.dados.erro) || "") + ").";
+        msg.textContent = "Ocorrência registrada para " + quem + (r.ok ? " e e-mail enviado." : ". O e-mail falhou: " + ((r.dados && r.dados.erro) || "sem resposta") + ".");
       } else {
-        msg.textContent = "Ocorrência registrada.";
+        msg.textContent = "Ocorrência registrada para " + quem + "." + (avisar ? " O morador não tem e-mail no cadastro e não foi avisado." : "");
       }
       msg.className = "msg ok";
+      if (provasFalharam) { msg.className = "msg err"; msg.textContent += " " + provasFalharam + " prova(s) não foram salvas."; }
       this.disabled = false;
       registrarAuditoria("registrar", "advertencia", adv.id, (reg.tipo === "multa" ? "Multa" : "Advertência") + ": " + reg.titulo);
       $("a-titulo").value = ""; $("a-desc").value = ""; $("a-valor").value = ""; $("a-provas").value = "";
@@ -3193,6 +3206,7 @@
       const tb = $("tab-docs").querySelector("tbody");
       if (!mid) { tb.innerHTML = ""; $("sem-docs").style.display = "block"; return; }
       const { data } = await sb.from("documentos_morador").select("*").eq("morador_id", mid).order("criado_em", { ascending: false });
+      if (mid !== moradorSel()) return;
       if (!data || !data.length) { tb.innerHTML = ""; $("sem-docs").style.display = "block"; return; }
       $("sem-docs").style.display = "none";
       tb.innerHTML = "<tr><th>Documento</th><th>Data</th><th></th></tr>" + data.map(function (d) {
@@ -3235,7 +3249,7 @@
 
     $("a-relatorio").addEventListener("click", async function () {
       const mid = moradorSel();
-      if (!mid) return;
+      if (!mid) { alert("Escolha a unidade e o morador."); return; }
       const m = MORADORES_ADV[mid] || {};
       const uni = $("a-unidade").options[$("a-unidade").selectedIndex].text;
       const { data } = await sb.from("advertencias").select("*").eq("morador_id", mid).order("data_ocorrencia", { ascending: false });
@@ -3293,15 +3307,17 @@
 
     // Repopula apenas os seletores do formulário de registro.
     function aplicarFiltroOc() {
-      $("oc-unidade").innerHTML = optsUnidadesFiltrado($("oc-bloco").value, $("oc-andar").value, "");
+      $("oc-unidade").innerHTML = '<option value="">— escolha a unidade —</option>' + optsUnidadesFiltrado($("oc-bloco").value, $("oc-andar").value, "");
       carregarMoradoresOc();
     }
 
     async function carregarMoradoresOc() {
       const uid = ocUnidadeSel();
       const base = '<option value="">— nenhum / geral da unidade —</option>';
-      if (!uid) { $("oc-morador").innerHTML = base; return; }
+      $("oc-morador").innerHTML = base;
+      if (!uid) return;
       const { data } = await sb.from("moradores").select("id,nome,tipo").eq("unidade_id", uid).order("tipo");
+      if (uid !== ocUnidadeSel()) return;
       $("oc-morador").innerHTML = base + (data || []).map(function (m) {
         return '<option value="' + m.id + '">' + esc(m.nome) + " (" + esc(rotuloTipo(m.tipo)) + ")</option>"; }).join("");
     }
@@ -6082,18 +6098,45 @@
       if (!titulo || !corpo) { msg.textContent = "Preencha título e mensagem."; msg.className = "msg err"; return; }
       const ids = alcance === "selecionados" ? unidadesMarcadas("cm-unidades") : [];
       if (alcance === "selecionados" && !ids.length) { msg.textContent = "Selecione ao menos uma unidade."; msg.className = "msg err"; return; }
-      $("cm-add").disabled = true; msg.textContent = "Enviando…";
+      const porEmail = $("cm-email").checked, dados = { alcance: alcance, unidade_ids: ids, titulo: titulo, corpo: corpo, email: porEmail };
+      const publico = alcance === "todos" ? "TODOS os moradores" : (alcance === "sindico" ? "o síndico" : ids.length + " unidade(s)");
+      let pergunta = "Publicar para " + publico + "?";
+      $("cm-add").disabled = true;
+      if (porEmail) {
+        msg.textContent = "Contando os destinatários…";
+        const c = await api("/api/comunicado/enviar", "POST", Object.assign({ contar: true }, dados)).catch(function () { return { ok: false }; });
+        if (!c.ok || typeof c.dados.destinos !== "number") {
+          $("cm-add").disabled = false; msg.className = "msg err";
+          msg.textContent = "Nada foi publicado: não consegui contar os destinatários do e-mail. Tente de novo ou desmarque o e-mail."; return;
+        }
+        pergunta = "Publicar para " + publico + " e enviar e-mail para " + c.dados.destinos + " pessoa(s)?" +
+          (c.dados.sem_email ? "\n" + c.dados.sem_email + " cadastro(s) sem e-mail não recebem." : "") + "\n\nO e-mail enviado não pode ser desfeito.";
+      }
+      if (!confirm(pergunta)) { $("cm-add").disabled = false; msg.textContent = "Nada foi publicado."; return; }
+      msg.textContent = "Enviando…";
       const { data: com, error } = await sb.from("comunicados").insert({ titulo: titulo, corpo: corpo, alcance: alcance, criado_por: PERFIL.id }).select().single();
       if (error) { $("cm-add").disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
       if (alcance === "selecionados" && ids.length) {
-        await sb.from("comunicado_alvos").insert(ids.map(function (u) { return { comunicado_id: com.id, unidade_id: u }; }));
+        const alvos = await sb.from("comunicado_alvos").insert(ids.map(function (u) { return { comunicado_id: com.id, unidade_id: u }; }));
+        if (alvos.error) {
+          // Sem os alvos ninguém veria o comunicado, e a lista diria que foi enviado.
+          await sb.from("comunicados").delete().eq("id", com.id);
+          $("cm-add").disabled = false; msg.className = "msg err"; msg.textContent = "Nada foi publicado: " + alvos.error.message; return;
+        }
       }
-      let sufixo = "";
-      if ($("cm-email").checked) {
-        const r = await api("/api/comunicado/enviar", "POST", { alcance: alcance, unidade_ids: ids, titulo: titulo, corpo: corpo });
-        sufixo = r.ok ? (r.dados.enviados != null ? " " + r.dados.enviados + " e-mail(s) enviado(s)." : " E-mails enviados.") : " (e-mail falhou: " + esc((r.dados && r.dados.erro) || "") + ")";
+      // Sem e-mail, a rota ainda dispara o aviso no celular quando é para todos.
+      let sufixo = "", falhou = false;
+      if (porEmail || alcance === "todos") {
+        const r = await api("/api/comunicado/enviar", "POST", dados).catch(function () { return { ok: false }; });
+        const d = r.dados || {};
+        falhou = porEmail && (!r.ok || d.falhas > 0);
+        if (porEmail && !r.ok) sufixo = " Não consegui confirmar o envio dos e-mails.";
+        else if (porEmail) sufixo = " " + d.enviados + " e-mail(s) enviado(s)." + (d.falhas ? " Não saíram: " + d.falhas + "." +
+          (d.motivo === "cota" ? " O limite do serviço de e-mail foi atingido." : "") : "");
+        if (falhou) sufixo += " O comunicado continua visível no portal; não publique de novo.";
       }
-      $("cm-add").disabled = false; msg.textContent = "Comunicado publicado." + sufixo; msg.className = "msg ok";
+      $("cm-add").disabled = false; msg.textContent = "Comunicado publicado." + sufixo; msg.className = falhou ? "msg err" : "msg ok";
+      $("cm-email").checked = false;
       registrarAuditoria("registrar", "comunicado", com ? com.id : null, titulo + " (" + alcance + ")");
       $("cm-titulo").value = ""; $("cm-corpo").value = "";
       carregarComunicadosEnviados();
@@ -8094,7 +8137,7 @@
       if (admin) {
         $("cob-sub").textContent = "Lance cobranças, acompanhe a inadimplência e gere a régua de cobrança (IA).";
         await garantirUnidades();
-        $("cob-unidade").innerHTML = optsUnidades("", false);
+        $("cob-unidade").innerHTML = '<option value="">— escolha a unidade —</option>' + optsUnidades("", false);
         $("cob-filtro").addEventListener("change", renderCobrancas);
         $("cob-add").addEventListener("click", lancarCobranca);
         $("ig-salvar").addEventListener("click", salvarIntegracao);

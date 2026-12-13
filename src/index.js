@@ -1448,6 +1448,40 @@ async function enviarEmail(env, destinos, assunto, html) {
   return { ok: true };
 }
 
+// Um e-mail por pessoa (ninguém vê a lista), 100 por chamada. Um a um, 240 envios passam do limite
+// de chamadas do Worker e da taxa do Resend. Devolve { enviados, motivo }, motivo "cota" ou "erro".
+async function enviarEmLote(env, destinos, assunto, html) {
+  if (!env.RESEND_API_KEY) return { enviados: 0, motivo: destinos.length ? "erro" : null };
+  const fila = [];
+  for (let i = 0; i < destinos.length; i += 100) fila.push(destinos.slice(i, i + 100));
+  let enviados = 0, motivo = null, repetiu = false;
+  while (fila.length) {
+    const parte = fila.shift();
+    let r = null, detalhe = "";
+    try {
+      r = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify(parte.map(function (e) { return { from: TENANT.emailFrom, to: [e], subject: assunto, html: html }; }))
+      });
+      if (!r.ok) detalhe = await r.text();
+    } catch (e) { detalhe = String(e && e.message); }
+    if (r && r.ok) { enviados += parte.length; continue; }
+    console.log("[lote] " + (r ? r.status : "rede") + " " + detalhe.slice(0, 200));
+    if (/quota/i.test(detalhe)) { motivo = "cota"; break; }
+    if (r && r.status === 429 && !repetiu) {
+      repetiu = true; fila.unshift(parte); await new Promise(function (f) { setTimeout(f, 1200); }); continue;
+    }
+    // Um endereço recusado derruba o lote inteiro: divide até isolar.
+    if (r && (r.status === 422 || r.status === 400) && parte.length > 1) {
+      const meio = Math.ceil(parte.length / 2); fila.unshift(parte.slice(0, meio), parte.slice(meio)); continue;
+    }
+    motivo = "erro";
+    if (!r || r.status === 401 || r.status === 403 || r.status >= 500) break;
+  }
+  return { enviados: enviados, motivo: motivo };
+}
+
 // Notificações do fluxo jurídico. Cada transação avisa por e-mail o síndico,
 // o subsíndico e o jurídico (e o morador, no disparo). Eventos:
 //   encaminhado -> o síndico mandou ao jurídico
@@ -1544,18 +1578,19 @@ async function tratarEncomendaNotificar(request, env) {
   return responderJson({ ok: true }, 200, origem);
 }
 
+// O cadastro às vezes traz dois endereços no mesmo campo: vale o primeiro.
+function primeiroEmail(texto) {
+  return String(texto || "").toLowerCase().split(/[\s,;<>]+/).find(function (e) { return /^[^@]+@[^@]+\.[^@]+$/.test(e); });
+}
+
 // Para quem vai o e-mail da entrada: quem liberou, se a portaria tocou no nome dele. Sem
 // isso, só os logins de morador da unidade, que já veem a visita no portal; os demais
 // cadastrados ficam de fora porque o proprietário pode não morar ali.
 function destinosDaVisita(visita, perfis) {
   // Recorrente entra todo dia: fica só o aviso no celular.
   if (visita.liberacao_meio === "recorrente") return [];
-  // O cadastro às vezes traz dois endereços no mesmo campo: vale o primeiro.
-  const endereco = function (texto) {
-    return String(texto || "").toLowerCase().split(/[\s,;<>]+/).find(function (e) { return /^[^@]+@[^@]+\.[^@]+$/.test(e); });
-  };
-  const quemLiberou = endereco(visita.moradores && visita.moradores.email);
-  const lista = quemLiberou ? [quemLiberou] : perfis.map(function (p) { return endereco(p.email); }).filter(Boolean);
+  const quemLiberou = primeiroEmail(visita.moradores && visita.moradores.email);
+  const lista = quemLiberou ? [quemLiberou] : perfis.map(function (p) { return primeiroEmail(p.email); }).filter(Boolean);
   return Array.from(new Set(lista)).slice(0, 5);
 }
 // Um e-mail por pessoa: com todos no mesmo envio, um veria o endereço do outro.
@@ -2643,6 +2678,17 @@ async function avisarTrocaDePlantao(env) {
 }
 
 // Comunicado da administradora por e-mail — alcance todos / síndico / selecionados.
+async function moradoresDoComunicado(env, unidadeIds) {
+  const filtro = unidadeIds ? "&unidade_id=in.(" + unidadeIds.join(",") + ")" : "";
+  const todos = [];
+  for (let de = 0; ; de += 1000) {
+    const r = await fetch(env.SUPABASE_URL + "/rest/v1/moradores?select=email&order=id&limit=1000&offset=" + de + filtro, { headers: cabecalhoServico(env) });
+    if (!r.ok) throw new Error("moradores " + r.status);
+    const parte = await r.json(); todos.push.apply(todos, parte);
+    if (parte.length < 1000) return todos;
+  }
+}
+
 async function tratarComunicadoEnviar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await usuarioDoToken(request, env);
@@ -2650,43 +2696,36 @@ async function tratarComunicadoEnviar(request, env) {
   const papel = await papelDoUsuario(env, u.id);
   if (["administradora", "sindico", "subsindico"].indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
-  const alcance = ["todos", "sindico", "selecionados"].indexOf(b.alcance) === -1 ? "todos" : b.alcance;
+  const alcance = b.alcance;
+  if (["todos", "sindico", "selecionados"].indexOf(alcance) === -1) return responderJson({ erro: "alcance inválido" }, 400, origem);
   const titulo = (b.titulo ? String(b.titulo) : "Comunicado").slice(0, 200);
+  const ids = Array.isArray(b.unidade_ids) ? b.unidade_ids.map(Number).filter(function (n) { return n > 0; }) : [];
+  if (alcance === "selecionados" && !ids.length) return responderJson({ erro: "nenhuma unidade selecionada" }, 400, origem);
 
-  let destinos = [];
-  if (alcance === "sindico") {
-    destinos = await emailsDoSindico(env);
-  } else if (alcance === "selecionados") {
-    const ids = Array.isArray(b.unidade_ids) ? b.unidade_ids.map(Number).filter(function (n) { return n > 0; }) : [];
-    if (!ids.length) return responderJson({ erro: "nenhuma unidade selecionada" }, 400, origem);
-    const r = await fetch(env.SUPABASE_URL + "/rest/v1/moradores?select=email&unidade_id=in.(" + ids.join(",") + ")",
-      { headers: cabecalhoServico(env) });
-    if (r.ok) destinos = (await r.json()).map(function (m) { return m.email; }).filter(Boolean);
-  } else {
-    const r = await fetch(env.SUPABASE_URL + "/rest/v1/moradores?select=email&email=not.is.null",
-      { headers: cabecalhoServico(env) });
-    if (r.ok) destinos = (await r.json()).map(function (m) { return m.email; }).filter(Boolean);
+  let destinos = [], semEmail = 0;
+  if (b.email !== false) {
+    try {
+      const pessoas = alcance === "sindico" ? (await emailsDoSindico(env)).map(function (e) { return { email: e }; })
+        : await moradoresDoComunicado(env, alcance === "selecionados" ? ids : null);
+      const achados = pessoas.map(function (m) { return primeiroEmail(m.email); });
+      semEmail = achados.filter(function (e) { return !e; }).length;
+      destinos = Array.from(new Set(achados.filter(Boolean)));
+    } catch (e) { return responderJson({ erro: "não consegui consultar o cadastro" }, 502, origem); }
   }
-  // dedup
-  destinos = Array.from(new Set(destinos));
-  if (!destinos.length) return responderJson({ ok: true, destinos: 0, aviso: "comunicado salvo; nenhum e-mail cadastrado para este alcance" }, 200, origem);
+  // O painel pergunta a quantidade antes de publicar, para a pessoa confirmar.
+  if (b.contar === true) return responderJson({ ok: true, destinos: destinos.length, sem_email: semEmail }, 200, origem);
 
   const html =
     "<p style='font-size:16px'><strong>" + escHtml(titulo) + "</strong></p>" +
     "<div>" + tirarHtml(String(b.corpo || "")).split("\n").map(function (p) { return p ? "<p>" + escHtml(p) + "</p>" : ""; }).join("") + "</div>" +
     "<p style='color:#5c6f76'>Comunicado da administração — Coral Village Residence.</p>" +
     "<p><a href='" + TENANT.site + "/painel.html'>Acessar o portal</a></p>";
-  // Resend: envia individual para preservar privacidade (sem expor a lista no 'to').
-  let enviados = 0, falhas = 0;
-  for (let i = 0; i < destinos.length; i++) {
-    const env_r = await enviarEmail(env, destinos[i], "Comunicado — Coral Village Residence", html);
-    if (env_r.ok) enviados++; else falhas++;
-  }
+  const envio = await enviarEmLote(env, destinos, "Comunicado — Coral Village Residence", html);
   // Push (PWA): avisa os moradores inscritos quando o comunicado é para todos.
   if (alcance === "todos") {
     await enviarPushParaPapeis(env, ["morador"], { title: "Novo comunicado", body: titulo, url: "/painel.html", tag: "comunicado" });
   }
-  return responderJson({ ok: true, enviados: enviados, falhas: falhas }, 200, origem);
+  return responderJson({ ok: true, enviados: envio.enviados, falhas: destinos.length - envio.enviados, motivo: envio.motivo }, 200, origem);
 }
 
 async function tratarOcorrenciaNotificar(request, env) {
