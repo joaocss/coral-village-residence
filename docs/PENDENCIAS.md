@@ -26,7 +26,7 @@ Contas: Supabase do Coral na organização "Coral Village", projeto `coral-villa
 
 Plano em `docs/PLANO-PORTARIA-E-APP.md`. O código está publicado (commit `dac9c50`) e `db/visitas-portaria.sql` foi aplicado e conferido. O histórico de correções, os números na Ficha e o relatório por período também estão no ar (commit `eaeacd5`, `db/visitas-correcoes.sql` aplicado em 08/12). A conferência na troca de plantão (6h e 18h) e as fotos no histórico e no relatório também (commit `8290957`, `db/visitas-plantao.sql` aplicado em 08/12). Para colocar em uso, nesta ordem:
 
-1. Aval do síndico, como Encarregado, para a política 1.2 (a 1.1 mais o visitante recorrente) e o `docs/LGPD-RIPD.md`.
+1. Aval do síndico, como Encarregado, para a política 1.3 (a 1.1 mais o visitante recorrente e a lista de convidados) e o `docs/LGPD-RIPD.md`.
 2. Imprimir e afixar `docs/AVISO-VISITANTES.md`.
 3. Criar um login de portaria para cada porteiro.
 4. Ligar "Visitantes (portaria)" em `/admin-sistema` e testar com a câmera do aparelho da portaria. Em 08/12 o João testou no site, pelo computador, e a webcam funcionou.
@@ -42,7 +42,7 @@ Para quem vem com frequência (diarista, cuidador, parente). O porteiro marca "V
 - Retenção: a pessoa com recorrente válido não é apagada; as visitas com mais de 90 dias saem do mesmo jeito; recorrente vencido ou encerrado há mais de 90 dias é apagado.
 - O código tolera a migration ausente: sem ela, o cartão Recorrentes e a opção do formulário não aparecem.
 - Política de privacidade na versão 1.2, RIPD, aviso impresso (`docs/AVISO-VISITANTES.md`, reimprimir se já estiver afixado) e manuais atualizados. A declaração de Segurança dos dados da Play não mudou: os tipos de dado são os mesmos.
-- Para depois: o morador cadastrar ou encerrar o recorrente pelo portal (hoje a pré-autorização de vários dias vira "utilizado" na primeira entrada); recorrente do condomínio, sem unidade (prestador contratado pela administração); aviso ao morador quando o recorrente estiver perto de vencer.
+- Para depois: o morador cadastrar ou encerrar o recorrente pelo portal (etapa 3 da autonomia do morador, abaixo); recorrente do condomínio, sem unidade (prestador contratado pela administração); aviso ao morador quando o recorrente estiver perto de vencer.
 
 Ficou de fora, por decisão ou para depois:
 
@@ -63,6 +63,23 @@ A planilha da administradora foi importada: 240 proprietários em 191 das 192 un
 - **Comunicados**: o e-mail vem desmarcado, a tela confirma a quantidade de destinatários e mostra quantos não saíram. O envio é em lotes de 100 por chamada. O aviso no celular sai mesmo sem e-mail.
 - **Advertências, multas, cobranças e ocorrências**: nenhuma unidade vem escolhida. Advertência e multa pedem confirmação com nome, unidade e valor.
 - Não depende de migration.
+
+## Autonomia do morador para liberar visitantes (13/12/2026)
+
+Três etapas. A primeira está pronta para publicar; as outras duas ainda não começaram.
+
+1. **Festas com lista e liberação de várias pessoas.** O morador cola a lista do WhatsApp e a portaria marca a chegada pelo nome, sem foto e sem documento (decisão do João em 13/12). A liberação comum aceita vários nomes, tem início e fim e pode valer para mais de uma entrada.
+   - Depende de `db/eventos-convidados.sql`, aplicado **antes** do push. Sem ele, o cartão de festas não aparece e o resto continua funcionando.
+   - Precisa do módulo `visitas_portaria` ligado.
+   - Autorização sem data final não existe mais: as antigas em aberto passam a vencer 90 dias depois de criadas, com pelo menos mais 30 dias a contar da aplicação do SQL.
+   - Limites preenchidos pelo Regimento e editáveis em Áreas & reservas. Apartamento e área sem limite próprio: 100 (teto técnico; o Regimento não define).
+   - "Entrega" saiu do formulário do morador (art. 13).
+   - Cada unidade tem um evento por área e horário. Reserva recusada ou cancelada não bloqueia a entrada: a portaria vê o aviso e confirma com a administração.
+   - O evento não cria reserva. Área sem reserva no portal aparece com aviso para a portaria (o art. 127 manda reservar o salão pelo aplicativo da administradora).
+2. **Ativar os logins de todos os moradores sem enviar e-mail** (pedido do João em 13/12; substitui o login facilitado). Um botão na aba Moradores confere a situação e cria os acessos que faltam; o morador cria a senha em Entrar > Esqueci minha senha. Quem já está ativo não muda; login desativado pela gestão aparece separado; proprietário que aluga pode ser desmarcado, porque veria as visitas do inquilino.
+3. **Recorrente pelo morador**: cadastrar e encerrar pelo portal.
+
+A branch local `reformulacao-etapas-1-2` ainda não conhece `eventos` e `convidados`: incluir as duas no isolamento por condomínio antes de publicá-la.
 
 Para depois:
 

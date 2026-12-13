@@ -15,6 +15,8 @@ Para a segurança de moradores e visitantes, o Condomínio Coral Village Residen
 
 **Quem vem com frequência** pode ficar liberado para uma unidade a pedido do morador, por no máximo 90 dias. Nesse período o cadastro é mantido; quando a liberação termina, vale o prazo acima.
 
+**Convidados de festa** entram pelo nome, conferido na lista do morador, sem foto e sem documento. Guardamos o nome e a hora de chegada por 90 dias depois do evento.
+
 **Seus direitos:** para pedir acesso, correção ou exclusão, escreva para condominiocoralvillage@gmail.com.
 
 Política completa: coralvillage.com.br/privacidade#visitantes

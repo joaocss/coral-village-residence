@@ -165,7 +165,15 @@ policies de RLS.
   o cartão e a opção do formulário somem.
 - `visitas-correcoes.sql` redefine `visitas_aplicar_retencao`, e `visitas-recorrentes.sql`
   redefine de novo essa função e `visitas_apos`. Se rodar `visitas-portaria.sql` outra vez,
-  rode `visitas-correcoes.sql` e `visitas-recorrentes.sql` em seguida, nessa ordem.
+  rode `visitas-correcoes.sql`, `visitas-recorrentes.sql` e `eventos-convidados.sql` em seguida,
+  nessa ordem. Se rodar `seguranca-lote3.sql` outra vez, rode `eventos-convidados.sql` depois.
+- Festas: `db/eventos-convidados.sql` (tabelas `eventos` e `convidados`, só leitura; gravação
+  por `evento_salvar`, `evento_cancelar`, `evento_encerrar`, `convidado_chegada` e
+  `convidado_extra`). O limite vem de `areas_comuns.max_convidados`, editável em Áreas &
+  reservas. Redefine `visitantes_regras_morador`, `visitas_apos` e `visitas_aplicar_retencao`.
+  No painel: `iniciarEventos`, `evRender`, `evSalvar`. A lista colada é separada por
+  `assets/convidados.js`, com testes em `db/testes/convidados.test.mjs`. Sem a migration,
+  `EV_ON` fica falso e o cartão não aparece.
 
 ### `mural` · aba "Mural"
 - Tabelas `mural_posts`; `enquetes`+`enquete_opcoes`+`enquete_votos` (um voto por pessoa via

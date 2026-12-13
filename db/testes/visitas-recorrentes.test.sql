@@ -165,7 +165,7 @@ insert into visitantes_recorrentes (id, pessoa_id, unidade_id, autorizado_por_no
   (9913, 9863, 1, 'Moradora R', 'interfone', pg_temp.hoje() - 10, null),
   (9914, 9864, 1, 'Moradora R', 'interfone', pg_temp.hoje() + 5, now() - interval '100 days');
 set local role service_role;
-select is(visitas_aplicar_retencao(90), '{"visitas": 1, "pessoas": 2, "recorrentes": 2, "autorizacoes": 0}'::jsonb, 'retencao conta o que apagou');
+select is(visitas_aplicar_retencao(90) - 'eventos', '{"visitas": 1, "pessoas": 2, "recorrentes": 2, "autorizacoes": 0}'::jsonb, 'retencao conta o que apagou');
 reset role;
 select is((select string_agg(id::text, ',' order by id) from pessoas_visitantes where id between 9861 and 9864), '9861,9864',
   'fica quem tem recorrente ativo e quem voltou ha pouco');

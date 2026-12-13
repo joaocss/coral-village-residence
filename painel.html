@@ -1216,6 +1216,7 @@
         <div class="linha-form">
           <div class="campo"><label>Nome</label><input id="ac-nome" type="text" placeholder="Ex.: Salão de festas"></div>
           <div class="campo"><label>Capacidade (opcional)</label><input id="ac-cap" type="number" placeholder="—"></div>
+          <div class="campo" id="ac-conv-wrap" style="display:none"><label for="ac-conv">Máximo de convidados em evento</label><input id="ac-conv" type="number" min="0" max="300" placeholder="Em branco = 100; 0 = não recebe evento"></div>
         </div>
         <div class="campo"><label>Descrição</label><input id="ac-desc" type="text" placeholder="Breve descrição"></div>
         <div class="linha-form">
@@ -1659,22 +1660,31 @@
         <div id="sem-pt" class="vazio">Nenhuma encomenda.</div>
       </div>
 
-      <!-- Morador: pré-autorizar visitante -->
+      <!-- Morador: liberar visitantes (uma ou várias pessoas, com período) -->
       <div class="cartao" id="pt-visita-wrap" style="display:none;margin-bottom:16px">
-        <h2 style="font-size:17px;margin:0 0 8px">Pré-autorizar visitante</h2>
+        <h2 style="font-size:17px;margin:0 0 4px">Liberar visitantes</h2>
+        <p class="sub" style="margin:0 0 10px">Cada pessoa recebe um código. Para entregas não é preciso: o entregador fica na portaria (Regimento, art. 13).</p>
+        <div class="campo"><label for="vt-nomes">Quem vem? Um nome por linha</label>
+          <textarea id="vt-nomes" rows="3" placeholder="Ana Souza&#10;João Lima"></textarea>
+          <p class="sub" id="vt-conta" role="status" style="margin:6px 0 0;font-size:13px"></p></div>
         <div class="linha-form">
-          <div class="campo"><label>Nome</label><input id="vt-nome" type="text" placeholder="Nome do visitante"></div>
-          <div class="campo"><label>Documento (opcional)</label><input id="vt-doc" type="text"></div>
+          <div class="campo"><label for="vt-de">De</label><input id="vt-de" type="date"></div>
+          <div class="campo"><label for="vt-ate">Até</label><input id="vt-ate" type="date"></div>
         </div>
         <div class="linha-form">
-          <div class="campo"><label>Tipo</label><select id="vt-tipo">
-            <option value="visitante">Visitante</option><option value="prestador">Prestador</option><option value="entrega">Entrega</option></select></div>
-          <div class="campo"><label>Válido até</label><input id="vt-ate" type="date"></div>
+          <div class="campo"><label for="vt-tipo">Tipo</label><select id="vt-tipo">
+            <option value="visitante">Visitante</option><option value="prestador">Prestador de serviço</option></select></div>
+          <div class="campo" id="vt-doc-wrap"><label for="vt-doc">Documento (opcional)</label><input id="vt-doc" type="text" maxlength="20"></div>
         </div>
-        <div class="campo"><label>Observação (opcional)</label><input id="vt-obs" type="text"></div>
-        <button class="acao" id="vt-add">Gerar autorização</button>
-        <p class="msg" id="vt-msg"></p>
+        <label class="vs-check" id="vt-varias-wrap" style="display:none;margin-bottom:10px"><input type="checkbox" id="vt-varias"> Pode entrar mais de uma vez nesse período</label>
+        <div class="campo"><label for="vt-obs">Observação (opcional)</label><input id="vt-obs" type="text" maxlength="200"></div>
+        <button class="acao vs-btn" id="vt-add">Liberar</button>
+        <p class="msg" id="vt-msg" role="status"></p>
+        <div id="vt-novas"></div>
       </div>
+
+      <!-- Morador: festas com lista de convidados. Montado por iniciarEventos -->
+      <div class="cartao" id="ev-morador" style="display:none;margin-bottom:16px"></div>
 
       <!-- Visitantes (morador: as suas; portaria: consulta) -->
       <div class="cartao">
@@ -1823,6 +1833,9 @@
       </div>
 
       <!-- Só aparece com db/visitas-recorrentes.sql aplicado -->
+      <!-- Festas com lista de convidados. Montado por iniciarEventos -->
+      <div class="cartao" id="ev-equipe" style="display:none;margin-bottom:16px"></div>
+
       <div class="cartao" id="vs-rec" style="display:none;margin-bottom:16px">
         <h2 style="font-size:17px;margin:0 0 4px">Recorrentes <span id="vs-rec-n"></span></h2>
         <p class="sub" style="margin:0">Quem vem com frequência e já está autorizado pela unidade. Confira a foto e registre a entrada sem redigitar.</p>
@@ -1963,6 +1976,7 @@
   <script src="assets/config.js"></script>
   <script src="assets/vendor/supabase.js"></script>
   <script src="assets/moradores.js"></script>
+  <script src="assets/convidados.js"></script>
   <script src="assets/vendor/xlsx.js"></script>
   <script src="assets/vendor/pdf.js"></script>
   <script>
@@ -5509,6 +5523,8 @@
     async function garantirAreas() {
       const { data } = await sb.from("areas_comuns").select("*").order("nome");
       AREAS = data || [];
+      // Coluna de db/eventos-convidados.sql: sem ela o campo não aparece.
+      if (AREAS.some(function (a) { return "max_convidados" in a; })) $("ac-conv-wrap").style.display = "block";
       return AREAS;
     }
 
@@ -5664,7 +5680,7 @@
     }
     function limparFormArea() {
       AR_EDIT_ID = null;
-      ["ac-nome", "ac-cap", "ac-desc", "ac-valor", "ac-dur", "ac-abre", "ac-fecha", "ac-regras", "ac-foto", "ac-intervalo"].forEach(function (id) { $(id).value = ""; });
+      ["ac-nome", "ac-cap", "ac-conv", "ac-desc", "ac-valor", "ac-dur", "ac-abre", "ac-fecha", "ac-regras", "ac-foto", "ac-intervalo"].forEach(function (id) { $(id).value = ""; });
       $("ac-antec").value = "60"; $("ac-horario").checked = true; $("ac-horario-campos").style.display = "grid";
       $("ac-criterio").value = "varias"; $("ac-intervalo-wrap").style.display = "none";
       $("ac-foto-atual").style.display = "none"; $("ac-foto-atual").src = "";
@@ -5674,7 +5690,7 @@
     function editarArea(id) {
       const a = AREAS.find(function (x) { return String(x.id) === String(id); }); if (!a) return;
       AR_EDIT_ID = a.id;
-      $("ac-nome").value = a.nome || ""; $("ac-cap").value = a.capacidade || ""; $("ac-desc").value = a.descricao || "";
+      $("ac-nome").value = a.nome || ""; $("ac-cap").value = a.capacidade || ""; $("ac-conv").value = a.max_convidados == null ? "" : a.max_convidados; $("ac-desc").value = a.descricao || "";
       $("ac-valor").value = a.valor_reserva || ""; $("ac-antec").value = a.antecedencia_max_dias || 60;
       $("ac-horario").checked = a.exige_horario !== false; $("ac-horario-campos").style.display = a.exige_horario === false ? "none" : "grid";
       $("ac-dur").value = a.duracao_min || ""; $("ac-abre").value = hhmm(a.hora_abertura); $("ac-fecha").value = hhmm(a.hora_fim);
@@ -5705,6 +5721,8 @@
         criterio_reserva: $("ac-criterio").value,
         intervalo_dias: ($("ac-criterio").value === "intervalo" && $("ac-intervalo").value) ? Number($("ac-intervalo").value) : null
       };
+      if (Number($("ac-conv").value) > 300 || Number($("ac-conv").value) < 0) { msg.textContent = "O máximo de convidados vai de 0 a 300."; msg.className = "msg err"; return; }
+      if ($("ac-conv-wrap").style.display !== "none") reg.max_convidados = $("ac-conv").value === "" ? null : Number($("ac-conv").value);
       $("ac-add").disabled = true; msg.textContent = "Salvando…";
       // Foto (opcional) — sobe no bucket público 'areas' e guarda a URL pública.
       const foto = $("ac-foto").files[0];
@@ -6354,7 +6372,10 @@
     // PORTARIA — encomendas + visitantes
     // ==================================================================
     var PT_MORADOR = false, PT_GESTAO = false, PT_MORADORES = {}, VT_LISTA = [];
-    function codigoCurto() { return Math.random().toString(36).slice(2, 8).toUpperCase(); }
+    // Sem 0/O e 1/I/L: o código é ditado na portaria.
+    function codigoCurto() {
+      return Array.from(crypto.getRandomValues(new Uint8Array(6)), function (n) { return "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[n % 31]; }).join("");
+    }
     function chipEncomenda(s) {
       return s === "retirada"
         ? '<span class="chip" style="color:#5c6f76;background:#eef1f0">Retirada</span>'
@@ -6375,7 +6396,7 @@
       $("pt-sub").textContent = ehGestao
         ? "Registre encomendas (o morador é avisado) e confira as autorizações de visita." +
           (VISITAS_ON ? " A entrada de visitantes é registrada na aba Visitantes." : "")
-        : "Acompanhe suas encomendas e pré-autorize visitantes na portaria.";
+        : "Acompanhe suas encomendas e libere seus visitantes na portaria.";
       if (ehMorador && VISITAS_ON) { $("vsm-wrap").style.display = "block"; carregarVisitasDaUnidade(); }
       $("pt-filtro").addEventListener("change", carregarEncomendas);
       if (ehGestao) {
@@ -6396,7 +6417,13 @@
         $("vt-busca").addEventListener("input", renderVisitantes);
         carregarMoradoresPortaria();
       }
-      if (ehMorador) $("vt-add").addEventListener("click", gerarAutorizacao);
+      if (ehMorador) {
+        $("vt-de").value = $("vt-ate").value = vsHoje(); $("vt-de").min = $("vt-ate").min = vsHoje(); $("vt-ate").max = vsHoje(90);
+        $("vt-nomes").addEventListener("input", vtNomes);
+        $("vt-add").addEventListener("click", gerarAutorizacao);
+        // Sem o módulo de visitantes a portaria não teria onde ver a lista.
+        if (VISITAS_ON) iniciarEventos(false).then(function () { $("vt-varias-wrap").style.display = EV_ON ? "flex" : "none"; });
+      }
       await carregarEncomendas();
       await carregarVisitantes();
     }
@@ -6698,23 +6725,58 @@
         });
       });
     }
+    function vtNomes() {
+      const l = CONVIDADOS_LISTA.separarNomes($("vt-nomes").value), n = l.nomes.length;
+      $("vt-doc-wrap").style.display = n > 1 ? "none" : "block";
+      $("vt-conta").textContent = [n > 1 ? n + " pessoas, uma autorização para cada: " + l.nomes.join("; ") + "." : "", listaAviso(l)].filter(Boolean).join(" ");
+      return l.nomes;
+    }
     async function gerarAutorizacao() {
-      const msg = $("vt-msg"); msg.className = "msg"; msg.textContent = "";
-      if (!$("vt-nome").value.trim()) { msg.textContent = "Informe o nome."; msg.className = "msg err"; return; }
-      if (!PERFIL.unidade_id) { msg.textContent = "Sua unidade não está vinculada. Fale com a administração."; msg.className = "msg err"; return; }
+      const nomes = vtNomes(), de = $("vt-de").value, ate = $("vt-ate").value;
+      const erro = function (t) { vsMsg("vt-msg", t, "err"); };
+      $("vt-novas").innerHTML = "";
+      if (!nomes.length) return erro("Informe o nome de quem vem.");
+      if (nomes.length > 20) return erro("Libere até 20 pessoas por vez. Para festa, use Festas e eventos.");
+      if (!de || !ate) return erro("Informe de quando até quando a pessoa pode entrar.");
+      if (ate < de) return erro("A data final é antes da inicial.");
+      if (ate > vsHoje(90)) return erro("A liberação vale no máximo 90 dias, até " + dataBR(vsHoje(90)) + ".");
+      if (!PERFIL.unidade_id) return erro("Sua unidade não está vinculada ao login. Fale com a administração.");
+      const regs = nomes.map(function (nome) {
+        const r = { unidade_id: PERFIL.unidade_id, nome: nome, documento: nomes.length === 1 ? $("vt-doc").value.trim() || null : null,
+          tipo: $("vt-tipo").value, validade_inicio: de, validade_fim: ate, observacao: $("vt-obs").value.trim() || null,
+          codigo: codigoCurto(), status: "autorizado", criado_por: PERFIL.id };
+        if (EV_ON) r.varias_entradas = $("vt-varias").checked; // coluna de db/eventos-convidados.sql
+        return r;
+      });
       $("vt-add").disabled = true;
-      const codigo = codigoCurto();
-      const reg = { unidade_id: PERFIL.unidade_id, nome: $("vt-nome").value.trim(), documento: $("vt-doc").value.trim() || null,
-        tipo: $("vt-tipo").value, validade_fim: $("vt-ate").value || null, observacao: $("vt-obs").value.trim() || null,
-        codigo: codigo, status: "autorizado", criado_por: PERFIL.id };
-      const { data: aut, error } = await sb.from("visitantes").insert(reg).select("id").single();
+      const { data, error } = await sb.from("visitantes").insert(regs).select("*, unidades(identificador)");
       $("vt-add").disabled = false;
-      if (error) { msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
+      if (error) return erro(evErro(error));
       // Sem nome nem código: a auditoria não se apaga.
-      registrarAuditoria("registrar", "visitante", aut.id, "Autorização nº " + aut.id + " (" + reg.tipo + ")");
-      msg.innerHTML = "Autorização criada. Código para a portaria: <strong>" + codigo + "</strong>"; msg.className = "msg ok";
-      $("vt-nome").value = ""; $("vt-doc").value = ""; $("vt-obs").value = ""; $("vt-ate").value = "";
+      data.forEach(function (a) { registrarAuditoria("registrar", "visitante", a.id, "Autorização nº " + a.id + " (" + a.tipo + ")"); });
+      vsMsg("vt-msg", data.length === 1 ? "Liberado. Envie o código a quem vem." : data.length + " pessoas liberadas. Envie o código a cada uma.", "ok");
+      $("vt-novas").innerHTML = data.map(function (a) {
+        return '<div class="vs-item"><div class="vs-dados"><b>' + esc(a.nome) + "</b>Código <strong>" + esc(a.codigo) + "</strong>, " + vtPeriodo(a) +
+          '</div><button type="button" class="acao vs-btn" data-vtenviar="' + a.id + '">Enviar código</button></div>'; }).join("");
+      vtLigarEnvio($("vt-novas"), data);
+      ["vt-nomes", "vt-doc", "vt-obs"].forEach(function (id) { $(id).value = ""; });
+      $("vt-varias").checked = false; $("vt-de").value = $("vt-ate").value = vsHoje(); vtNomes();
       carregarVisitantes();
+    }
+    function vtPeriodo(a) { return vtDatas(a) + (a.varias_entradas ? ", várias entradas" : ""); }
+    function vtDatas(a) {
+      const i = a.validade_inicio, f = a.validade_fim;
+      if (!f) return "sem data final";
+      return !i || i === f ? (i ? "em " : "até ") + dataBR(f) : "de " + dataBR(i) + " a " + dataBR(f);
+    }
+    function vtLigarEnvio(raiz, lista) {
+      raiz.querySelectorAll("[data-vtenviar]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          const a = lista.find(function (x) { return String(x.id) === b.dataset.vtenviar; });
+          compartilharTexto("Olá, " + a.nome + "! Sua entrada no " + CVCONFIG.CONDOMINIO + " está liberada " + vtDatas(a) +
+            (a.varias_entradas ? ", e você pode entrar mais de uma vez" : a.validade_inicio !== a.validade_fim ? ", para uma entrada" : "") + ".\n" + (a.unidades ? "Unidade: " + a.unidades.identificador + "\n" : "") + "Código: " + a.codigo + "\nNa portaria, diga seu nome e mostre o código." +
+            (a.tipo === "prestador" ? " Leve um documento com foto." : ""));
+        }); });
     }
     async function carregarVisitantes() {
       const { data } = await sb.from("visitantes").select("*, unidades(identificador)").order("criado_em", { ascending: false });
@@ -6730,18 +6792,20 @@
       $("sem-vt").style.display = "none";
       const tipoRot = { visitante: "Visitante", prestador: "Prestador", entrega: "Entrega" };
       const colUni = PT_GESTAO ? "<th>Unidade</th>" : "";
-      tb.innerHTML = "<tr><th>Nome</th>" + colUni + "<th>Tipo</th><th>Válido até</th><th>Código</th><th>Status</th><th></th></tr>" + lista.map(function (v) {
+      tb.innerHTML = "<tr><th>Nome</th>" + colUni + "<th>Tipo</th><th>Validade</th><th>Código</th><th>Status</th><th></th></tr>" + lista.map(function (v) {
         const uni = PT_GESTAO ? "<td>" + esc(v.unidades ? v.unidades.identificador : "—") + "</td>" : "";
         let acao = "";
         if (v.status === "autorizado") {
           if (PT_GESTAO && !VISITAS_ON) acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-vtuso="' + v.id + '">Registrar entrada</button> ';
           else if (PT_GESTAO && v.tipo !== "entrega" && vsAutorizacaoVale(v)) acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-vtvisita="' + v.id + '">Registrar na aba Visitantes</button> ';
+          if (!PT_GESTAO && vsHoje() <= (v.validade_fim || vsHoje())) acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-vtenviar="' + v.id + '">Enviar código</button> ';
           acao += '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--suave)" data-vtcanc="' + v.id + '">Cancelar</button>';
         }
         return "<tr><td>" + esc(v.nome) + (v.documento ? "<br><span style='font-size:11px;color:var(--suave)'>" + esc(v.documento) + "</span>" : "") + "</td>" + uni +
-          "<td>" + (tipoRot[v.tipo] || v.tipo) + "</td><td>" + (v.validade_fim ? dataBR(v.validade_fim) : "—") +
+          "<td>" + (tipoRot[v.tipo] || v.tipo) + "</td><td>" + esc(vtPeriodo(v)) +
           '</td><td><strong>' + esc(v.codigo || "—") + "</strong></td><td>" + chipVisita(v.status) + '</td><td style="white-space:nowrap">' + acao + "</td></tr>";
       }).join("");
+      vtLigarEnvio(tb, lista);
       tb.querySelectorAll("[data-vtuso]").forEach(function (b) {
         b.addEventListener("click", async function () {
           await sb.from("visitantes").update({ status: "utilizado" }).eq("id", b.dataset.vtuso);
@@ -6758,6 +6822,314 @@
           carregarVisitantes();
         });
       });
+    }
+
+    // ==================================================================
+    // EVENTOS — lista de convidados (db/eventos-convidados.sql)
+    // O mesmo cartão serve ao morador (bloco-portaria) e à equipe (bloco-visitas). Sem a
+    // migration a consulta falha, EV_ON fica falso e o cartão não aparece.
+    // ==================================================================
+    var EV_ON = false, EV_EQUIPE = false, EV_LISTA = [], EV_EDIT = null, EV_ABERTO = null, EV_RESERVAS = [], EV_SEQ = 0, EV_SEQ_LOCAL = 0, EV_NOMES_HTML = null;
+    var EV_SELECT = "*, unidades(identificador), reservas(status), convidados(id,nome,chegou_em,liberado_por_nome)";
+    function evErro(e) { return vsSemRede(e) && !EV_EQUIPE ? "Sem conexão. O que você digitou continua aqui: tente de novo em instantes." : vsErro(e); }
+    // Em lista longa a mensagem fica fora da tela.
+    function evAvisar(id, texto, tipo) { if ($(id)) { vsMsg(id, texto, tipo); $(id).scrollIntoView({ block: "nearest" }); } }
+    async function iniciarEventos(equipe) {
+      EV_EQUIPE = !!equipe;
+      const caixa = $(equipe ? "ev-equipe" : "ev-morador");
+      caixa.innerHTML = '<h2 style="font-size:17px;margin:0 0 4px">Festas e eventos</h2>' +
+        '<p class="sub" style="margin:0 0 8px">' + (equipe ? "Abra a lista, busque o nome e toque em Chegou. Convidado não precisa de foto nem de documento."
+          : "Monte a lista e a portaria libera seus convidados pelo nome, sem interfonar.") + "</p>" +
+        '<p class="msg" id="ev-msg" role="status" style="margin:0"></p><div id="ev-lista"></div><div id="ev-aberto"></div>' +
+        '<button type="button" class="acao vs-btn" id="ev-novo" style="margin-top:12px">' + (equipe ? "Novo evento a pedido do morador" : "Novo evento") + "</button>" +
+        '<div id="ev-form" style="display:none;margin-top:14px"><h3 id="ev-form-titulo" style="font-size:15px;margin:0 0 10px"></h3>' +
+        (equipe ? '<div class="campo"><label for="ev-mor-busca">Buscar o morador que pediu, por nome ou apartamento</label>' +
+          '<input id="ev-mor-busca" type="search" autocomplete="off" placeholder="Ex.: Maria ou Capri 307"><div class="vs-opcoes mor-achados" id="ev-mor-achados"></div></div>' +
+          '<div class="linha-form"><div class="campo"><label for="ev-unidade">Unidade</label><select id="ev-unidade"></select></div>' +
+          '<div class="campo"><label for="ev-resp">Quem pediu</label><input id="ev-resp" type="text" maxlength="120" autocomplete="off"></div></div>' : "") +
+        '<div class="linha-form"><div class="campo"><label for="ev-titulo">Nome do evento</label><input id="ev-titulo" type="text" maxlength="80" placeholder="Ex.: Aniversário da Ana"></div>' +
+        '<div class="campo"><label for="ev-local">Onde vai ser</label><select id="ev-local"></select></div></div>' +
+        '<div class="linha-form"><div class="campo"><label for="ev-data">Data</label><input id="ev-data" type="date"></div>' +
+        '<div class="campo"><label for="ev-ini">Início</label><input id="ev-ini" type="time"></div>' +
+        '<div class="campo"><label for="ev-fim">Término</label><input id="ev-fim" type="time"></div></div>' +
+        '<div class="campo"><label for="ev-nomes">Convidados, um por linha (pode colar a lista do WhatsApp)</label>' +
+        '<textarea id="ev-nomes" rows="8" placeholder="Ana Souza&#10;João Lima +2"></textarea>' +
+        '<p class="sub" id="ev-conta" role="status" style="margin:6px 0 0;font-size:13px"></p>' +
+        '<p class="vs-aviso" id="ev-atencao" role="status" style="display:none;margin:8px 0 0"></p>' +
+        '<ol id="ev-lidos" aria-label="Nomes que a portaria vai ver" style="display:none;margin:8px 0 0;padding:8px 8px 8px 38px;max-height:180px;overflow:auto;border:1px solid var(--linha);border-radius:10px;font-size:13.5px"></ol></div>' +
+        '<p class="vs-aviso">Buffet, som e decoração entram como prestador de serviço, com nome completo e documento (Regimento, art. 11).</p>' +
+        '<div class="vs-acoes"><button type="button" class="acao vs-btn" id="ev-salvar">Salvar lista</button>' +
+        '<button type="button" class="acao vs-btn" id="ev-desistir" style="background:var(--suave)">Voltar</button></div>' +
+        '<p class="msg" id="ev-form-msg" role="status"></p></div>';
+      $("ev-novo").addEventListener("click", function () { evAbrirForm(null); });
+      $("ev-desistir").addEventListener("click", evFecharForm);
+      $("ev-salvar").addEventListener("click", evSalvar);
+      $("ev-nomes").addEventListener("input", function () { vsMsg("ev-form-msg", ""); evContar(); });
+      $("ev-local").addEventListener("change", evUsarLocal);
+      if (equipe) {
+        await garantirUnidades();
+        $("ev-unidade").innerHTML = '<option value="">— escolha a unidade —</option>' + optsUnidades("", false);
+        $("ev-unidade").addEventListener("change", function () { evCarregarLocais(""); });
+        ligarBuscaMorador("ev-mor-busca", "ev-mor-achados", function (m) {
+          $("ev-unidade").value = m.unidade_id; $("ev-resp").value = m.nome;
+          $("ev-mor-busca").value = ""; $("ev-mor-achados").innerHTML = ""; evCarregarLocais("");
+        });
+      }
+      await evCarregar();
+      // Na equipe quem atualiza é o relógio de iniciarVisitas.
+      if (!equipe) {
+        const atualizar = function () { if (EV_ON && !document.hidden && $("bloco-portaria").classList.contains("mostrar")) evCarregar(); };
+        setInterval(atualizar, 60000);
+        document.addEventListener("visibilitychange", atualizar);
+        $("abas").addEventListener("click", function () { setTimeout(atualizar, 0); });
+      }
+    }
+    // Devolve false quando não conseguiu atualizar.
+    async function evCarregar() {
+      const seq = ++EV_SEQ, desde = new Date(Date.now() - (EV_EQUIPE ? 2 * 3600000 : 30 * 86400000)).toISOString();
+      const { data, error } = await sb.from("eventos").select(EV_SELECT).gte("fim", desde).order("inicio").limit(300);
+      if (seq !== EV_SEQ) return true;
+      if (error) { if (EV_ON) vsMsg("ev-msg", vsSemRede(error) ? "Sem conexão: a lista pode estar desatualizada." : "Não foi possível atualizar os eventos.", "err"); return false; }
+      if (!EV_ON) { EV_ON = true; $(EV_EQUIPE ? "ev-equipe" : "ev-morador").style.display = "block"; }
+      if ($("ev-msg").classList.contains("err")) vsMsg("ev-msg", "");
+      EV_LISTA = data || [];
+      evRender();
+      return true;
+    }
+    // Mesma janela do banco: de 4 horas antes do início a 2 horas depois do fim.
+    function evAgora(e) {
+      const t = Date.now();
+      return !e.cancelado_em && !e.encerrado_em && t >= new Date(e.inicio) - 4 * 3600000 && t <= new Date(e.fim).getTime() + 2 * 3600000;
+    }
+    function evAtivo(e) { return !e.cancelado_em && !e.encerrado_em && new Date(e.fim) > new Date(); }
+    function evChegaram(e) { return e.convidados.filter(function (c) { return c.chegou_em; }).length; }
+    function evQuando(e) {
+      const i = vsLocal(e.inicio), f = vsLocal(e.fim), hoje = vsLocal().slice(0, 10);
+      return (i.slice(0, 10) === hoje ? "Hoje" : dataBR(i)) + ", das " + i.slice(11, 16) + " às " + f.slice(11, 16);
+    }
+    function evHtml(e) {
+      const st = e.reservas && e.reservas.status, uni = e.unidades ? e.unidades.identificador : "Unidade", botoes = [], agora = evAgora(e);
+      const b = function (acao, rotulo, cor) { botoes.push('<button type="button" class="acao vs-btn"' + (cor ? ' style="background:var(--' + cor + ')"' : "") + ' data-ev="' + acao + '" data-evid="' + e.id + '">' + rotulo + "</button>"); };
+      if (EV_EQUIPE) b("abrir", agora ? "Abrir lista" : "Ver lista", agora ? "" : "marinho");
+      else if (!e.cancelado_em) b("abrir", "Ver lista", "marinho");
+      if (evAtivo(e)) { b("editar", "Alterar", "suave"); if (!EV_EQUIPE) b("convidar", "Mandar convite"); if (!evChegaram(e)) b("cancelar", "Cancelar", "suave"); }
+      let selo = e.cancelado_em ? "Cancelado" : e.encerrado_em ? "Encerrado" : "";
+      if (!selo && evAtivo(e) && e.area_id) selo = st === "recusada" || st === "cancelada" ? "A reserva da área foi " + st
+        : st === "solicitada" ? "Reserva da área aguardando aprovação" : !st ? "Sem reserva no portal: " + (EV_EQUIPE ? "confira com a administração" : "confirme com a administração") : "";
+      return '<div class="vs-item vs-rec-item"><div class="vs-dados"><b>' + esc(e.titulo) + "</b>" + esc(EV_EQUIPE ? uni + ", " : "") + esc(e.local_nome) + "<br>" + evQuando(e) +
+        (EV_EQUIPE ? "<br>Responsável: " + esc(e.responsavel_nome) : "") + "<br><strong>" + (agora || evChegaram(e) ? "Chegaram " + evChegaram(e) + " de " : "Convidados: ") + e.convidados.length + "</strong>" +
+        (selo ? '<br><span class="chip nao" style="white-space:normal">' + esc(selo) + "</span>" : "") + '</div><div class="vs-acoes">' + botoes.join("") + "</div></div>";
+    }
+    function evRender() {
+      // Na portaria, primeiro o que está acontecendo; cancelado não aparece.
+      const vivos = EV_LISTA.filter(function (e) { return !EV_EQUIPE || (!e.cancelado_em && !e.encerrado_em); });
+      const agora = vivos.filter(evAgora), outros = vivos.filter(function (e) { return !evAgora(e) && (!EV_EQUIPE || evAtivo(e)); });
+      if (!EV_EQUIPE) outros.sort(function (a, b) { return (evAtivo(b) - evAtivo(a)) || new Date(a.inicio) - new Date(b.inicio); });
+      const html = (agora.length ? '<div class="vs-grupo">Acontecendo agora</div>' + agora.map(evHtml).join("") : "") +
+        (outros.length ? '<div class="vs-grupo">' + (EV_EQUIPE ? "Próximos" : "Meus eventos") + "</div>" + outros.map(evHtml).join("") : "");
+      if (vsTrocarHtml("ev-lista", html || '<div class="vazio">Nenhum evento marcado.</div>')) $("ev-lista").querySelectorAll("[data-ev]").forEach(function (b) {
+        b.addEventListener("click", function () { evAcao(b, EV_LISTA.find(function (e) { return String(e.id) === b.dataset.evid; })); }); });
+      evRenderAberto();
+    }
+    async function evAcao(b, e) {
+      if (!e) return;
+      if (b.dataset.ev === "abrir") { EV_ABERTO = e.id; $("ev-aberto").innerHTML = ""; evRenderAberto(); $("ev-aberto").scrollIntoView({ block: "start", behavior: "smooth" }); evCarregar(); }
+      if (b.dataset.ev === "editar") evAbrirForm(e);
+      if (b.dataset.ev === "convidar") compartilharTexto("Você está na lista de " + e.titulo + "!\n" + evQuando(e).replace("Hoje", dataBR(vsLocal(e.inicio))) + "\n" + CVCONFIG.CONDOMINIO + ", " +
+        (e.area_id ? e.local_nome + " (" + e.unidades.identificador + ")" : e.unidades.identificador) + "\nNa portaria, diga seu nome e o nome do evento.");
+      if (b.dataset.ev === "cancelar") {
+        if (!confirm("Cancelar " + e.titulo + "? A portaria deixa de liberar os convidados.")) return;
+        b.disabled = true;
+        const { error } = await sb.rpc("evento_cancelar", { p_id: e.id });
+        b.disabled = false;
+        await evCarregar();
+        evAvisar("ev-msg", error ? evErro(error) : "Evento cancelado.", error ? "err" : "ok");
+      }
+    }
+    // ---- Lista aberta: a busca e o que foi digitado não se perdem quando a tela atualiza ----
+    function evRenderAberto() {
+      const e = EV_LISTA.find(function (x) { return x.id === EV_ABERTO; }), caixa = $("ev-aberto");
+      if (!e || (EV_EQUIPE && (e.cancelado_em || e.encerrado_em))) { caixa.innerHTML = ""; EV_ABERTO = null; return; }
+      const portaria = EV_EQUIPE && evAgora(e);
+      if (!$("ev-a-busca")) {
+        EV_NOMES_HTML = null;
+        caixa.innerHTML = '<div class="vs-grupo" id="ev-a-titulo" style="font-size:15px;color:var(--tinta)"></div><p class="sub" id="ev-a-info" style="margin:0 0 8px"></p>' +
+          '<label for="ev-a-busca">Buscar na lista</label><input id="ev-a-busca" type="search" autocomplete="off" placeholder="Ex.: Ana"><p class="msg" id="ev-a-msg" role="status" style="margin:6px 0 0"></p><div id="ev-a-nomes"></div>' +
+          '<div id="ev-a-portaria" style="display:none"><div class="vs-grupo">Não está na lista?</div><p class="sub" style="margin:0 0 8px">Confirme com o morador antes de liberar.</p>' +
+          '<div class="linha-form"><div class="campo"><label for="ev-x-nome">Nome do convidado</label><input id="ev-x-nome" type="text" maxlength="120" autocomplete="off"></div>' +
+          '<div class="campo"><label for="ev-x-quem">Quem liberou</label><input id="ev-x-quem" type="text" maxlength="120" autocomplete="off"></div></div>' +
+          '<div class="vs-acoes"><button type="button" class="acao vs-btn" id="ev-x-add">Liberar e registrar</button>' +
+          '<button type="button" class="acao vs-btn" id="ev-x-fim" style="background:var(--marinho)">Encerrar evento</button></div></div>' +
+          '<button type="button" class="acao vs-btn" id="ev-a-fechar" style="background:var(--suave);margin-top:12px">Fechar lista</button>';
+        $("ev-a-busca").addEventListener("input", evRenderAberto);
+        $("ev-a-fechar").addEventListener("click", function () { EV_ABERTO = null; $("ev-aberto").innerHTML = ""; });
+        $("ev-x-add").addEventListener("click", evLiberarFora);
+        $("ev-x-fim").addEventListener("click", evEncerrar);
+      }
+      $("ev-a-titulo").textContent = e.titulo + (EV_EQUIPE && e.unidades ? ", " + e.unidades.identificador : "");
+      $("ev-a-info").textContent = "Chegaram " + evChegaram(e) + " de " + e.convidados.length + "." + (EV_EQUIPE && !portaria ? " A chegada pode ser marcada a partir de 4 horas antes do início." : "");
+      $("ev-a-portaria").style.display = portaria ? "block" : "none";
+      const palavras = CONVIDADOS_LISTA.chave($("ev-a-busca").value).split(" ").filter(Boolean);
+      const achados = e.convidados.filter(function (c) { const n = CONVIDADOS_LISTA.chave(c.nome); return palavras.every(function (p) { return n.indexOf(p) > -1; }); })
+        .sort(function (a, b) { return (!!a.chegou_em - !!b.chegou_em) || a.nome.localeCompare(b.nome, "pt-BR"); });
+      const html = achados.map(function (c) { return evConvidadoHtml(c, portaria, ""); }).join("") ||
+        '<div class="vazio">' + (palavras.length ? "Ninguém com esse nome na lista." : "A lista está vazia.") + "</div>";
+      if (html === EV_NOMES_HTML) return; // não recria o botão que está sendo tocado
+      EV_NOMES_HTML = html; $("ev-a-nomes").innerHTML = html;
+      evLigarChegadas($("ev-a-nomes"), "ev-a-msg", function () { if ($("ev-a-busca").value) { $("ev-a-busca").value = ""; evRenderAberto(); } });
+    }
+    function evConvidadoHtml(c, portaria, detalhe) {
+      return '<div class="vs-item"><div class="vs-dados"><b>' + esc(c.nome) + "</b>" + (detalhe ? esc(detalhe) + "<br>" : "") +
+        (c.chegou_em ? "Chegou às " + vsLocal(c.chegou_em).slice(11, 16) : "Ainda não chegou") + (c.liberado_por_nome ? ", liberado na hora por " + esc(c.liberado_por_nome) : "") + "</div>" +
+        (!portaria ? "" : c.chegou_em ? '<button type="button" class="acao vs-btn" style="background:var(--suave)" data-evdesfaz="' + c.id + '" aria-label="Desfazer a chegada de ' + esc(c.nome) + '">Desfazer</button>'
+          : '<button type="button" class="acao vs-btn" data-evchegou="' + c.id + '" aria-label="Chegou: ' + esc(c.nome) + '">Chegou</button>') + "</div>";
+    }
+    function evLigarChegadas(raiz, msgId, antes) {
+      raiz.querySelectorAll("[data-evchegou],[data-evdesfaz]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          const chegou = !!b.dataset.evchegou, id = Number(b.dataset.evchegou || b.dataset.evdesfaz), nome = b.parentNode.querySelector("b").textContent;
+          if (!chegou && !confirm("Desfazer a chegada de " + nome + "?")) return;
+          b.disabled = true;
+          // Limpa a busca já: quem atende com fila digita o próximo nome enquanto este grava.
+          vsMsg(msgId, "Registrando " + nome + "…"); antes();
+          const { data, error } = await sb.rpc("convidado_chegada", { p_id: id, p_chegou: chegou });
+          b.disabled = false;
+          if (error) { evAvisar(msgId, nome + ": " + evErro(error), "err"); evCarregar(); return; }
+          // Marca aqui mesmo: se a atualização falhar, a tela continua certa.
+          EV_LISTA.forEach(function (e) { e.convidados = e.convidados.filter(function (c) {
+            if (c.id !== id) return true;
+            c.chegou_em = data; return chegou || !c.liberado_por_nome; }); });
+          evRender();
+          evAvisar(msgId, chegou ? nome + " chegou." : "Chegada de " + nome + " desfeita.", "ok");
+          evCarregar();
+        });
+      });
+    }
+    async function evLiberarFora() {
+      const b = $("ev-x-add"), nome = $("ev-x-nome").value.trim(), quem = $("ev-x-quem").value.trim();
+      if (!nome || !quem) { evAvisar("ev-a-msg", "Informe o nome do convidado e quem liberou.", "err"); return; }
+      b.disabled = true;
+      const { error } = await sb.rpc("convidado_extra", { p_evento: EV_ABERTO, p_nome: nome, p_liberado_por: quem });
+      b.disabled = false;
+      if (error) { evAvisar("ev-a-msg", evErro(error), "err"); return; }
+      if ($("ev-x-nome") && $("ev-x-nome").value.trim() === nome) { $("ev-x-nome").value = ""; $("ev-x-quem").value = ""; }
+      await evCarregar();
+      evAvisar("ev-a-msg", nome + " liberado e registrado.", "ok");
+    }
+    async function evEncerrar() {
+      const e = EV_LISTA.find(function (x) { return x.id === EV_ABERTO; });
+      if (!e || !confirm("Encerrar " + e.titulo + "? Depois disso nenhum convidado entra por esta lista.")) return;
+      $("ev-x-fim").disabled = true;
+      const { error } = await sb.rpc("evento_encerrar", { p_id: e.id });
+      if (error) { if ($("ev-x-fim")) $("ev-x-fim").disabled = false; evAvisar("ev-a-msg", evErro(error), "err"); return; }
+      await evCarregar();
+      evAvisar("ev-msg", e.titulo + " encerrado.", "ok");
+    }
+    // ---- Formulário ----
+    function evUnidade() { return EV_EDIT ? EV_EDIT.unidade_id : (EV_EQUIPE ? Number($("ev-unidade").value) || null : PERFIL.unidade_id); }
+    async function evAbrirForm(e) {
+      if (!EV_EQUIPE && !PERFIL.unidade_id) { vsMsg("ev-msg", "Sua unidade não está vinculada ao login. Fale com a administração.", "err"); return; }
+      if ($("ev-form").style.display !== "none" && ($("ev-titulo").value.trim() || $("ev-nomes").value.trim()) && !confirm("Há um evento aberto e não salvo. Descartar o que foi digitado?")) return;
+      if (e) {
+        // Parte da lista de agora: outra pessoa pode ter mexido nela.
+        if (!(await evCarregar())) return;
+        e = EV_LISTA.find(function (x) { return x.id === e.id; });
+        if (!e || !evAtivo(e)) { evAvisar("ev-msg", "Este evento já terminou ou foi cancelado.", "err"); return; }
+      }
+      EV_EDIT = e; vsMsg("ev-form-msg", ""); vsMsg("ev-msg", "");
+      $("ev-form-titulo").textContent = e ? "Alterar " + e.titulo : "Novo evento";
+      $("ev-titulo").value = e ? e.titulo : "";
+      $("ev-data").value = e ? vsLocal(e.inicio).slice(0, 10) : ""; $("ev-data").min = vsHoje(); $("ev-data").max = vsHoje(90);
+      $("ev-ini").value = e ? vsLocal(e.inicio).slice(11, 16) : ""; $("ev-fim").value = e ? vsLocal(e.fim).slice(11, 16) : "";
+      $("ev-nomes").value = e ? e.convidados.filter(function (c) { return !c.liberado_por_nome; }).map(function (c) { return c.nome; })
+        .sort(function (a, b) { return a.localeCompare(b, "pt-BR"); }).join("\n") : "";
+      if (EV_EQUIPE) {
+        $("ev-unidade").value = e ? e.unidade_id : ""; $("ev-unidade").disabled = !!e; $("ev-resp").value = e ? e.responsavel_nome : "";
+        $("ev-mor-busca").value = ""; $("ev-mor-achados").innerHTML = ""; $("ev-mor-busca").parentNode.style.display = e ? "none" : "block";
+      }
+      $("ev-form").style.display = "block"; $("ev-novo").style.display = "none";
+      $("ev-form").scrollIntoView({ block: "start", behavior: "smooth" });
+      evContar();
+      await evCarregarLocais(e ? (e.reserva_id ? "r:" + e.reserva_id : e.area_id ? "a:" + e.area_id : "") : "");
+    }
+    function evFecharForm() { EV_EDIT = null; $("ev-form").style.display = "none"; $("ev-novo").style.display = ""; }
+    async function evCarregarLocais(atual) {
+      const seq = ++EV_SEQ_LOCAL, uni = evUnidade(), sel = $("ev-local");
+      const opcao = function (valor, rotulo) { return '<option value="' + valor + '">' + esc(rotulo) + "</option>"; };
+      const grupo = function (rotulo, ops) { return ops.length ? '<optgroup label="' + rotulo + '">' + ops.join("") + "</optgroup>" : ""; };
+      // O local de hoje do evento fica sempre na lista, mesmo com a reserva de ontem ou cancelada.
+      const doEvento = atual ? opcao(atual, EV_EDIT.local_nome + " (local atual)") : "";
+      sel.innerHTML = opcao("", "No apartamento") + doEvento; sel.value = atual; sel.disabled = true; EV_RESERVAS = []; evContar();
+      const r = await Promise.all([garantirAreas().catch(function () {}), uni ? sb.from("reservas").select("id,area_id,data,hora_inicio,hora_fim,status").eq("unidade_id", uni)
+        .gte("data", vsHoje()).in("status", ["solicitada", "confirmada"]).order("data") : { data: [] }]);
+      if (seq !== EV_SEQ_LOCAL) return;
+      const aceitam = AREAS.filter(function (a) { return a.ativo !== false && a.max_convidados !== 0; });
+      EV_RESERVAS = (r[1].data || []).filter(function (x) { return aceitam.some(function (a) { return a.id === x.area_id; }); });
+      sel.innerHTML = opcao("", "No apartamento") + doEvento + grupo("Reservas no portal", EV_RESERVAS.filter(function (x) { return "r:" + x.id !== atual; }).map(function (x) {
+        return opcao("r:" + x.id, aceitam.find(function (a) { return a.id === x.area_id; }).nome + ", reserva de " + dataBR(x.data) + (x.status === "solicitada" ? " (aguardando aprovação)" : "")); })) +
+        grupo("Área reservada fora do portal", aceitam.filter(function (a) { return "a:" + a.id !== atual; }).map(function (a) { return opcao("a:" + a.id, a.nome); }));
+      sel.value = atual; sel.disabled = false;
+      evContar();
+    }
+    function evLocal() {
+      const v = $("ev-local").value, id = Number(v.slice(2)) || null, reserva = v[0] === "r" ? EV_RESERVAS.find(function (x) { return x.id === id; }) : null;
+      const doEvento = EV_EDIT && v && v === (EV_EDIT.reserva_id ? "r:" + EV_EDIT.reserva_id : "a:" + EV_EDIT.area_id);
+      const areaId = reserva ? reserva.area_id : doEvento ? EV_EDIT.area_id : v[0] === "a" ? id : null;
+      const area = AREAS.find(function (a) { return a.id === areaId; });
+      return { reserva: reserva, reserva_id: v[0] === "r" ? id : null, area_id: areaId, limite: area ? area.max_convidados || 100 : doEvento ? EV_EDIT.limite : 100 };
+    }
+    function evUsarLocal() {
+      const r = evLocal().reserva;
+      if (r) { $("ev-data").value = r.data; if (r.hora_inicio) { $("ev-ini").value = hhmm(r.hora_inicio); $("ev-fim").value = hhmm(r.hora_fim); } }
+      evContar();
+    }
+    function evLimite() { return evLocal().limite; }
+    // Mostra o que o sistema entendeu da lista colada, antes de ir para a portaria.
+    function listaAviso(l) {
+      const citar = function (v) { return "“" + v.slice(0, 5).join("”, “") + "”" + (v.length > 5 ? " e mais " + (v.length - 5) : ""); };
+      return [l.conferir.length ? "Confira, conta como uma pessoa só: " + citar(l.conferir) + ". Para mais gente, escreva +1 ou um nome por linha." : "",
+        l.recusados.length ? "Marcados como recusados, ficaram de fora: " + citar(l.recusados) + "." : "",
+        l.repetidos.length ? "Nomes repetidos, contados uma vez: " + citar(l.repetidos) + ". Se forem pessoas diferentes, acrescente o sobrenome." : "",
+        l.ignorados.length ? "Não parecem nome e ficaram de fora: " + citar(l.ignorados) + "." : ""].filter(Boolean).join(" ");
+    }
+    function evContar() {
+      const l = CONVIDADOS_LISTA.separarNomes($("ev-nomes").value), p = $("ev-conta"), n = l.nomes.length, passou = n > evLimite(), aviso = listaAviso(l);
+      p.textContent = n + (n === 1 ? " convidado" : " convidados") + " de no máximo " + evLimite() + "." + (n ? " A portaria vai ver:" : "");
+      p.style.color = passou ? "#c0392b" : "";
+      $("ev-atencao").textContent = aviso; $("ev-atencao").style.display = aviso ? "block" : "none";
+      $("ev-lidos").innerHTML = l.nomes.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join(""); $("ev-lidos").style.display = n ? "block" : "none";
+      return passou ? null : l.nomes;
+    }
+    async function evSalvar() {
+      const erro = function (t) { evAvisar("ev-form-msg", t, "err"); }, nomes = evContar(), local = evLocal(), uni = evUnidade();
+      const titulo = $("ev-titulo").value.trim(), data = $("ev-data").value, ini = $("ev-ini").value, fim = $("ev-fim").value;
+      if (EV_EQUIPE && !uni) return erro("Escolha a unidade.");
+      if (EV_EQUIPE && !$("ev-resp").value.trim()) return erro("Informe o morador que pediu.");
+      if (!titulo) return erro("Dê um nome ao evento.");
+      if (!data || !ini || !fim) return erro("Informe a data, o início e o término.");
+      if (!nomes) return erro("A lista passou do limite de " + evLimite() + " convidados para este local.");
+      if (!nomes.length && !confirm("A lista está vazia. Salvar assim e incluir os convidados depois?")) return;
+      const inicio = new Date(data + "T" + ini + ":00-03:00"), termino = new Date(data + "T" + fim + ":00-03:00");
+      if (termino <= inicio) termino.setDate(termino.getDate() + 1); // passou da meia-noite
+      const editando = EV_EDIT;
+      $("ev-salvar").disabled = true; vsMsg("ev-form-msg", "Salvando…");
+      const { data: id, error } = await sb.rpc("evento_salvar", { p_id: editando ? editando.id : null, p_titulo: titulo,
+        p_area_id: local.area_id, p_reserva_id: local.reserva_id,
+        p_originais: editando ? editando.convidados.map(function (c) { return c.nome; }) : null,
+        p_inicio: inicio.toISOString(), p_fim: termino.toISOString(), p_nomes: nomes,
+        p_unidade_id: EV_EQUIPE ? uni : null, p_responsavel: EV_EQUIPE ? $("ev-resp").value.trim() : null });
+      $("ev-salvar").disabled = false;
+      if (error) return erro(evErro(error));
+      evFecharForm();
+      await evCarregar();
+      const e = EV_LISTA.find(function (x) { return x.id === id; });
+      vsMsg("ev-msg", (editando ? "Evento alterado" : "Evento salvo") + " com " + (e ? e.convidados.length : nomes.length) + " convidado(s)." + (EV_EQUIPE ? "" : " A portaria já vê a lista."), "ok");
+      $("ev-msg").scrollIntoView({ block: "center" });
+    }
+    // Abre o compartilhamento do celular (WhatsApp e outros); no computador, o WhatsApp Web.
+    function compartilharTexto(texto) {
+      if (navigator.share) { navigator.share({ text: texto }).catch(function () {}); return; }
+      window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank", "noopener");
     }
 
     // ==================================================================
@@ -6882,11 +7254,11 @@
       // Mantém "Dentro agora", a conferência e o alerta das 18h em dia. Na portaria, em qualquer aba.
       setInterval(function () {
         if (document.hidden || !(PERFIL.papel === "portaria" || $("bloco-visitas").classList.contains("mostrar"))) return;
-        vsCarregarDentro(); vsCarregarRecorrentes();
+        vsCarregarDentro(); vsCarregarRecorrentes(); if (EV_ON) evCarregar();
       }, 60000);
       VS_INICIADO = true;
       if ($("bloco-visitas").classList.contains("mostrar")) $("vs-busca").focus();
-      await vsCarregarDentro(); await vsCarregarRecorrentes(); await vsCarregarHistorico();
+      await vsCarregarDentro(); await vsCarregarRecorrentes(); await iniciarEventos(true); await vsCarregarHistorico();
     }
 
     // ---- Busca ----
@@ -6923,11 +7295,18 @@
       const recs = VS_RECS.filter(function (x) {
         const p = x.pessoas_visitantes || {}, n = normNome(p.nome);
         return (nome.length > 1 && palavras.every(function (w) { return n.indexOf(w) > -1; })) || (/\d/.test(doc) && p.documento_numero === doc); }).slice(0, 8);
+      const convs = [];
+      if (nome.length > 1) EV_LISTA.filter(evAgora).forEach(function (e) { e.convidados.forEach(function (c) {
+        const n = normNome(c.nome);
+        if (palavras.every(function (w) { return n.indexOf(w) > -1; })) convs.push({ c: c, e: e }); }); });
       let h = "";
+      if (convs.length) h += '<div class="vs-grupo">Convidados de evento</div>' + convs.sort(function (a, b) { return !!a.c.chegou_em - !!b.c.chegou_em; }).slice(0, 8).map(function (x) {
+        return evConvidadoHtml(x.c, true, x.e.titulo + ", " + (x.e.unidades ? x.e.unidades.identificador : "") + ", " + x.e.local_nome); }).join("") +
+        (convs.length > 8 ? '<p class="sub">Há mais ' + (convs.length - 8) + " com esse nome. Digite o sobrenome ou abra a lista do evento.</p>" : "");
       if (recs.length) h += '<div class="vs-grupo">Recorrentes</div>' + recs.map(vsRecHtml).join("");
       if (auts.length) h += '<div class="vs-grupo">Autorizados pelo morador</div>' + auts.map(function (a) {
         return '<div class="vs-item"><div class="vs-dados"><b>' + esc(a.nome) + "</b>" + esc((a.unidades && a.unidades.identificador) || "Sem unidade") +
-          ", " + VS_TIPOS[a.tipo].toLowerCase() + ", código " + esc(a.codigo || "não informado") +
+          ", " + VS_TIPOS[a.tipo].toLowerCase() + ", código " + esc(a.codigo || "não informado") + ", " + esc(vtPeriodo(a)) +
           (a.criado_por_nome ? "<br>Autorizado por " + esc(a.criado_por_nome) : "") +
           (a.tipo === "entrega" ? "<br>Entregador não entra (Regimento, art. 13). Receba a encomenda na portaria." : "") + "</div>" +
           (a.tipo === "entrega" ? "" : '<button class="acao vs-btn" data-vsaut="' + a.id + '">Registrar</button>') + "</div>"; }).join("");
@@ -6935,6 +7314,7 @@
       if (!h) h = '<div class="vazio">Ninguém encontrado com "' + esc(termo) + '".</div>';
       caixa.innerHTML = h;
       vsCarregarFotos(caixa); vsLigarRecorrentes(caixa);
+      evLigarChegadas(caixa, "vs-busca-msg", function () { $("vs-busca").value = ""; caixa.innerHTML = ""; VS_SEQ++; });
       caixa.querySelectorAll("[data-vsaut]").forEach(function (b) {
         b.addEventListener("click", function () { vsUsarAutorizacao(auts.find(function (a) { return String(a.id) === b.dataset.vsaut; })); }); });
       caixa.querySelectorAll("[data-vspes]").forEach(function (b) {
@@ -7271,7 +7651,10 @@
       if (!a || !VS_INICIADO) return;
       const aba = document.querySelector('#abas [data-aba="bloco-visitas"]');
       if (aba && !$("bloco-visitas").classList.contains("mostrar")) aba.click();
-      vsAbrirForm(null, a, "");
+      if (!a.varias_entradas) { vsAbrirForm(null, a, ""); return; }
+      // Da segunda vez em diante o cadastro e a foto já existem.
+      sb.from("visitas").select("pessoas_visitantes(" + VS_CAMPOS_PESSOA + ")").eq("autorizacao_id", a.id).order("entrada_em", { ascending: false }).limit(1)
+        .then(function (r) { vsAbrirForm((r.data && r.data[0] && r.data[0].pessoas_visitantes) || null, a, ""); });
     }
 
     // ---- Dentro agora e histórico ----

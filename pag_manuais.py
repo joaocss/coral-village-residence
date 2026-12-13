@@ -62,8 +62,18 @@ MANUAL_MORADOR = topo_pagina(
     ]),
     _card("carrinho", "Encomendas & visitantes", [
         "Ser avisado quando chega uma encomenda para você.",
-        "Pré-autorizar um visitante com código de acesso.",
+        "<strong>Liberar visitantes</strong>: escrever um nome por linha, escolher de quando até quando e tocar em <strong>Liberar</strong>. Cada pessoa recebe um código, que você manda pelo WhatsApp em <strong>Enviar código</strong>. Vale no máximo 90 dias, e você pode cancelar antes.",
+        "Para quem volta nos mesmos dias, marcar <strong>Pode entrar mais de uma vez nesse período</strong>.",
+        "Entregador não entra no condomínio (Regimento, art. 13): a encomenda fica na portaria.",
         "Ver as visitas registradas na sua unidade nos últimos 30 dias e quem está liberado como visitante recorrente. Para encerrar um recorrente, fale com a portaria.",
+    ]),
+    _card("calendario", "Festas e eventos", [
+        "Em Encomendas & visitantes, tocar em <strong>Novo evento</strong>, informar o local, a data e o horário e colar a lista de convidados do WhatsApp. O sistema separa os nomes, um por linha. “Ana +2” e “Ana, esposo e filho” contam a Ana e dois acompanhantes. Confira, embaixo da lista, os nomes que a portaria vai ver.",
+        "A portaria recebe a lista e libera cada convidado pelo nome, sem interfonar, sem foto e sem documento. Você acompanha quem já chegou.",
+        "Dá para alterar a lista até o fim da festa. Depois que o primeiro convidado chega, o local e o início não mudam mais. Quem não está na lista só entra se você liberar na hora.",
+        "Limite de convidados: 10 na churrasqueira (11 pessoas com você, Regimento, art. 185) e 80 no salão (art. 128). A piscina não recebe evento particular (art. 137).",
+        "Salvar a lista não reserva a área: a reserva continua sendo feita à parte.",
+        "Buffet, som e decoração entram como <strong>prestador de serviço</strong>, com nome completo e documento (art. 11). Libere em Liberar visitantes.",
     ]),
     _card("cartao", "2ª via de cobrança", [
         "Ver suas taxas e a situação de pagamento.",
@@ -169,6 +179,15 @@ MANUAL_GESTAO = topo_pagina(
         "Nas próximas vezes: achar a pessoa na busca ou no cartão <strong>Recorrentes</strong>, tocar em <strong>Entrada</strong>, conferir a foto e confirmar. A saída é um toque em <strong>Registrar saída</strong>.",
         "Para <strong>renovar</strong>, confirme de novo com o morador e informe quem confirmou. Se o morador pedir, toque em <strong>Encerrar recorrente</strong>.",
         "Recorrente vencido não tem o botão Entrada: renove ou registre pelo formulário comum.",
+    ]),
+    _card("calendario", "Festas com lista de convidados", [
+        "No cartão <strong>Festas e eventos</strong>, abrir a lista do dia, buscar o nome e tocar em <strong>Chegou</strong>. Não precisa de foto, de documento nem de interfone. O nome também aparece na busca principal.",
+        "Tocou no nome errado? Use <strong>Desfazer</strong>. Quem foi incluído na hora sai da lista.",
+        "Se a pessoa não está na lista, falar com o morador. Se ele liberar, preencher o nome e <strong>quem liberou</strong>.",
+        "O sistema não deixa passar do limite de convidados do local.",
+        "A tela avisa quando a reserva da área não foi aprovada ou não está no portal: conferir com a administração.",
+        "Buffet, som e decoração são prestadores: registrar em <strong>Novo visitante</strong>, com documento.",
+        "Se o morador não usa o portal, tocar em <strong>Novo evento a pedido do morador</strong>. No fim da festa, tocar em <strong>Encerrar evento</strong>.",
     ]),
     _card("seta", "Registrar a saída", [
         "Na lista <strong>Dentro agora</strong>, tocar em <strong>Registrar saída</strong>.",

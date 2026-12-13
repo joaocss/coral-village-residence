@@ -28,6 +28,7 @@ Versão 1.2 · dezembro de 2026 · Base legal: art. 5º, XVII e art. 38 da LGPD 
 | 6 | **Biometria facial** (dado SENSÍVEL) | Controle de acesso | **Consentimento específico e destacado** (art. 11 I) | Moradores | Vínculo / revogação |
 | 7 | Mensagens ao Coral Assist | Atendimento e informação | Legítimo interesse (art. 7º IX) | Público/moradores | Monitoramento operacional |
 | 8 | Registro de visitantes (nome, foto do rosto, número do documento, unidade, quem liberou, porteiro, entrada, saída e conferências de plantão) | Controle de acesso e apuração de ocorrências | Legítimo interesse (art. 7º IX); Regimento Interno, arts. 11, 13 e 15 | Visitantes, prestadores e, por exceção, entregadores | 90 dias depois da última visita, com eliminação automática; o síndico pode preservar por ocorrência. Visitante recorrente: o cadastro fica enquanto a liberação da unidade estiver válida (no máximo 90 dias por confirmação do morador) |
+| 9 | Lista de convidados de eventos (nome, hora de chegada e, fora da lista, quem liberou) | Controle de acesso em festas; limites de convidados e lista prévia do Regimento, arts. 128, 185 e 186 | Legítimo interesse (art. 7º IX) | Convidados dos moradores, inclusive menores (só o nome) | 90 dias depois do evento, com eliminação automática |
 
 ### 2.1 Registro de visitantes: teste do legítimo interesse (art. 10 da LGPD)
 
@@ -35,6 +36,8 @@ Versão 1.2 · dezembro de 2026 · Base legal: art. 5º, XVII e art. 38 da LGPD 
 2. **Necessidade.** A foto permite conferir a pessoa na volta sem pedir documento de novo. Do documento guarda-se só o número, opcional para visitantes. Não há foto de documento, telefone, endereço, placa nem reconhecimento facial.
 3. **Balanceamento.** Quem visita um condomínio espera se identificar na portaria. O impacto é reduzido pelo prazo curto, pelo acesso restrito e pela possibilidade de recusar a foto, com a recusa registrada. Menores não são fotografados nem têm documento registrado.
 4. **Salvaguardas.** Aviso na portaria (`docs/AVISO-VISITANTES.md`) e na política de privacidade; bucket privado com link assinado de 5 minutos; permissão aplicada no banco; autoria preenchida pelo banco a partir do login; auditoria sem nome nem documento do visitante; o morador vê só as visitas da própria unidade, sem foto e sem documento. O valor anterior de cada correção fica guardado só para a sindicância e é apagado no mesmo prazo do registro; o relatório por período sai sem número de documento, com a foto só quando quem emite escolhe, e cada emissão fica na auditoria. A conferência de plantão (6h e 18h) registra se o visitante continua dentro, é feita pela portaria e apagada junto com a visita; o lembrete no celular não leva nome. O visitante recorrente não acrescenta tipo de dado: reaproveita nome, foto e documento já cadastrados e guarda a unidade, quem autorizou e a validade. A liberação vence em até 90 dias e só é renovada com nova confirmação do morador, que vê quem está liberado na própria unidade e pode pedir o encerramento; menor de idade, quem recusou a foto e entregador não entram como recorrentes.
+
+A lista de convidados (item 9) pede menos dados que o registro comum: só o nome, sem foto e sem documento. Quem informa é o morador anfitrião, que responde pelos convidados. Cada unidade vê apenas os próprios eventos, por até 30 dias; a portaria e a gestão veem todos; ninguém grava direto nas tabelas. A auditoria guarda o número do evento e a quantidade de nomes, sem título e sem nomes.
 
 ## 3. Riscos e mitigações
 
@@ -66,7 +69,7 @@ consentimentos). Prazo de resposta conforme a LGPD.
 - [ ] Formalizar contrato/aditivo de **operador** com a administradora e demais operadores.
 - [ ] Designar formalmente o **Encarregado** (registrar em ata) e publicar o contato.
 - [ ] Colher e arquivar o **termo de consentimento** assinado por morador que usar imagem/biometria (o sistema registra o aceite; o termo físico/digital deve ser arquivado).
-- [ ] Aval do Encarregado para a política 1.2 e para o registro de visitantes (inclui o visitante recorrente), antes de ligar o módulo `visitas_portaria`.
+- [ ] Aval do Encarregado para a política 1.3 e para o registro de visitantes (inclui o visitante recorrente e a lista de convidados), antes de ligar o módulo `visitas_portaria`.
 - [ ] Afixar o aviso de `docs/AVISO-VISITANTES.md` na portaria.
 - [ ] Definir por quanto tempo a auditoria é guardada. Hoje não há prazo, e ela cita nome de moradores e funcionários e placas de veículos.
 - [ ] Conferir no Supabase por quanto tempo as cópias de segurança guardam dados já apagados.

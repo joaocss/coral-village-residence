@@ -230,6 +230,7 @@ se sobrou alguém. Só com o módulo `visitas_portaria` ligado.
 | `pessoas_visitantes` + `visitas` | Quem entra pela portaria (nome, foto, documento) e cada entrada/saída com unidade e quem liberou. Autoria e horários vêm do banco |
 | `visitantes_correcoes` | Valor anterior e novo de cada correção em visita ou cadastro de visitante; sai junto com a pessoa e na retenção |
 | `visitantes_recorrentes` | Liberação que fica valendo para quem vem com frequência: pessoa, unidade, quem autorizou e validade (até 90 dias). A entrada vira uma linha comum de `visitas`, com `recorrente_id` |
+| `eventos` + `convidados` | Festa da unidade e a lista de nomes com a hora de chegada, sem foto nem documento. Só leitura; grava por função. Some 90 dias depois do evento |
 | `visitas_conferencias` | Conferência de quem ficou sem saída na troca de plantão (6h e 18h): continua dentro ou já saiu |
 | `fotos_a_apagar` | Reservas de envio e fila de arquivos do bucket `visitantes` a remover pelo Worker |
 | `mural_posts` | Mural de avisos (fixável) |
@@ -271,7 +272,7 @@ se sobrou alguém. Só com o módulo `visitas_portaria` ligado.
 | Jurídico (casos) | — | — | — | cria/dispara/imprime | **jurídico** analisa/devolve, vê provas |
 | Áreas & reservas | — | reserva a própria | vê reservas | cadastra áreas + gerencia | supervisor idem |
 | Chamados | — | abre/cancela os seus | — | gerencia + manutenção | — |
-| Encomendas / visitantes | — | vê as suas + pré-autoriza | registra + confere | idem | — |
+| Encomendas / visitantes | — | vê as suas, libera visitantes e cria eventos com lista | registra + confere; marca a chegada dos convidados | idem | — |
 | Registro de visitas (módulo `visitas_portaria`) | — | vê as da unidade e os recorrentes liberados, sem foto nem documento | registra entrada e saída; cadastra, renova e encerra recorrente | síndico/subsíndico também corrige, preserva e exclui | supervisor igual à portaria |
 | Mural / enquetes / achados | — | lê + vota | registra achados | publica/cria | administradora publica |
 | Comunicados | — | recebe os destinados | — | envia | **administradora** envia |
@@ -319,7 +320,8 @@ db/seguranca-lote4.sql
 db/visitas-portaria.sql      # registro de visitantes; o módulo nasce desligado
 db/visitas-correcoes.sql     # antes e depois das correções; redefine a retenção, rode depois da anterior
 db/visitas-plantao.sql       # conferência de visitantes na troca de plantão
-db/visitas-recorrentes.sql   # visitantes recorrentes; redefine a retenção e visitas_apos, rode por último
+db/visitas-recorrentes.sql   # visitantes recorrentes; redefine a retenção e visitas_apos
+db/eventos-convidados.sql    # festas com lista e autorização com período; redefine de novo as duas, rode por último
 ```
 
 **Testes do banco:** `bash db/testes/rodar.sh` sobe um Postgres do Supabase descartável no

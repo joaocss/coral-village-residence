@@ -2,12 +2,12 @@
 // Faz o app instalável funcionar: cacheia a "casca" (abre rápido/offline no básico),
 // nunca cacheia a API, e recebe as notificações push (etapa 2).
 // Trocar a versao limpa o cache antigo de quem ja tem o app instalado.
-const CACHE = "coral-v5";
+const CACHE = "coral-v6";
 // Enderecos sem extensao: o site redireciona /painel.html para /painel, e uma
 // resposta redirecionada guardada no cache nao serve para navegacao offline.
 const SHELL = [
   "/", "/entrar", "/painel", "/definir-senha", "/offline",
-  "/estilo.css", "/assets/site.js", "/assets/config.js", "/assets/moradores.js", "/manifest.json",
+  "/estilo.css", "/assets/site.js", "/assets/config.js", "/assets/moradores.js", "/assets/convidados.js", "/manifest.json",
   "/logo-simbolo.svg", "/favicon.svg", "/icon-192.png"
 ];
 
