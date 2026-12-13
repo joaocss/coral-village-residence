@@ -100,8 +100,8 @@ __CARDS__
     <p class="sub">O procedimento está previsto no Regimento Interno e segue a gradação abaixo.</p>
     <div class="grade g3">
       <div class="card"><span class="icone-caixa mar">__I_DOC__</span><h3>1. Advertência</h3><p>Comunicação por escrito ao responsável pela unidade, registrando a ocorrência.</p></div>
-      <div class="card"><span class="icone-caixa">__I_BAL__</span><h3>2. Multa</h3><p>Em caso de reincidência, multa de <strong>50% a 400%</strong> da cota condominial, conforme a gravidade.</p></div>
-      <div class="card"><span class="icone-caixa turq">__I_PESS__</span><h3>3. Recurso</h3><p>O morador pode recorrer. O <strong>Conselho Consultivo</strong> tem 10 dias úteis para julgar.</p></div>
+      <div class="card"><span class="icone-caixa">__I_BAL__</span><h3>2. Multa</h3><p>Em caso de reincidência, multa de <strong>50% a 400%</strong> da cota condominial, conforme a gravidade (art. 270). Antes, o morador pode se defender.</p></div>
+      <div class="card"><span class="icone-caixa turq">__I_PESS__</span><h3>3. Recurso</h3><p>Da multa, cabe recurso ao <strong>Conselho Consultivo</strong> em até <strong>5 dias úteis</strong> do recebimento, digitado, assinado e entregue ao Supervisor ou, na ausência dele, na portaria. O Conselho tem 10 dias para o parecer (art. 271).</p></div>
     </div>
     <div class="nota alerta mt-32">
       <strong>Inadimplência.</strong> O atraso no pagamento da taxa condominial gera multa de 2%, juros de 1% ao mês e correção monetária pelo IPCA. Após 30 dias, incidem ainda 20% de honorários de cobrança.

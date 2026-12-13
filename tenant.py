@@ -31,7 +31,7 @@ TENANT = {
     # ou a administradora. O canal de privacidade encaminha os pedidos do titular.
     "encarregado": "Tarcísio Rosa Malta (Síndico)",
     "email_privacidade": "condominiocoralvillage@gmail.com",
-    "politica_versao": "1.3",
+    "politica_versao": "1.4",
     "politica_data": "dezembro de 2026",
     "termos_versao": "1.0",
     "termos_data": "dezembro de 2026",

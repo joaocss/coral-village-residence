@@ -22,11 +22,31 @@ Decisões tomadas: pacote do app `br.com.coralvillage.app`, nome "Coral Village 
 
 Contas: Supabase do Coral na organização "Coral Village", projeto `coral-village` (perfil Escola do Chrome, `joao.sena.ufs@gmail.com`); Cloudflare na mesma conta; site e API no Cloudflare Workers (a Vercel não é usada).
 
+## Melhorias do ciclo 2 (13/12/2026)
+
+Pronto na branch local `portaria-cadastro`, sem push e sem SQL aplicado. Ordem para publicar:
+
+1. Colar `db/ciclo-2-antes.sql` no SQL Editor e esperar ENTROU TUDO. As contagens certas estão no fim do arquivo.
+2. Commit e push, fora do horário de movimento.
+3. Pedir a todos que usam o painel para fechar e abrir.
+4. Só então colar `db/ciclo-2-depois.sql`. Com o painel antigo aberto, portaria, jurídico e administradora ficam sem a lista de moradores.
+
+Depois de publicar:
+
+- Ligar o backup: `docs/BACKUP.md`.
+- Colar os modelos de `docs/emails/` no Supabase (Authentication > Emails).
+- Enviar `rag/fatos/multas-recurso.md` ao assistente. Até lá ele cita o prazo errado do recurso.
+- Marcar Não mora aqui nos proprietários que alugam. Antes, usar Vincular logins.
+- Publicar os meses que faltam em Financeiro > Fechamento do mês.
+- Confirmar o feriado de 8 de dezembro em Aracaju, que entra na conta do recurso.
+
+Ficou para o ciclo 3: portaria sem internet, tela inicial do síndico, recorrente cadastrado pelo morador, mudanças e obras, 2FA obrigatório, divisão do painel e da API, e bloqueio na política de conteúdo. Antecedência, horário e taxa das reservas dependem da escolha entre GRUVI e portal.
+
 ## Melhorias do ciclo 1 (13/12/2026)
 
 Análise completa pela ISO 25010, correções, testes e plano de ação em `docs/ANALISE-ISO25010-2026-12-13.md`. Regras do condomínio e o que o sistema garante em `docs/REGRAS-DE-NEGOCIO.md`. O especialista na regra de negócio é o agente `.claude/agents/especialista-condominio.md`.
 
-Para publicar: aplicar `db/melhorias-ciclo-1.sql` **antes** do push. Ele exige `visitas-recorrentes.sql` e `eventos-convidados.sql`, já aplicados. Quem reaplicar um SQL anterior precisa rodar este de novo.
+Publicado em 13/12 (commit `2cb27fc`) e `db/melhorias-ciclo-1.sql` aplicado no Supabase. Ele exige `visitas-recorrentes.sql` e `eventos-convidados.sql`, já aplicados. Quem reaplicar um SQL anterior precisa rodar este de novo.
 
 ## Registro de visitantes (08/12/2026)
 
@@ -139,7 +159,5 @@ Nova análise de segurança em `docs/ANALISE-SEGURANCA-2026-11-28.md`, com as co
 
 ## Próximo trabalho técnico sugerido
 
-- "Denunciar resposta" no Coral Assist, sem sair do app: a política da Google sobre conteúdo gerado por IA pede isso quando o assistente é recurso central. Aqui ele é secundário, mas o texto não deixa claro se fica de fora.
 - App iOS (Capacitor), depois do Android publicado: ver `docs/ANALISE-INICIAL.md`, seção "Caminho para as lojas".
-- Dividir `src/index.js` (cerca de 3.100 linhas) e o JS do painel em módulos.
-- Testes automatizados no CI (hoje os testes de banco rodam com `bash db/testes/rodar.sh`).
+- Dividir `src/index.js` (cerca de 4.200 linhas) e o JS do painel em módulos.

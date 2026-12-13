@@ -151,9 +151,10 @@ const INSTRUCAO_BASE_IA = [
 // (/api/financeiro). Não ficam no HTML público: a página de transparência
 // mostra "•••" e preenche via este endpoint quando o morador está logado.
 const FINANCEIRO = {
-  mes: "abril de 2026",
+  mes: "abril de 2026", competencia: "2026-04",
   taxa: { ordinaria: 395.00, extra: 72.89, fundo: "2%", investimentos: "2%" },
-  demonstrativo: { saldo: 108911.99, receita: 91337.82, cftv: 13440.00 },
+  demonstrativo: { saldo: 108911.99, saldo_em: "2026-03-31", receita: 91337.82, cftv: 13440.00 },
+  observacao: "A mão de obra terceirizada representa mais da metade da despesa mensal.",
   despesas: [
     ["Mão de obra terceirizada", "Uniserv", 37025.42],
     ["CFTV — parcela 1 de 15", "Grupo AjuTec · investimento em segurança", 13440.00],
@@ -169,6 +170,25 @@ const FINANCEIRO = {
     ["Água", "IGUÁ Saneamento", 0.10]
   ]
 };
+
+// Ultimo mes publicado no Fechamento do mes; sem nenhum (ou sem a tabela), vale a constante.
+async function financeiroAtual(env) {
+  try {
+    const f = (await sbGet(env, "financeiro_resumos?select=mes,saldo,saldo_em,receita,observacao&publicado=eq.true&order=mes.desc&limit=1"))[0];
+    if (!f) return FINANCEIRO;
+    const ini = String(f.mes).slice(0, 7), p = ini.split("-").map(Number);
+    const fim = new Date(Date.UTC(p[0], p[1], 1)).toISOString().slice(0, 10);
+    const r = await Promise.all([
+      sbGet(env, "financeiro_lancamentos?select=categoria,item,valor&competencia=gte." + ini + "-01&competencia=lt." + fim + "&order=valor.desc"),
+      sbGet(env, "financeiro_categorias?select=chave,rotulo")]);
+    const rotulos = {}; r[1].forEach(function (c) { rotulos[c.chave] = c.rotulo; });
+    const meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    return { mes: meses[p[1] - 1] + " de " + p[0], competencia: ini, taxa: FINANCEIRO.taxa, observacao: f.observacao || "",
+      demonstrativo: { saldo: Number(f.saldo || 0), saldo_em: f.saldo_em, receita: Number(f.receita || 0),
+        cftv: r[0].reduce(function (s, l) { return s + (l.categoria === "seguranca" ? Number(l.valor) : 0); }, 0) },
+      despesas: r[0].map(function (l) { return [rotulos[l.categoria] || l.categoria, l.item || "", Number(l.valor)]; }) };
+  } catch (e) { return FINANCEIRO; }
+}
 
 function responderJson(dados, status, origem) {
   // Texto de erro do Supabase/OpenAI fica no log do Worker, nao na resposta:
@@ -1003,6 +1023,60 @@ async function tratarIaRedigir(request, env) {
   }
 }
 
+// Resposta da IA sinalizada por quem leu. Aberta, porque o chat do site funciona sem login.
+async function tratarIaSinalizar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  // Sem a tabela (db/ciclo-2-antes.sql) a tela nao mostra o botao.
+  if (request.method === "GET") {
+    const ativo = await sbGet(env, "ia_sinalizacoes?select=id&limit=1").then(function () { return true; }, function () { return false; });
+    return responderJson({ ativo: ativo }, 200, origem);
+  }
+  if (!(await dentroDoLimite(env, request, "sinalizar")))
+    return responderJson({ erro: "limite", mensagem: "Muitos envios em pouco tempo. Aguarde um minuto e tente de novo." }, 429, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const texto = function (v, max) { return String(v == null ? "" : v).trim().slice(0, max); };
+  const resposta = texto(tirarHtml(texto(b && b.resposta, 8000)), 4000);
+  if (!resposta) return responderJson({ erro: "resposta vazia" }, 400, origem);
+  const perfil = request.headers.get("Authorization") ? await exigirPerfilAtivo(request, env) : null;
+  await sbPost(env, "ia_sinalizacoes", { usuario_id: perfil ? perfil.id : null, pergunta: texto(b.pergunta, MAX_CARACTERES_PERGUNTA),
+    resposta: resposta, motivo: texto(b.motivo, 500) || null }, "return=minimal");
+  return responderJson({ ok: true }, 200, origem);
+}
+
+// Pedido de exclusao da conta: o banco grava com a sessao da propria pessoa, um aberto por login.
+async function tratarContaExcluir(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const u = await exigirPerfilAtivo(request, env);
+  if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  const r = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/pedir_exclusao", { method: "POST",
+    headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: request.headers.get("Authorization"), "Content-Type": "application/json" },
+    body: JSON.stringify({ p_motivo: String((b && b.motivo) || "").trim().slice(0, 1000) || null }) });
+  if (!r.ok) {
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    // P0001 e a mensagem escrita para a pessoa; o resto fica no log.
+    if (d.code !== "P0001") console.log("[conta] pedir_exclusao: " + r.status + " " + JSON.stringify(d).slice(0, 300));
+    return responderJson({ erro: d.code === "P0001" ? d.message : "não foi possível registrar o pedido" }, 400, origem);
+  }
+  await enviarPushParaPapeis(env, ["sindico", "subsindico"], { title: "Pedido de exclusão de conta",
+    body: "Abra Moradores para resolver.", url: "/painel.html#bloco-cadastro", tag: "exclusao" });
+  return responderJson({ ok: true }, 200, origem);
+}
+
+// Respostas sinalizadas ficam 90 dias (aviso de privacidade).
+async function rodarRetencaoSinalizacoes(env) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return;
+  try {
+    const r = await fetch(env.SUPABASE_URL + "/rest/v1/ia_sinalizacoes?criado_em=lt." + new Date(Date.now() - 90 * 86400000).toISOString(),
+      { method: "DELETE", headers: cabecalhoServico(env) });
+    if (!r.ok) console.log("[cron] sinalizacoes: " + r.status);
+    // Do pedido de exclusao ja resolvido fica so a data e a situacao.
+    const x = await fetch(env.SUPABASE_URL + "/rest/v1/pedidos_exclusao?status=neq.aberto&nome=not.is.null&resolvido_em=lt." + new Date(Date.now() - 90 * 86400000).toISOString(),
+      { method: "PATCH", headers: cabecalhoServico(env), body: JSON.stringify({ nome: null, email: null, motivo: null }) });
+    if (!x.ok) console.log("[cron] pedidos de exclusao: " + x.status);
+  } catch (e) { console.log("[cron] sinalizacoes: " + (e && e.message)); }
+}
+
 // ------------------------------------------------------------------
 // CHAMADOS — triagem por IA (categoria + prioridade + resumo + sugestão).
 // Qualquer autenticado pode pedir a triagem ao abrir um chamado.
@@ -1270,6 +1344,8 @@ const TEXTO_RECURSO_MULTA = "Cabe recurso ao Conselho Consultivo (Regimento Inte
   "na ausência dele, na portaria em horário comercial, em até 5 dias úteis do recebimento desta notificação. " +
   "O prazo não pode ser prorrogado.";
 const TEXTO_RECURSO_ADVERTENCIA = "O Regimento Interno (art. 268) assegura o direito de recurso.";
+function dataBr(iso) { return iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : ""; }
+function hojeAracaju() { return new Date().toLocaleString("sv-SE", { timeZone: "America/Maceio" }).slice(0, 10); }
 
 function gerarSenha() {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
@@ -1295,8 +1371,12 @@ const RE_EMAIL = /^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]{2,}$/;
 // Situacao do login de cada morador do cadastro. So entra em "ativar" quem tem um e-mail
 // que aparece uma unica vez: com e-mail repetido nao da para saber de quem e o acesso.
 async function situacaoDosLogins(env) {
+  const campos = "moradores?select=id,nome,email,tipo,unidade_id,user_id,unidades(identificador,bloco_nome)";
   const r = await Promise.all([
-    sbTudo(env, "moradores?select=id,nome,email,tipo,unidade_id,user_id,unidades(identificador,bloco_nome)"),
+    sbTudo(env, campos + ",nao_reside").catch(function (e) {
+      if (!/42703/.test(e && e.message)) throw e;
+      return sbTudo(env, campos); // sem db/ciclo-2-antes.sql
+    }),
     sbTudo(env, "perfis?select=id,email,papel,unidade_id,ativo")]);
   const moradores = r[0], perfis = r[1], porId = {}, porEmail = {}, quantos = {}, comInquilino = {};
   const limpo = function (e) { return String(e || "").trim().toLowerCase(); };
@@ -1316,9 +1396,9 @@ async function situacaoDosLogins(env) {
     if (!RE_EMAIL.test(email)) { item.motivo = "e-mail escrito errado"; return s.conferir.push(item); }
     if (quantos[email] > 1) { item.motivo = "o mesmo e-mail está em mais de um cadastro"; return s.conferir.push(item); }
     if (!m.unidade_id) { item.motivo = "cadastro sem unidade"; return s.conferir.push(item); }
-    // Vem desmarcado: o dono que aluga veria as visitas do inquilino, e inquilino e
+    // Vem desmarcado: o dono que aluga, sem a marca de que nao mora ali, veria as visitas do inquilino, e inquilino e
     // dependente podem ter sido cadastrados por outro morador, com qualquer e-mail.
-    item.aviso = m.user_id ? "o login anterior foi excluído" : m.tipo !== "proprietario" ? "cadastro de " + m.tipo + ", confira o e-mail" : comInquilino[m.unidade_id] ? "a unidade tem inquilino" : "";
+    item.aviso = m.user_id ? "o login anterior foi excluído" : m.tipo !== "proprietario" ? "cadastro de " + m.tipo + ", confira o e-mail" : comInquilino[m.unidade_id] && !m.nao_reside ? "a unidade tem inquilino" : "";
     s.ativar.push(item);
   });
   return s;
@@ -1533,33 +1613,79 @@ async function tratarAdmin(request, env, url) {
     const destino = await emailCadastrado(env, b.email);
     if (!destino) return responderJson({ erro: "morador sem e-mail cadastrado" }, 400, origem);
     if (!env.RESEND_API_KEY) return responderJson({ erro: "RESEND_API_KEY não configurada no Worker" }, 400, origem);
-    const rotulo = b.tipo === "multa" ? "Multa" : "Advertência";
+    // As colunas do rito so existem depois de db/ciclo-2-antes.sql; sem elas, segue como antes.
+    let adv = null;
+    if (b.advertencia_id) {
+      adv = /^\d{1,18}$/.test(String(b.advertencia_id)) ? (await sbGet(env, "advertencias?select=*&id=eq." + b.advertencia_id))[0] : null;
+      if (!adv) return responderJson({ erro: "registro não encontrado" }, 404, origem);
+      if (adv.decisao === "cancelada") return responderJson({ erro: "este registro foi cancelado" }, 409, origem);
+    }
+    const defesa = b.etapa === "defesa", multa = b.tipo === "multa", hoje = hojeAracaju();
+    if (defesa && !(adv && adv.defesa_ate && !adv.notificado_em)) return responderJson({ erro: "esta multa não está em defesa" }, 409, origem);
+    if (!defesa && multa && adv && !adv.notificado_em && adv.defesa_ate >= hoje && !b.seguir)
+      return responderJson({ erro: "a multa está em defesa até " + dataBr(adv.defesa_ate) }, 409, origem);
+    const rito = !!adv && adv.defesa_ate !== undefined;
+    if (rito && !defesa && adv.notificado_em) return responderJson({ erro: "o morador já foi notificado em " + new Date(adv.notificado_em).toLocaleDateString("pt-BR", { timeZone: "America/Maceio" }) }, 409, origem);
+    if (rito && !defesa && multa && !adv.decisao && adv.defesa_em && !String(adv.defesa_resposta || "").trim())
+      return responderJson({ erro: "o morador enviou uma defesa: leia e responda antes de aplicar a multa" }, 409, origem);
+    // O prazo corre do recebimento; o que ja foi registrado (entrega em maos) nao muda.
+    const entrega = adv ? adv.entrega_em || hoje : hoje;
+    let recursoAte = adv && adv.recurso_ate;
+    if (multa && !defesa && adv && adv.recurso_ate === null) {
+      try { recursoAte = await sbPost(env, "rpc/somar_dias_uteis", { d: entrega, n: 5 }); } catch (e) { console.log("[multa] prazo: " + (e && e.message)); }
+    }
+    const rotulo = multa ? "Multa" : "Advertência";
     const artigo = String(b.artigo || "").trim().slice(0, 120);
     const valorLinha = (b.tipo === "multa" && b.valor) ? "<p><strong>Valor:</strong> R$ " + Number(b.valor).toFixed(2) + "</p>" : "";
     const html = "<p>Prezado(a) " + escHtml(b.nome || "morador") + ",</p>" +
-      "<p>Registramos uma <strong>" + rotulo.toLowerCase() + "</strong> referente à sua unidade no Coral Village Residence:</p>" +
+      (defesa ? "<p>O condomínio registrou uma ocorrência na sua unidade que <strong>pode gerar multa</strong>. A multa ainda não foi aplicada: antes, você pode se defender (Regimento Interno, art. 270, I).</p>"
+        : "<p>Registramos uma <strong>" + rotulo.toLowerCase() + "</strong> referente à sua unidade no Coral Village Residence:</p>") +
       "<p><strong>" + escHtml(b.titulo || "") + "</strong></p>" +
       (b.descricao ? "<p>" + escHtml(b.descricao) + "</p>" : "") +
-      (artigo ? "<p><strong>Artigo violado:</strong> " + escHtml(artigo) + "</p>" : "") + valorLinha +
-      "<p>" + escHtml(b.tipo === "multa" ? TEXTO_RECURSO_MULTA : TEXTO_RECURSO_ADVERTENCIA) + "</p>" +
+      (artigo ? "<p><strong>Artigo violado:</strong> " + escHtml(artigo) + "</p>" : "") + (defesa ? valorLinha.replace("Valor:", "Valor previsto:") : valorLinha) +
+      (!defesa && adv && adv.defesa_resposta ? "<p><strong>Resposta à sua defesa:</strong> " + escHtml(adv.defesa_resposta).replace(/\n/g, "<br>") + "</p>" : "") +
+      (defesa ? "<p><strong>Prazo para a defesa: até " + dataBr(adv.defesa_ate) + ".</strong> Escreva pelo <a href='" + TENANT.site + "/painel.html#bloco-morador'>portal, em Minha unidade</a>, ou entregue por escrito à administração.</p>"
+        : "<p>" + escHtml(multa ? TEXTO_RECURSO_MULTA : TEXTO_RECURSO_ADVERTENCIA) + "</p>" +
+          (recursoAte ? "<p><strong>Prazo para o recurso: até " + dataBr(recursoAte) + ".</strong></p>" : "")) +
       "<p>Em caso de dúvida, procure a administração pelo WhatsApp " + TENANT.whatsapp + ".</p>" +
       "<p>— Administração · Coral Village Residence</p>";
+    const gravar = function (filtro, dados) {
+      return fetch(env.SUPABASE_URL + "/rest/v1/advertencias?id=eq." + adv.id + filtro, {
+        method: "PATCH", headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=representation" }), body: JSON.stringify(dados)
+      });
+    };
+    const marca = { notificado_em: new Date().toISOString() };
+    if (rito && !defesa) {
+      if (adv.entrega_em === null) { marca.entrega_em = entrega; marca.entrega_meio = "e-mail"; }
+      if (recursoAte && adv.recurso_ate === null) marca.recurso_ate = recursoAte;
+      // Marca antes de enviar: de dois toques juntos, um fica sem linha e nao manda o segundo e-mail.
+      const g = await gravar("&notificado_em=is.null", marca), linhas = await g.json().catch(function () { return null; });
+      if (!g.ok) return responderJson({ erro: (linhas && linhas.message) || "não consegui registrar a notificação" }, 409, origem);
+      if (!linhas || !linhas.length) return responderJson({ erro: "o morador já foi notificado por outra pessoa" }, 409, origem);
+    }
+    const desfazer = async function () {
+      if (!rito || defesa) return "";
+      const d = await gravar("&notificado_em=eq." + encodeURIComponent(marca.notificado_em),
+        { notificado_em: null, entrega_em: adv.entrega_em, entrega_meio: adv.entrega_meio, recurso_ate: adv.recurso_ate }).catch(function () { return { ok: false }; });
+      return d.ok ? "" : ". A data da notificação ficou gravada mesmo assim: avise o suporte";
+    };
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         from: TENANT.emailFrom,
-        to: destino, subject: rotulo + " — Coral Village Residence", html: html
+        to: destino, subject: (defesa ? "Prazo de defesa" : rotulo) + " — Coral Village Residence", html: html
       })
-    });
-    if (!r.ok) { let d = ""; try { d = JSON.stringify(await r.json()); } catch (e) {} return responderJson({ erro: "falha no envio: " + d }, 400, origem); }
-    if (b.advertencia_id) {
-      await fetch(env.SUPABASE_URL + "/rest/v1/advertencias?id=eq." + b.advertencia_id, {
-        method: "PATCH", headers: cabecalhoServico(env),
-        body: JSON.stringify({ notificado_em: new Date().toISOString() })
-      });
+    }).catch(function () { return { ok: false, json: async function () { return "sem resposta do serviço de e-mail"; } }; });
+    if (!r.ok) { let d = ""; try { d = JSON.stringify(await r.json()); } catch (e) {} return responderJson({ erro: "falha no envio: " + d + await desfazer() }, 400, origem); }
+    if (adv && !rito) {
+      const gravou = await gravar("", marca);
+      if (!gravou.ok) {
+        console.log("[multa] notificacao enviada e nao gravada: " + gravou.status + " " + (await gravou.text()).slice(0, 200));
+        return responderJson({ ok: true, aviso: "o e-mail saiu, mas a data da notificação não foi gravada" }, 200, origem);
+      }
     }
-    return responderJson({ ok: true }, 200, origem);
+    return responderJson({ ok: true, recurso_ate: multa && !defesa && recursoAte || null }, 200, origem);
   }
 
   return responderJson({ erro: "rota não encontrada" }, 404, origem);
@@ -1666,12 +1792,12 @@ async function tratarJuridicoNotificar(request, env) {
   const intro = {
     encaminhado: "Uma " + rotuloTipo + " foi encaminhada ao jurídico:",
     retornado: "O jurídico devolveu ao síndico uma " + rotuloTipo + " analisada:",
-    disparado: "A notificação de " + rotuloTipo + " foi enviada ao morador:"
+    disparado: b.etapa === "defesa" ? "O prazo de defesa de uma multa foi aberto ao morador:" : "A notificação de " + rotuloTipo + " foi enviada ao morador:"
   }[evento];
   const assunto = {
     encaminhado: "Encaminhamento ao jurídico — " + (b.titulo || rotuloTipo),
     retornado: "Jurídico devolveu ao síndico — " + (b.titulo || rotuloTipo),
-    disparado: "Notificação enviada ao morador — " + (b.titulo || rotuloTipo)
+    disparado: (b.etapa === "defesa" ? "Prazo de defesa aberto: " : "Notificação enviada ao morador — ") + (b.titulo || rotuloTipo)
   }[evento];
   const corpo =
     "<p>" + intro + "</p>" +
@@ -1696,6 +1822,51 @@ async function tratarJuridicoNotificar(request, env) {
   return responderJson({ ok: true, destinos: destinos.length }, 200, origem);
 }
 
+// Proprietario marcado "Nao mora aqui (alugou)": o uso do imovel e do inquilino (Regimento,
+// arts. 44, 138 e 221), e os avisos da unidade nao vao para ele.
+async function donosFora(env, unidadeIds) {
+  try {
+    return await sbGet(env, "moradores?select=id,user_id&nao_reside=is.true&unidade_id=in.(" + unidadeIds.join(",") + ")");
+  } catch (e) {
+    // Sem db/ciclo-2-antes.sql a coluna nao existe: ninguem esta marcado.
+    if (/42703/.test(e && e.message)) return [];
+    throw e;
+  }
+}
+// Logins ativos de quem mora nas unidades, e os cadastros de quem alugou.
+async function quemMora(env, unidadeIds) {
+  const r = await Promise.all([
+    sbGet(env, "perfis?select=id,email,papel,unidade_id&ativo=eq.true&unidade_id=in.(" + unidadeIds.join(",") + ")"),
+    donosFora(env, unidadeIds)]);
+  return { fora: r[1].map(function (m) { return m.id; }),
+    perfis: r[0].filter(function (p) { return !r[1].some(function (m) { return m.user_id === p.id; }); }) };
+}
+
+// Aviso de encomenda: no celular de todos que moram na unidade e por e-mail so ao morador
+// escolhido. O aviso do celular nao leva nome: aparece na tela bloqueada.
+async function avisarEncomenda(env, ator, id, origem) {
+  const e = (await sbGet(env, "encomendas?select=id,status,descricao,transportadora,retirado_por,recebido_por,unidade_id,unidades(identificador),moradores(id,nome,email)&id=eq." + id))[0];
+  if (!e || !e.unidade_id) return responderJson({ erro: "encomenda não encontrada" }, 404, origem);
+  const casa = await quemMora(env, [e.unidade_id]), unidade = e.unidades ? e.unidades.identificador : "sua unidade";
+  const retirada = e.status === "retirada", m = e.moradores;
+  const avisados = await enviarPushParaUsuarios(env, casa.perfis.map(function (p) { return p.id; }), {
+    title: retirada ? "Encomenda retirada" : "Encomenda na portaria",
+    body: retirada ? "Uma encomenda de " + unidade + " foi retirada. Não reconhece? Fale com a portaria."
+      : "Chegou uma encomenda para " + unidade + ". Retire em até 5 dias úteis.",
+    url: "/painel.html#bloco-portaria", tag: "encomenda-" + e.id });
+  const naoMora = !!m && casa.fora.indexOf(m.id) >= 0, destino = m && !naoMora ? primeiroEmail(m.email) : null;
+  let envio = null;
+  if (destino) {
+    const quem = retirada ? await perfilDoLogin(env, ator.id) : null;
+    const t = emailDaEncomenda({ tipo: retirada ? "retirada" : "", nome: m.nome, unidade: e.unidades && e.unidades.identificador, descricao: e.descricao,
+      transportadora: e.transportadora, retirado_por: e.retirado_por, registrado_por: retirada ? quem && quem.nome : e.recebido_por });
+    envio = await enviarEmail(env, destino, t.assunto, t.html).catch(function (x) { return { ok: false, detalhe: String(x && x.message) }; });
+    if (!envio.ok) console.log("[encomenda] e-mail: " + String(envio.detalhe).slice(0, 200));
+  }
+  return responderJson({ ok: true, avisados: avisados, emails: envio && envio.ok ? 1 : 0, falhou: !!envio && !envio.ok,
+    aviso: naoMora ? "o proprietário escolhido não mora na unidade" : m && !destino ? "o morador está sem e-mail no cadastro" : !m ? "nenhum morador escolhido" : undefined }, 200, origem);
+}
+
 // Aviso ao morador quando chega uma encomenda (portaria/gestão dispara).
 async function tratarEncomendaNotificar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
@@ -1704,8 +1875,21 @@ async function tratarEncomendaNotificar(request, env) {
   const papel = await papelDoUsuario(env, u.id);
   if (PAPEIS_ENCOMENDA.indexOf(papel) === -1) return responderJson({ erro: "sem permissão" }, 403, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  if (b && b.encomenda_id !== undefined) {
+    const id = Number(b.encomenda_id);
+    if (!Number.isSafeInteger(id) || id <= 0) return responderJson({ erro: "encomenda inválida" }, 400, origem);
+    try { return await avisarEncomenda(env, u, id, origem); }
+    catch (e) { console.log("[encomenda] aviso: " + (e && e.message)); return responderJson({ erro: "não foi possível avisar" }, 502, origem); }
+  }
+  // Painel aberto antes desta versao ainda manda o e-mail em vez do numero da encomenda.
   const destino = await emailCadastrado(env, b.email);
   if (!destino) return responderJson({ ok: true, aviso: "morador sem e-mail cadastrado" }, 200, origem);
+  const t = emailDaEncomenda(b);
+  const env_r = await enviarEmail(env, destino, t.assunto, t.html);
+  if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
+  return responderJson({ ok: true }, 200, origem);
+}
+function emailDaEncomenda(b) {
   const uni = b.unidade ? " (" + escHtml(b.unidade) + ")" : "";
   let assunto, html;
   if (b.tipo === "retirada") {
@@ -1730,9 +1914,7 @@ async function tratarEncomendaNotificar(request, env) {
       "<p>Retire na portaria no horário de funcionamento.</p>" +
       "<p>— Portaria · " + escHtml(TENANT.nome) + "</p>";
   }
-  const env_r = await enviarEmail(env, destino, assunto, html);
-  if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
-  return responderJson({ ok: true }, 200, origem);
+  return { assunto: assunto, html: html };
 }
 
 // O cadastro às vezes traz dois endereços no mesmo campo: vale o primeiro.
@@ -1743,10 +1925,10 @@ function primeiroEmail(texto) {
 // Para quem vai o e-mail da entrada: quem liberou, se a portaria tocou no nome dele. Sem
 // isso, só os logins de morador da unidade, que já veem a visita no portal; os demais
 // cadastrados ficam de fora porque o proprietário pode não morar ali.
-function destinosDaVisita(visita, perfis) {
+function destinosDaVisita(visita, perfis, fora) {
   // Recorrente entra todo dia: fica só o aviso no celular.
   if (visita.liberacao_meio === "recorrente") return [];
-  const quemLiberou = primeiroEmail(visita.moradores && visita.moradores.email);
+  const quemLiberou = fora.indexOf(visita.liberado_por_morador_id) >= 0 ? null : primeiroEmail(visita.moradores && visita.moradores.email);
   const lista = quemLiberou ? [quemLiberou] : perfis.map(function (p) { return primeiroEmail(p.email); }).filter(Boolean);
   return Array.from(new Set(lista)).slice(0, 5);
 }
@@ -1785,22 +1967,23 @@ async function tratarVisitaAvisar(request, env) {
     // Marca e lê no mesmo pedido: dois toques seguidos não mandam dois avisos.
     const limite = new Date(Date.now() - 15 * 60000).toISOString();
     const r = await fetch(env.SUPABASE_URL + "/rest/v1/visitas?id=eq." + id + "&avisado_em=is.null&unidade_id=not.is.null&entrada_em=gte." +
-      encodeURIComponent(limite) + "&select=unidade_id,tipo,entrada_em,acompanhantes,liberacao_meio,liberado_por_nome,unidades(identificador),moradores(email),pessoas_visitantes(nome)", {
+      encodeURIComponent(limite) + "&select=unidade_id,tipo,entrada_em,acompanhantes,liberacao_meio,liberado_por_nome,liberado_por_morador_id,unidades(identificador),moradores(email),pessoas_visitantes(nome)", {
       method: "PATCH", headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=representation" }),
       body: JSON.stringify({ avisado_em: new Date().toISOString() })
     });
     if (!r.ok) throw new Error("supabase PATCH " + r.status);
     const v = (await r.json())[0];
     if (!v) return responderJson({ ok: true, avisados: 0, aviso: "visita já avisada ou antiga" }, 200, origem);
-    const perfis = await sbGet(env, "perfis?select=id,email&papel=eq.morador&ativo=eq.true&unidade_id=eq." + v.unidade_id)
-      .catch(function (e) { console.log("[visita] perfis: " + (e && e.message)); return []; }); // quem liberou ainda recebe o e-mail
+    const casa = await quemMora(env, [v.unidade_id])
+      .catch(function (e) { console.log("[visita] perfis: " + (e && e.message)); return { perfis: [], fora: [] }; }); // quem liberou ainda recebe o e-mail
+    const perfis = casa.perfis.filter(function (p) { return p.papel === "morador"; });
     const hora = new Date(v.entrada_em).toLocaleTimeString("pt-BR", { timeZone: "America/Maceio", hour: "2-digit", minute: "2-digit" });
     const tipo = { visitante: "Visitante registrado", prestador: "Prestador registrado", entrega: "Entrega registrada" }[v.tipo] || "Entrada registrada";
     const celular = enviarPushParaUsuarios(env, perfis.map(function (p) { return p.id; }), {
       title: "Entrada na portaria", body: tipo + " para " + (v.unidades ? v.unidades.identificador : "sua unidade") + " às " + hora +
         ", com liberação de " + v.liberado_por_nome + ".", url: "/painel.html#bloco-portaria", tag: "visita-" + id })
       .catch(function (e) { console.log("[visita] push: " + (e && e.message)); return 0; });
-    const destinos = destinosDaVisita(v, perfis);
+    const destinos = destinosDaVisita(v, perfis, casa.fora);
     const r2 = await Promise.all([celular, enviarEmailDaVisita(env, v, tipo, hora, destinos)]);
     return responderJson({ ok: true, avisados: r2[0], emails: r2[1], falhou: r2[1] < destinos.length }, 200, origem);
   } catch (e) {
@@ -2026,7 +2209,7 @@ async function tratarReservaNotificar(request, env) {
   // ativo mandava e-mail com texto livre para a gestao pelo remetente oficial.
   if (!/^\d{1,18}$/.test(String(b.reserva_id == null ? "" : b.reserva_id)))
     return responderJson({ erro: "informe a reserva" }, 400, origem);
-  const campos = "id,data,hora_inicio,hora_fim,status,observacao,motivo_resposta,solicitado_por," +
+  const campos = "id,data,hora_inicio,hora_fim,status,observacao,motivo_resposta,solicitado_por,unidade_id," +
     "solicitante_nome,solicitante_email,areas_comuns(nome),unidades(identificador)";
   let rv;
   try {
@@ -2059,7 +2242,10 @@ async function tratarReservaNotificar(request, env) {
   const unidade = rv.unidades ? rv.unidades.identificador : "";
   const dataBr = String(rv.data || "").slice(0, 10).split("-").reverse().join("/");
   const hora = rv.hora_inicio ? String(rv.hora_inicio).slice(0, 5) + "–" + String(rv.hora_fim || "").slice(0, 5) : "Dia inteiro";
-  const destinoMorador = await emailCadastrado(env, rv.solicitante_email);
+  const alugou = !!rv.unidade_id && (await donosFora(env, [rv.unidade_id]).catch(function (e) { console.log("[reserva] " + (e && e.message)); return []; }))
+    .some(function (m) { return m.user_id === rv.solicitado_por; });
+  const login = !alugou && rv.solicitado_por ? await perfilDoLogin(env, rv.solicitado_por) : null;
+  const destinoMorador = alugou ? null : await emailCadastrado(env, login && login.email || rv.solicitante_email);
   const linha = function (rot, val) { return val ? "<p><strong>" + rot + ":</strong> " + escHtml(val) + "</p>" : ""; };
   const detalhes = linha("Área", area) + linha("Unidade", unidade) + linha("Data", dataBr) + linha("Horário", hora) +
     linha("Solicitante", rv.solicitante_nome);
@@ -2087,7 +2273,7 @@ async function tratarReservaNotificar(request, env) {
   }
 
   // confirmada / recusada -> ao morador.
-  if (!destinoMorador) return responderJson({ ok: true, aviso: "solicitante sem e-mail cadastrado" }, 200, origem);
+  if (!destinoMorador) return responderJson({ ok: true, aviso: alugou ? "quem pediu não mora mais na unidade" : "solicitante sem e-mail cadastrado" }, 200, origem);
   let assunto, corpo;
   if (evento === "confirmada") {
     assunto = "Reserva aprovada — " + TENANT.nome;
@@ -2589,6 +2775,12 @@ async function tratarFinanceiroAssistente(request, env) {
     });
   });
   if (!meses.length) contexto += "(sem lançamentos financeiros ainda)\n";
+  try {
+    (await sbGet(env, "financeiro_resumos?select=mes,saldo,saldo_em,receita&publicado=eq.true&order=mes")).forEach(function (r) {
+      contexto += "\n[" + String(r.mes).slice(0, 7) + "] Receita: " + Number(r.receita || 0).toFixed(2) +
+        "; saldo" + (r.saldo_em ? " em " + dataBr(r.saldo_em) : "") + ": " + Number(r.saldo || 0).toFixed(2) + "\n";
+    });
+  } catch (e) { /* sem a tabela de fechamento do mes */ }
 
   const sistema =
     "Você é o assistente financeiro do condomínio " + TENANT.nome + ". Responda com base SOMENTE nos DADOS " +
@@ -2956,6 +3148,106 @@ async function rodarAlertasVencimento(env) {
   if (!envio.ok) console.log("[cron] alerta de vencimentos não enviado: " + String(envio.detalhe).slice(0, 200));
 }
 
+// Dia em Aracaju, deslocado de n dias: "2026-12-13".
+function diaLocal(n) {
+  return new Date(Date.now() + (n || 0) * 86400000).toLocaleDateString("sv-SE", { timeZone: "America/Maceio" });
+}
+// Dias uteis depois da chegada ate hoje, sem contar o dia em que chegou. O painel conta igual.
+function diasUteisDesde(iso, feriados) {
+  let n = 0;
+  const hoje = diaLocal(), d = new Date(new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Maceio" }) + "T12:00:00Z");
+  for (;;) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    const dia = d.toISOString().slice(0, 10);
+    if (dia > hoje) return n;
+    if (d.getUTCDay() % 6 && feriados.indexOf(dia) < 0) n++;
+  }
+}
+
+// Contrato de inquilino a 30 dias do fim e no dia. O acesso nao e suspenso sozinho: vencido,
+// o contrato costuma seguir por prazo indeterminado. Quem encerra e a gestao.
+async function avisarContratosDeInquilino(env) {
+  try {
+    const hoje = diaLocal(), lista = await sbGet(env, "moradores?select=nome,contrato_fim,unidades(identificador)&tipo=eq.inquilino&contrato_fim=in.(" +
+      hoje + "," + diaLocal(30) + ")&order=contrato_fim");
+    if (!lista.length) return;
+    const destinos = Array.from(new Set(await emailsPorPapel(env, ["sindico", "subsindico"])));
+    if (!destinos.length) { console.log("[cron] contratos de inquilino: nenhum destinatário"); return; }
+    const envio = await enviarEmail(env, destinos, "Contrato de inquilino no fim — " + TENANT.nome, "<p>Contratos de inquilino que pedem atenção:</p><ul>" +
+      lista.map(function (m) {
+        return "<li><b>" + escHtml(m.unidades ? m.unidades.identificador : "Unidade") + "</b>, " + escHtml(m.nome) + ": " +
+          (m.contrato_fim === hoje ? "vence hoje" : "vence em " + m.contrato_fim.split("-").reverse().join("/")) + "</li>"; }).join("") +
+      "</ul><p>O acesso ao portal continua valendo. Se o contrato foi renovado, atualize só o fim do contrato no cadastro. Se o inquilino saiu, abra Moradores, escolha o apartamento e toque em Encerrar acesso.</p>" +
+      "<p><a href='" + TENANT.site + "/painel.html#bloco-cadastro'>Abrir o cadastro</a></p><p>— " + escHtml(TENANT.nome) + "</p>");
+    if (!envio.ok) console.log("[cron] contratos de inquilino: " + String(envio.detalhe).slice(0, 200));
+  } catch (e) { console.log("[cron] contratos de inquilino: " + (e && e.message)); }
+}
+
+// Chamado sem resposta ha mais de 72 horas (Regimento, arts. 240 e 241): um aviso so, com a quantidade.
+async function avisarChamadosVencidos(env) {
+  try {
+    const n = (await sbGet(env, "chamados?select=id&status=in.(aberto,em_andamento)&resposta=is.null&criado_em=lt." +
+      encodeURIComponent(new Date(Date.now() - 72 * 3600000).toISOString()))).length;
+    if (n) await enviarPushParaPapeis(env, ["sindico", "subsindico", "supervisor"], { title: "Chamados com prazo vencido",
+      body: (n === 1 ? "1 chamado está" : n + " chamados estão") + " sem resposta há mais de 72 horas.", url: "/painel.html#bloco-chamados", tag: "chamados-vencidos" });
+  } catch (e) { console.log("[cron] chamados: " + (e && e.message)); }
+}
+
+// Defesa sem resposta e recurso sem decisao: o recurso vira advertencia se o Conselho passar de
+// 10 dias (art. 271, III), entao a gestao e lembrada todo dia.
+async function avisarMultasPendentes(env) {
+  try {
+    const l = await sbGet(env, "advertencias?select=id,recurso_em,recurso_papel_em&tipo=eq.multa&decisao=is.null&or=" +
+      encodeURIComponent("(recurso_em.not.is.null,recurso_papel_em.not.is.null,and(defesa_em.not.is.null,defesa_resposta.is.null,notificado_em.is.null))"));
+    const recursos = l.filter(function (a) { return a.recurso_em || a.recurso_papel_em; }).length, defesas = l.length - recursos;
+    if (!l.length) return;
+    const partes = [];
+    if (defesas) partes.push(defesas === 1 ? "1 defesa espera resposta" : defesas + " defesas esperam resposta");
+    if (recursos) partes.push(recursos === 1 ? "1 recurso espera a decisão do Conselho" : recursos + " recursos esperam a decisão do Conselho");
+    await enviarPushParaPapeis(env, ["sindico", "subsindico"], { title: "Multas aguardando", body: partes.join(" e ") + ".", url: "/painel.html#bloco-adv", tag: "multas-pendentes" });
+  } catch (e) { console.log("[cron] multas: " + (e && e.message)); }
+}
+
+// Encomenda parada ha 3 dias uteis: um lembrete no celular de quem mora na unidade, uma vez.
+// O Worker gratuito faz 50 chamadas por execucao, e cada aparelho e uma: passa do teto, fica
+// para amanha, comecando sempre pelas mais recentes.
+const LEMBRETES_POR_DIA = 10;
+async function lembrarEncomendas(env) {
+  if (!pushConfigurado(env)) return;
+  try {
+    const lista = await sbGet(env, "encomendas?select=id,unidade_id,recebida_em,unidades(identificador)&status=eq.aguardando&lembrete_em=is.null&unidade_id=not.is.null&recebida_em=lt." +
+      encodeURIComponent(diaLocal(-2) + "T00:00:00-03:00") + "&order=recebida_em.desc&limit=300");
+    if (!lista.length) return;
+    const feriados = (await sbGet(env, "feriados?select=data&data=gte." + lista[lista.length - 1].recebida_em.slice(0, 10)).catch(function () { return []; }))
+      .map(function (f) { return f.data; });
+    const porUnidade = new Map();
+    lista.forEach(function (e) {
+      if (diasUteisDesde(e.recebida_em, feriados) < 3) return;
+      if (!porUnidade.has(e.unidade_id)) porUnidade.set(e.unidade_id, []);
+      porUnidade.get(e.unidade_id).push(e);
+    });
+    if (!porUnidade.size) return;
+    const casa = await quemMora(env, Array.from(porUnidade.keys()));
+    if (!casa.perfis.length) return;
+    const aparelhos = await sbGet(env, "push_inscricoes?select=usuario_id,endpoint,p256dh,auth&usuario_id=in.(" + casa.perfis.map(function (p) { return p.id; }).join(",") + ")");
+    const envios = [], avisadas = [];
+    porUnidade.forEach(function (encomendas, unidadeId) {
+      const daCasa = aparelhos.filter(function (a) { return casa.perfis.some(function (p) { return p.id === a.usuario_id && p.unidade_id === unidadeId; }); }).slice(0, LEMBRETES_POR_DIA);
+      if (!daCasa.length || envios.length + daCasa.length > LEMBRETES_POR_DIA) return;
+      const n = encomendas.length, unidade = encomendas[0].unidades ? encomendas[0].unidades.identificador : "sua unidade";
+      encomendas.forEach(function (e) { avisadas.push(e.id); });
+      daCasa.forEach(function (a) { envios.push([a, { title: "Encomenda esperando na portaria", url: "/painel.html#bloco-portaria", tag: "encomenda-lembrete",
+        body: (n === 1 ? "Há uma encomenda" : "Há " + n + " encomendas") + " de " + unidade + " há 3 dias úteis ou mais. O prazo para retirar é de 5 dias úteis." }]); });
+    });
+    if (!envios.length) return;
+    // Marca antes de enviar: se a rotina rodar de novo, ninguem recebe duas vezes.
+    const r = await fetch(env.SUPABASE_URL + "/rest/v1/encomendas?id=in.(" + avisadas.join(",") + ")", { method: "PATCH",
+      headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=minimal" }), body: JSON.stringify({ lembrete_em: new Date().toISOString() }) });
+    if (!r.ok) throw new Error("supabase PATCH " + r.status);
+    for (const [aparelho, aviso] of envios) await enviarPush(env, aparelho, aviso).catch(function (e) { console.log("[cron] encomendas: " + (e && e.message)); });
+  } catch (e) { console.log("[cron] encomendas: " + (e && e.message)); } // sem db/ciclo-2-antes.sql, lembrete_em nao existe
+}
+
 // Retenção dos dados de visitantes (LGPD): o banco apaga o que venceu e enfileira as
 // fotos; aqui os arquivos saem do Storage. A fila também traz as fotos de cadastros
 // abandonados, por isso ela é lida mesmo quando a retenção não apaga ninguém.
@@ -3172,10 +3464,10 @@ async function tratarFinanceiro(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await exigirPerfilAtivo(request, env);
   if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
-  return responderJson(FINANCEIRO, 200, origem);
+  return responderJson(await financeiroAtual(env), 200, origem);
 }
 
-// Assistente financeiro em linguagem natural — responde sobre os dados de FINANCEIRO.
+// Assistente financeiro em linguagem natural — responde sobre o último mês publicado.
 async function tratarFinanceiroPerguntar(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const u = await exigirPerfilAtivo(request, env);
@@ -3187,19 +3479,22 @@ async function tratarFinanceiroPerguntar(request, env) {
   if (pergunta.length > MAX_CARACTERES_PERGUNTA) pergunta = pergunta.slice(0, MAX_CARACTERES_PERGUNTA);
 
   // Contexto legível do demonstrativo (o modelo lê melhor que JSON cru).
-  const totalDesp = FINANCEIRO.despesas.reduce(function (s, d) { return s + Number(d[2] || 0); }, 0);
-  const listaDesp = FINANCEIRO.despesas
+  const f = await financeiroAtual(env);
+  const totalDesp = f.despesas.reduce(function (s, d) { return s + Number(d[2] || 0); }, 0);
+  const listaDesp = f.despesas
     .slice().sort(function (a, b2) { return b2[2] - a[2]; })
-    .map(function (d) { return "- " + d[0] + " (" + d[1] + "): R$ " + Number(d[2]).toFixed(2); }).join("\n");
+    .map(function (d) { return "- " + d[0] + (d[1] ? " (" + d[1] + ")" : "") + ": R$ " + Number(d[2]).toFixed(2); }).join("\n");
   let contexto =
-    "MÊS DE REFERÊNCIA: " + FINANCEIRO.mes + "\n" +
-    "Taxa condominial ordinária: R$ " + FINANCEIRO.taxa.ordinaria.toFixed(2) + "\n" +
-    "Taxa extra: R$ " + FINANCEIRO.taxa.extra.toFixed(2) + "\n" +
-    "Fundo de reserva: " + FINANCEIRO.taxa.fundo + "; Investimentos: " + FINANCEIRO.taxa.investimentos + "\n" +
-    "Saldo em 31/03/2026 (antes da receita e das despesas de abril): R$ " + FINANCEIRO.demonstrativo.saldo.toFixed(2) + "\n" +
-    "Receita do mês: R$ " + FINANCEIRO.demonstrativo.receita.toFixed(2) + "\n" +
-    "Total de despesas do mês: R$ " + totalDesp.toFixed(2) + "\n" +
-    "Despesas por fornecedor (maior para menor):\n" + listaDesp;
+    "MÊS DE REFERÊNCIA: " + f.mes + "\n" +
+    "Taxa condominial ordinária: R$ " + f.taxa.ordinaria.toFixed(2) + "\n" +
+    "Taxa extra: R$ " + f.taxa.extra.toFixed(2) + "\n" +
+    "Fundo de reserva: " + f.taxa.fundo + "; Investimentos: " + f.taxa.investimentos + "\n" +
+    "Saldo em " + (dataBr(f.demonstrativo.saldo_em) || f.mes) +
+    (f.demonstrativo.saldo_em < f.competencia ? " (antes da receita e das despesas de " + f.mes + ")" : "") + ": R$ " + f.demonstrativo.saldo.toFixed(2) + "\n" +
+    "Receita do mês: R$ " + f.demonstrativo.receita.toFixed(2) + "\n" +
+    (f.despesas.length ? "Total de despesas do mês: R$ " + totalDesp.toFixed(2) + "\n" +
+      "Despesas (maior para menor):\n" + listaDesp : "Despesas do mês: ainda não lançadas") +
+    (f.observacao ? "\nObservação da gestão: " + f.observacao : "");
 
   // Enriquece com a inadimplência atual (cobranças no banco), se houver.
   try {
@@ -3221,11 +3516,11 @@ async function tratarFinanceiroPerguntar(request, env) {
 
   const instrucao =
     "Você é o assistente financeiro do condomínio Coral Village Residence. Use os DADOS abaixo — o demonstrativo de " +
-    FINANCEIRO.mes + " e, quando houver, a situação atual de cobranças/inadimplência. Você PODE somar, ordenar, comparar " +
+    f.mes + " e, quando houver, a situação atual de cobranças/inadimplência. Você PODE somar, ordenar, comparar " +
     "e calcular percentuais sobre esses números, e listar itens quando pedirem. Se a pergunta for genérica (ex.: 'o que " +
     "você sabe?', 'como está o financeiro?'), faça um resumo do que está disponível. Só diga que não consta quando a " +
     "informação realmente não estiver nos dados — e, nesse caso, diga o que ESTÁ disponível (demonstrativo de " +
-    FINANCEIRO.mes + " e cobranças). Valores em R$. Nunca invente números fora dos dados. Português do Brasil, texto " +
+    f.mes + " e cobranças). Diga sempre o mês de referência dos números. Valores em R$. Nunca invente números fora dos dados. Português do Brasil, texto " +
     "simples (sem markdown), direto.";
   try {
     const chat = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -3238,7 +3533,7 @@ async function tratarFinanceiroPerguntar(request, env) {
     if (!chat.ok) throw new Error("chat " + chat.status);
     const cj = await chat.json();
     const resposta = (cj.choices && cj.choices[0] && cj.choices[0].message && cj.choices[0].message.content ? cj.choices[0].message.content : "").trim();
-    return responderJson({ resposta: resposta || "Não consegui responder agora." }, 200, origem);
+    return responderJson({ resposta: resposta || "Não consegui responder agora.", mes: f.mes }, 200, origem);
   } catch (e) {
     return responderJson({ erro: "falha ao consultar", detalhe: String(e.message || e) }, 500, origem);
   }
@@ -3738,7 +4033,7 @@ const ROTAS_IA_LIMITADAS = ["/api/ia/redigir", "/api/chamados/triar", "/api/enco
 // Rotas que disparam e-mail ou push com o remetente do condominio.
 const ROTAS_COM_EMAIL = ["/api/reserva/notificar", "/api/encomenda/notificar", "/api/cobranca/enviar",
   "/api/admin/notificar", "/api/juridico/notificar", "/api/ocorrencia/notificar", "/api/comunicado/enviar",
-  "/api/visita/avisar", "/api/chamado/notificar"];
+  "/api/visita/avisar", "/api/chamado/notificar", "/api/conta/excluir"];
 
 async function barrarExcesso(request, env, caminho) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
@@ -3780,10 +4075,23 @@ export default {
   // Cron diário (ver wrangler.jsonc): alerta de manutenções/licenças a vencer e
   // retenção dos dados de visitantes. Uma falha não derruba a outra.
   async scheduled(event, env, ctx) {
-    // Os horários ficam em wrangler.jsonc: 12h UTC é a rotina diária, os outros são a troca de plantão.
-    if (event && event.cron && event.cron !== "0 12 * * *") { ctx.waitUntil(avisarTrocaDePlantao(env)); return; }
-    ctx.waitUntil(rodarAlertasVencimento(env));
-    ctx.waitUntil(rodarRetencaoVisitas(env));
+    // Os horários ficam em wrangler.jsonc: 12h e 12h20 UTC são a rotina diária, os outros são a troca de plantão.
+    // Um agendamento só para os dois, porque o plano gratuito aceita 5 por conta.
+    // A rotina diária vem em duas partes porque o plano gratuito corta em 50 chamadas por execução.
+    const cron = (event && event.cron) || "", diaria = cron === "0,20 12 * * *";
+    if (cron && !diaria) { ctx.waitUntil(avisarTrocaDePlantao(env)); return; }
+    const segunda = diaria && new Date(event.scheduledTime).getUTCMinutes() >= 20;
+    if (!segunda) {
+      ctx.waitUntil(rodarAlertasVencimento(env));
+      ctx.waitUntil(rodarRetencaoVisitas(env));
+    }
+    if (segunda || !diaria) {
+      ctx.waitUntil(avisarContratosDeInquilino(env));
+      ctx.waitUntil(avisarChamadosVencidos(env));
+      ctx.waitUntil(avisarMultasPendentes(env));
+      ctx.waitUntil(lembrarEncomendas(env));
+      ctx.waitUntil(rodarRetencaoSinalizacoes(env));
+    }
   },
   async fetch(request, env, ctx) {
     try {
@@ -3986,6 +4294,16 @@ async function rotear(request, env, ctx) {
     if (url.pathname === "/api/ia/excluir") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarIaExcluir(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/ia/sinalizar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST" || request.method === "GET") return tratarIaSinalizar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/conta/excluir") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarContaExcluir(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/ia/chat") {

@@ -180,6 +180,8 @@ envio de e-mail. Rotas:
 | Base IA | `/api/ia/{ingerir,documentos,excluir,chat}` | GET/POST | Base de conhecimento incremental da gestão | gestão |
 | Monitoramento | `/api/monitor/{acesso,dados}` | POST/GET | Loga acesso / agrega o dashboard | acesso: autenticado · dados: gestão |
 | Logins | `/api/admin/ativar-moradores` | POST | Sem `itens`, mostra a situação do login de cada morador; com `itens` (`id` e `email`, até 10), cria o acesso e liga ao cadastro **sem enviar e-mail** | síndico/subsíndico/superadmin |
+| Conta | `/api/conta/excluir` | POST | Registra o pedido de exclusão e avisa síndico e subsíndico | autenticado |
+| IA | `/api/ia/sinalizar` | POST | Guarda a resposta marcada como errada | autenticado |
 | Senha | `/api/senha/existe` | POST | "Esqueci a senha" — verifica e-mail cadastrado | Público |
 | WhatsApp | `/api/whatsapp`, `/api/whatsapp/{testar,assinar,assinar-campo}` | GET/POST | Webhook + utilitários (protótipo) | webhook: Meta · resto: síndico |
 | Legado | `/documentos/*` | GET | **Redireciona 302** para `documentos.html` | — |
@@ -200,7 +202,11 @@ Opcionais: `MODELO_CHAT`, `MODELO_EMBEDDING`, `ORIGEM_PERMITIDA`, `SITE_URL`.
 Mudar o prazo exige mudar a política, o RIPD, o aviso da portaria e o texto da ficha no painel.
 
 **Agendamento** (`scheduled`, todo dia às 9h): alerta de vencimentos e `rodarRetencaoVisitas`,
-que chama `visitas_aplicar_retencao` e apaga do Storage os arquivos da fila `fotos_a_apagar`. Às 5h40 e 17h40 `avisarTrocaDePlantao`
+que chama `visitas_aplicar_retencao` e apaga do Storage os arquivos da fila `fotos_a_apagar`.
+Às 9h20, no mesmo agendamento: contratos de inquilino a vencer, chamados com mais de 72 h, defesas e
+recursos de multa parados, lembrete de encomenda (até 10 aparelhos por dia) e limpeza de 90 dias das
+respostas sinalizadas e dos pedidos de exclusão. São duas partes porque o plano gratuito da Cloudflare
+corta em 50 chamadas por execução. Às 5h40 e 17h40 `avisarTrocaDePlantao`
 lembra a portaria de conferir quem está sem saída; às 6h30 e 18h30 avisa também a sindicância,
 se sobrou alguém. Só com o módulo `visitas_portaria` ligado.
 
@@ -238,6 +244,10 @@ se sobrou alguém. Só com o módulo `visitas_portaria` ligado.
 | `enquetes` + `enquete_opcoes` + `enquete_votos` | Votações (um voto por pessoa via `unique(enquete_id, usuario_id)`) |
 | `objetos_perdidos` | Achados e perdidos (foto no bucket público `comunidade`) |
 | `cobrancas` | Cobranças por unidade (competência/valor/vencimento/status/PIX/linha digitável/`id_externo`) |
+| `financeiro_resumos` | Fechamento do mês (receita, saldo, observação, `publicado`). A transparência e o assistente usam o último publicado |
+| `condominio_config` | Valores do condomínio por chave. Hoje só `cota`, que limita a multa; só o superadmin muda |
+| `feriados` | Feriados de 2026 a 2028 para contar dias úteis (recurso de multa, encomenda). Completar antes de 2029 |
+| `ia_sinalizacoes` + `pedidos_exclusao` | Respostas da IA marcadas como erradas e pedidos de exclusão de conta |
 | `integracao_financeira` | Config do provedor de banco/PSP (linha única; credencial fica no Worker) |
 | `monitor_perguntas` + `monitor_acessos` | Telemetria de uso do assistente e acessos |
 | `ia_documentos` + `ia_versoes` + `ia_trechos` | Base de conhecimento (IA) incremental da gestão |
@@ -256,6 +266,11 @@ se sobrou alguém. Só com o módulo `visitas_portaria` ligado.
 - `meu_papel()` — retorna `perfis.papel` do usuário logado (`security definer`, evita
   recursão na RLS de `perfis`).
 - `minha_unidade()` — retorna `perfis.unidade_id` (para o morador ver a própria unidade).
+- `minha_situacao()`, `minha_moradia()`, `morando_desde()`: separam o proprietário que aluga
+  (`dono_fora`) de quem mora (`residente_alugado`). Sem `moradores.nao_reside` marcado, todos são `comum`.
+- `moradores_lista(unidade)`: lista sem CPF nem e-mail para portaria, jurídico e administradora, que não
+  leem mais a tabela `moradores`.
+- `advertencia_manifestar(id, texto)`: defesa ou recurso do morador, uma vez cada, dentro do prazo.
 - `buscar_documentos(embedding, qtd, limite, niveis[])` — busca vetorial EXATA (sem
   índice ANN, pois com poucas linhas o ivfflat erra), filtrando por `nivel_acesso`.
 - **Regra de ouro:** a política da tabela `perfis` **não** pode chamar `meu_papel()`
@@ -323,8 +338,10 @@ db/visitas-correcoes.sql     # antes e depois das correções; redefine a reten�
 db/visitas-plantao.sql       # conferência de visitantes na troca de plantão
 db/visitas-recorrentes.sql   # visitantes recorrentes; redefine a retenção e visitas_apos
 db/eventos-convidados.sql    # festas com lista e autorização com período; redefine de novo as duas, rode por último
-db/melhorias-ciclo-1.sql     # trava de reserva, auditoria por gatilho, papéis do supervisor; rode por último
-                             # e de novo sempre que reaplicar um arquivo anterior
+db/melhorias-ciclo-1.sql     # trava de reserva, auditoria por gatilho, papéis do supervisor
+db/ciclo-2-antes.sql         # aluguel, rito da multa, encomendas, fechamento do mês; ANTES de publicar o código
+db/ciclo-2-depois.sql        # fecha a leitura direta de moradores; DEPOIS de publicar e de todos recarregarem
+                             # Reaplicou um arquivo anterior? Rode de novo os três últimos, nesta ordem.
 ```
 
 **Testes do banco:** `bash db/testes/rodar.sh` sobe um Postgres do Supabase descartável no
@@ -417,6 +434,8 @@ aparecer no liga/desliga, e a aba no `painel.html` deve ser _gated_ por `modOn('
 | Publicar mudança no site | editar `pag_*.py`/`build.py` → `python build.py` → commit/push |
 | Editar Worker ou páginas standalone | editar `src/index.js`/`painel.html` → commit/push |
 | Atualizar o Coral Assist | editar `rag/corpus/*.md` → `python rag/ingerir.py --pasta corpus` |
+| Backup e restauração | `docs/BACKUP.md` |
+| Testes a cada envio | `.github/workflows/verificar.yml` |
 | Nova migração de banco | criar `db/*.sql` → rodar no SQL Editor |
 | Migrar arquivos ao bucket | `python db/subir-documentos.py` |
 | Trocar chave da OpenAI/Resend | atualizar o secret no painel do Worker (não mexe no código) |

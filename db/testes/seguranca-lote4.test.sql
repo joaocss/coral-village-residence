@@ -44,8 +44,9 @@ set local role authenticated;
 select is((select count(*) from mural_posts where titulo = 'Aviso L4')::int, 1, 'morador ativo le o mural');
 insert into reservas (id, area_id, unidade_id, data, solicitante_email, solicitante_nome)
   values (4401, 7401, 1, current_date + 5, 'vitima@fora.com', 'Outra Pessoa');
-select is((select solicitante_email || '/' || solicitante_nome from reservas where id = 4401),
-  'morador.l4@teste.local/Morador Quatro', 'e-mail e nome do solicitante vem do login');
+-- Depois de db/ciclo-2-depois.sql a reserva nao guarda e-mail nenhum.
+select ok((select solicitante_nome = 'Morador Quatro' and coalesce(solicitante_email, 'morador.l4@teste.local') = 'morador.l4@teste.local'
+  from reservas where id = 4401), 'e-mail e nome do solicitante vem do login');
 select throws_ok($$ insert into reservas (area_id, unidade_id, data) values (7402, 1, current_date + 5) $$,
   'P0001', null, 'area inativa nao aceita reserva');
 select throws_ok($$ insert into reservas (area_id, unidade_id, data) values (7401, 1, current_date + 400) $$,

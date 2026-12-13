@@ -41,7 +41,7 @@ PRIVACIDADE = topo_pagina(
       {_li('Registro de visitantes:', 'nome, foto do rosto, número do documento, unidade visitada, quem autorizou a entrada e os horários de entrada e saída. Os detalhes estão em <a href="#visitantes">Visitantes e prestadores de serviço</a>.')}
       {_li('Imagem:', 'foto do morador, quando cadastrada, usada para identificação na portaria e controle de acesso.')}
       {_li('Dado biométrico (facial):', 'quando o condomínio adota reconhecimento facial no controle de acesso. É dado pessoal SENSÍVEL (art. 11 da LGPD) e só é tratado mediante CONSENTIMENTO ESPECÍFICO E DESTACADO do titular.')}
-      {_li('Comunicação:', 'mensagens enviadas ao assistente Coral Assist e aos canais de atendimento.')}
+      {_li('Comunicação:', 'mensagens enviadas ao assistente Coral Assist e aos canais de atendimento. Ao tocar em Sinalizar resposta, guardamos a pergunta, a resposta e o motivo informado.')}
     </ul>
 
     <span class="olho mt-40">2. Por que tratamos (finalidade e base legal)</span>
@@ -89,7 +89,9 @@ PRIVACIDADE = topo_pagina(
     O registro de visitantes tem prazo próprio: 90 dias depois da última visita ou,
     para o visitante recorrente, do fim da liberação.
     A lista de convidados de um evento sai 90 dias depois dele
-    (<a href="#visitantes">ver detalhes</a>).</p>
+    (<a href="#visitantes">ver detalhes</a>). As respostas do assistente sinalizadas
+    por você são apagadas depois de 90 dias. Do seu pedido de exclusão de conta, o nome,
+    o e-mail e o motivo saem 90 dias depois da resposta.</p>
 
     <span class="olho mt-40">5. Seus direitos</span>
     <h2>Direitos do titular (art. 18 da LGPD)</h2>
@@ -123,10 +125,13 @@ PRIVACIDADE = topo_pagina(
     Proteção de Dados (ANPD).</div>
 
     <h3 id="excluir-conta" class="mt-24">Excluir minha conta e meus dados</h3>
-    <p>Para excluir o seu acesso ao portal e ao aplicativo, escreva para
+    <p>Entre no <a href="painel.html#excluir-conta">painel do portal ou do aplicativo</a> e toque em
+    <strong>Excluir minha conta</strong>, no fim da página. A gestão recebe o pedido e
+    responde em até 15 dias.</p>
+    <p>Se não conseguir entrar, escreva para
     <a href="mailto:{_EMAILP}?subject=Excluir%20minha%20conta%20no%20portal">{_EMAILP}</a>
     com o assunto "Excluir minha conta no portal", a partir do e-mail que você usa para
-    entrar. Informe o seu nome e a sua unidade. Respondemos em até 15 dias.</p>
+    entrar, com o seu nome e a sua unidade.</p>
     <ul class="regra-lista mt-8">
       {_li('O que é excluído:', 'o login, as inscrições de notificação dos seus aparelhos, a sua foto e os dados de contato que não precisem ser mantidos.')}
       {_li('O que pode ficar:', 'os dados que o condomínio precisa guardar por obrigação legal ou para exercer direitos, como cobranças, pagamentos, advertências, atas e o registro de propriedade da unidade, pelo prazo que a lei exigir, e o registro de auditoria das ações feitas no painel.')}

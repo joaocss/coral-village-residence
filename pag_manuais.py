@@ -48,6 +48,11 @@ MANUAL_MORADOR = topo_pagina(
         "Ver os dados da sua unidade e moradores.",
         "Acompanhar comunicados da administração.",
     ]),
+    _card("balanca", "Advertências e multas", [
+        "Ficam em <strong>Minha unidade</strong>. Antes de uma multa, a gestão pode abrir um prazo para você escrever a sua <strong>defesa</strong> ali mesmo.",
+        "Da multa, cabe recurso em até 5 dias úteis do recebimento (Regimento, art. 271). Você pode enviar o texto pelo portal, mas precisa entregar também o recurso <strong>impresso e assinado</strong> ao Supervisor ou, na ausência dele, na portaria em horário comercial.",
+        "O Conselho Consultivo tem 10 dias para o parecer. A decisão aparece no mesmo lugar.",
+    ]),
     _card("calendario", "Reservar áreas", [
         "Escolher a área (salão, churrasqueira, car wash), data e horário.",
         "Acompanhar se a reserva foi <strong>aprovada</strong> ou recusada (você recebe e-mail).",
@@ -61,11 +66,11 @@ MANUAL_MORADOR = topo_pagina(
         "Acompanhar o andamento e a resposta da gestão.",
     ]),
     _card("carrinho", "Encomendas & visitantes", [
-        "Ser avisado quando chega uma encomenda para você.",
+        "Receber no celular o aviso de que chegou encomenda para a sua unidade, e outro quando ela é retirada. Ative os avisos no painel.",
         "<strong>Liberar visitantes</strong>: escrever um nome por linha, escolher de quando até quando e tocar em <strong>Liberar</strong>. Cada pessoa recebe um código, que você manda pelo WhatsApp em <strong>Enviar código</strong>. Vale no máximo 90 dias, e você pode cancelar antes.",
         "Para quem volta nos mesmos dias, marcar <strong>Pode entrar mais de uma vez nesse período</strong>.",
         "Entregador não entra no condomínio (Regimento, art. 13): a encomenda fica na portaria.",
-        "Ver as visitas registradas na sua unidade nos últimos 30 dias e quem está liberado como visitante recorrente. Para encerrar um recorrente, fale com a portaria.",
+        "Ver as visitas registradas na sua unidade nos últimos 30 dias e quem está liberado como visitante recorrente. Para encerrar um recorrente, toque em <strong>Encerrar</strong>.",
     ]),
     _card("calendario", "Festas e eventos", [
         "Em Encomendas & visitantes, tocar em <strong>Novo evento</strong>, informar o local, a data e o horário e colar a lista de convidados do WhatsApp. O sistema separa os nomes, um por linha. “Ana +2” e “Ana, esposo e filho” contam a Ana e dois acompanhantes. Confira, embaixo da lista, os nomes que a portaria vai ver.",
@@ -87,10 +92,13 @@ MANUAL_MORADOR = topo_pagina(
     <p>O <a href="coral-assist.html">Coral Assist</a> responde dúvidas sobre a convenção,
     o regimento, normas e documentos oficiais. Logado, ele também informa valores como a
     taxa condominial. Ele nunca informa dados pessoais de outras pessoas.</p>
+    <p class="mt-8">Se uma resposta parecer errada, toque em <strong>Sinalizar resposta</strong>, logo abaixo
+    dela. A gestão recebe a pergunta, a resposta e o motivo que você escrever.</p>
 
     <div class="nota mt-24">Seus dados são tratados conforme a nossa
     <a href="privacidade.html">Política de Privacidade (LGPD)</a>. Você pode solicitar
-    acesso, correção ou exclusão pelo canal do Encarregado indicado lá.</div>
+    acesso, correção ou exclusão pelo canal do Encarregado indicado lá. Para sair do portal,
+    toque em <strong>Excluir minha conta</strong>, no fim do painel.</div>
   </div>
 </section>
 """
@@ -130,6 +138,16 @@ MANUAL_GESTAO = topo_pagina(
         "Ativar os acessos em <strong>Logins dos moradores</strong> (síndico e subsíndico): tocar em Conferir logins, desmarcar quem aluga o apartamento e ativar. <strong>Nenhum e-mail é enviado</strong>.",
         "Orientar o morador a abrir o portal e tocar em <strong>Primeiro acesso ou esqueci a senha</strong>. Melhor avisar um bloco por vez, porque o envio de e-mails tem limite.",
     ]),
+    _card("casa", "Proprietário que aluga", [
+        "No cadastro do proprietário, marcar <strong>Não mora aqui (alugou)</strong>. Ele deixa de ver encomendas, visitantes, reservas e veículos da unidade, e continua vendo cobranças, advertências e documentos.",
+        "Ao salvar, as liberações de visita, festas e reservas futuras que ele fez são canceladas.",
+        "No cadastro do inquilino, informar início e fim do contrato. Com o início, ele não vê o que é de antes. Se o contrato for renovado, mudar só o fim.",
+        "A gestão recebe um e-mail 30 dias antes do fim e no dia. O acesso só termina quando alguém tocar em <strong>Encerrar acesso</strong>.",
+    ]),
+    _card("ferramenta", "Chamados", [
+        "A resposta ao morador sai em até 72 horas (Regimento, arts. 240 e 241). A lista mostra o prazo e põe os vencidos no topo.",
+        "Todo dia de manhã, se houver chamado vencido, o celular da gestão recebe um lembrete.",
+    ]),
     _card("calendario", "Aprovar reservas", [
         "Ver as solicitações e <strong>aprovar/recusar</strong> (recusa pede motivo).",
         "O morador é avisado por e-mail automaticamente.",
@@ -146,10 +164,35 @@ MANUAL_GESTAO = topo_pagina(
     _card("balanca", "Advertências e multas", [
         "Escolher a unidade e o morador: nada vem selecionado.",
         "Conferir na confirmação o nome, a unidade, o valor e se o morador será avisado por e-mail.",
+        "Na multa, a opção <strong>Abrir prazo de defesa antes da multa</strong> vem marcada. O Regimento garante a defesa (art. 270, I) e não fixa o prazo: a tela sugere 5 dias úteis. O aviso sai por e-mail só para o morador escolhido.",
+        "O valor vai de 50% a 400% da cota (art. 270, III). Acima disso, só com a ata da assembleia.",
+        "Em <strong>Multas em andamento</strong>, tocar em Abrir para ler a defesa, responder e seguir para a multa: enviar por e-mail ou registrar a entrega impressa, feita por duas pessoas, menos o síndico (art. 270, IV).",
+        "Marcar em cada prova se o morador pode vê-la. Todas começam escondidas.",
+    ]),
+    _card("balanca", "Recurso e decisão da multa", [
+        "O prazo do recurso é de 5 dias úteis do recebimento (art. 271, II), e o sistema mostra a data.",
+        "O recurso vale no papel, assinado. Quando ele chegar ao Supervisor ou à portaria, abrir a multa e tocar em <strong>Registrar recebimento</strong>.",
+        "O Conselho Consultivo tem 10 dias para o parecer. Registrar a decisão: mantida, valor reduzido ou convertida em advertência. Se a multa for revogada, usar Cancelar.",
+        "Passou o prazo sem decisão, a multa vira advertência (art. 271, III). A tela avisa e mostra o botão; nada muda sozinho.",
+        "Para desfazer um registro, usar <strong>Cancelar</strong> e escrever o motivo. O registro continua guardado.",
     ]),
     _card("balanca", "Jurídico", [
         "Encaminhar advertência/multa ao jurídico e receber de volta.",
         "Disparar a notificação formal ao morador e imprimir.",
+        "A multa que volta do jurídico segue o mesmo rito: prazo de defesa, limite de valor e recurso.",
+    ]),
+    _card("cartao", "Fechamento do mês", [
+        "Em <strong>Financeiro</strong>, síndico, subsíndico e administradora informam a receita e o saldo do mês.",
+        "As despesas vêm dos lançamentos em Gastos &amp; comparativos.",
+        "Marcar <strong>Publicar para os moradores</strong>: a página de transparência e o assistente passam a usar o último mês publicado.",
+    ]),
+    _card("pessoas", "Pedidos de exclusão de conta", [
+        "Aparecem em <strong>Moradores</strong>, para síndico e subsíndico, com aviso no celular. Responder em até 15 dias.",
+        "<strong>Desativar</strong> tira o acesso e guarda o perfil. <strong>Excluir</strong> apaga o login e não pode ser desfeito.",
+    ]),
+    _card("chat", "Respostas sinalizadas da IA", [
+        "Em <strong>Monitoramento</strong>, o síndico vê as respostas que alguém marcou como erradas, com a pergunta e o motivo.",
+        "Corrigir o documento na base quando a resposta estiver errada. A lista guarda 90 dias.",
     ]),
     _card("escudo", "Auditoria", [
         "Consultar o registro de ações (quem fez o quê e quando).",
@@ -174,6 +217,8 @@ MANUAL_GESTAO = topo_pagina(
         "Na aba Encomendas, tirar a foto da etiqueta. O sistema lê o nome e preenche a <strong>unidade</strong> e o <strong>morador</strong> pelo cadastro. Conferir e tocar em <strong>Registrar encomenda</strong>.",
         "Se houver dúvida, aparecem os nomes possíveis: tocar no certo.",
         "Se ninguém for encontrado, usar <strong>Buscar morador</strong> ou escolher a unidade.",
+        "Na retirada, escrever o nome de quem levou. Sem o nome, a baixa não é feita.",
+        "A portaria não guarda item de grande porte, perecível, valor, chave nem documento.",
     ]),
     _card("chat", "Quem vem com frequência (recorrente)", [
         "Serve para diarista, cuidador, professor particular ou parente que vem sempre. Entregador e menor de idade não entram como recorrentes.",

@@ -114,6 +114,9 @@
   .ia-msg.bot p { margin:0 0 8px; } .ia-msg.bot p:last-child { margin:0; }
   .ia-msg.bot ul { margin:6px 0; padding-left:20px; }
   .ia-msg .fontes { font-size:11.5px; color:var(--suave); margin-top:8px; }
+  .sinalizar { margin-top:6px; font-size:13px; color:var(--suave); }
+  .sinalizar button { min-height:44px; padding:0 10px 0 0; border:0; background:none; font:inherit; color:inherit; text-decoration:underline; cursor:pointer; }
+  .sinalizar input { font-size:16px; margin-top:4px; }
   .ia-vazio-chat { color:var(--suave); font-size:14px; text-align:center; padding:26px 12px; }
   .ia-flog { font-size:13px; margin:4px 0; padding:8px 10px; border-radius:8px; background:#f7fbfa;
     border:1px solid var(--linha); }
@@ -276,6 +279,13 @@
         <div id="al-resultado"></div>
       </div>
 
+      <div class="cartao" id="px-wrap" style="display:none;margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Pedidos de exclusão de conta</h2>
+        <p class="sub" style="margin:0 0 8px">Responda em até 15 dias. Desativar tira o acesso e guarda o perfil. Excluir apaga o login e o perfil e não pode ser desfeito.</p>
+        <div id="px-lista"></div>
+        <p class="msg" id="px-msg" role="status"></p>
+      </div>
+
       <div class="cartao">
         <div class="linha-form">
           <div class="campo"><label for="filtro-bloco">Bloco</label><select id="filtro-bloco"></select></div>
@@ -297,6 +307,17 @@
           <div class="campo"><label>E-mail</label><input id="m-email" type="email"></div>
           <div class="campo"><label>Telefone</label><input id="m-tel" type="text"></div>
           <div class="campo"><label>Unidade (vincular / mover)</label><select id="m-unidade-dest"></select></div>
+        </div>
+        <div id="m-fora-wrap" style="margin:4px 0 12px">
+          <label class="vs-check"><input type="checkbox" id="m-fora"> Não mora aqui (alugou)</label>
+          <p class="sub" style="margin:4px 0 0;font-size:12.5px">O proprietário deixa de ver e usar encomendas, visitantes, reservas e veículos da unidade (Regimento, arts. 44, 138 e 221). Continua vendo cobranças, advertências e documentos. Ao salvar, as liberações de visita, festas e reservas futuras que ele fez são canceladas. Dependente dele com login também deve sair da unidade: confira em Logins.</p>
+        </div>
+        <div id="m-contrato-wrap" style="display:none">
+          <div class="linha-form">
+            <div class="campo"><label for="m-contrato-ini">Início do contrato (opcional)</label><input id="m-contrato-ini" type="date"></div>
+            <div class="campo"><label for="m-contrato-fim">Fim do contrato (opcional)</label><input id="m-contrato-fim" type="date"></div>
+          </div>
+          <p class="sub" style="margin:0 0 12px;font-size:12.5px">Com o proprietário marcado como Não mora aqui, a data de início esconde do inquilino as encomendas, visitas, reservas, chamados e advertências de antes dela. No fim do contrato a gestão é avisada; o acesso só termina quando alguém tocar em Encerrar acesso.</p>
         </div>
         <!-- Foto do morador (upload ou câmera) direto no cadastro -->
         <div style="display:flex;gap:14px;align-items:flex-start;margin:8px 0 14px;padding:12px;border:1px solid var(--linha);border-radius:12px;background:#f7fbfa">
@@ -408,6 +429,13 @@
         <p class="msg" id="rel-msg"></p>
       </div>
 
+      <div class="cartao" id="adv-andamento" style="display:none;margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Multas em andamento</h2>
+        <p class="sub" style="margin:0 0 6px">Em defesa ou em recurso. O prazo mais próximo vem primeiro.</p>
+        <div id="adv-andamento-lista"></div>
+      </div>
+      <div class="cartao" id="adv-detalhe" style="display:none;margin-bottom:16px" tabindex="-1"></div>
+
       <div class="cartao">
         <div class="linha-form">
           <div class="campo"><label>Unidade</label><select id="a-unidade"></select></div>
@@ -427,9 +455,16 @@
           <div class="campo"><label>Data da ocorrência</label><input id="a-data" type="date"></div>
           <div class="campo"><label>Valor (multa, R$)</label><input id="a-valor" type="number" step="0.01" placeholder="—"></div>
         </div>
+        <div class="campo" id="a-ata-campo" style="display:none"><label for="a-ata">Ata da assembleia que autorizou o valor</label><input id="a-ata" type="text" placeholder="Ex.: Ata de 10/03/2026, item 4">
+          <p class="sub" id="a-ata-nota" style="margin:4px 0 0;font-size:12.5px"></p></div>
+        <div id="a-defesa-campo" style="display:none">
+          <label class="vs-check"><input type="checkbox" id="a-defesa" checked style="width:auto"> Abrir prazo de defesa antes da multa</label>
+          <div class="campo" id="a-defesa-data"><label for="a-defesa-ate">Defesa até</label><input id="a-defesa-ate" type="date" style="max-width:220px">
+            <p class="sub" style="margin:4px 0 0;font-size:12.5px">O Regimento garante a defesa (art. 270, I), mas não fixa o prazo. Sugerimos 5 dias úteis. O aviso sai por e-mail só para o morador escolhido, e a multa espera a sua decisão.</p></div>
+        </div>
         <div class="campo"><label>Descrição do acontecido e artigo violado</label><textarea id="a-desc" placeholder="Relato detalhado e o artigo do Regimento"></textarea></div>
         <div class="campo"><label>Provas (imagem, vídeo ou arquivo — pode selecionar vários)</label><input id="a-provas" type="file" accept="image/*,video/*,.pdf,.doc,.docx,.txt,.xls,.xlsx,.zip" multiple></div>
-        <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
+        <label id="a-notificar-campo" style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
           <input type="checkbox" id="a-notificar" style="width:auto"> Notificar o morador por e-mail</label>
         <button class="acao" id="a-add">Registrar ocorrência</button>
         <p class="msg" id="a-msg"></p>
@@ -617,6 +652,11 @@
         </div>
       </div>
       <p class="msg" id="mon-msg"></p>
+      <div class="mon-card full" id="mon-sinal" style="display:none">
+        <h3 style="margin:0">Respostas sinalizadas</h3>
+        <p class="sub" style="margin:4px 0 8px">Respostas da IA que alguém marcou como erradas. Ficam guardadas por 90 dias.</p>
+        <div id="mon-sinal-lista"></div>
+      </div>
     </div>
 
     <!-- Visão do morador comum -->
@@ -626,7 +666,8 @@
         <h2 style="font-size:17px;margin:0 0 8px">Advertências e multas</h2>
         <div id="mm-adv-lista"></div>
       </div>
-      <p class="sub">Pessoas registradas no seu apartamento. Você pode cadastrar familiares e inquilinos da sua unidade.</p>
+      <p class="vs-aviso" id="mm-aluguel" style="display:none"></p>
+      <p class="sub" id="mm-sub">Pessoas registradas no seu apartamento. Você pode cadastrar familiares e inquilinos da sua unidade.</p>
       <div class="cartao">
         <table id="tab-minha"><tbody></tbody></table>
         <div id="sem-minha" class="vazio">Nenhum registro encontrado.</div>
@@ -649,7 +690,6 @@
       </div>
       <p class="links-conta">
         <a href="https://web.condfy.com.br/login" target="_blank" rel="noopener" title="Abre o sistema de portaria do condomínio">Cadastrar rosto na portaria ↗</a>
-        <a href="privacidade.html#excluir-conta">Excluir minha conta</a>
       </p>
     </div>
 
@@ -1576,6 +1616,21 @@
         </div>
         <div id="fin-resposta" class="ia-flog" style="display:none;margin-top:12px"></div>
       </div>
+      <div class="cartao" id="fm-wrap" style="display:none;margin-top:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Fechamento do mês</h2>
+        <p class="sub" style="margin:0 0 12px">O último mês publicado aparece na página de transparência e nas respostas do assistente. As despesas vêm dos lançamentos em Gastos &amp; comparativos.</p>
+        <div class="linha-form">
+          <div class="campo"><label for="fm-mes">Mês</label><input id="fm-mes" type="month"></div>
+          <div class="campo"><label for="fm-receita">Receita do mês (R$)</label><input id="fm-receita" type="number" step="0.01" min="0" inputmode="decimal"></div>
+          <div class="campo"><label for="fm-saldo">Saldo em caixa (R$)</label><input id="fm-saldo" type="number" step="0.01" inputmode="decimal"></div>
+          <div class="campo"><label for="fm-saldo-em">Saldo em que data</label><input id="fm-saldo-em" type="date"></div>
+        </div>
+        <div class="campo"><label for="fm-obs">Observação para os moradores (opcional)</label><textarea id="fm-obs" maxlength="500"></textarea></div>
+        <p class="sub" id="fm-despesas" style="margin:0 0 6px"></p>
+        <label class="vs-check"><input type="checkbox" id="fm-publicado" style="width:auto"> Publicar para os moradores</label>
+        <button type="button" class="acao vs-btn" id="fm-salvar" style="margin-top:8px">Salvar</button>
+        <p class="msg" id="fm-msg" role="status"></p>
+      </div>
     </div>
 
     <!-- Chamados e manutenção (morador abre; gestão gerencia) -->
@@ -1640,6 +1695,7 @@
       <!-- Portaria/gestão: registrar encomenda -->
       <div class="cartao" id="pt-reg-wrap" style="display:none;margin-bottom:16px">
         <h2 style="font-size:17px;margin:0 0 8px">Registrar encomenda</h2>
+        <p class="vs-aviso">A portaria não guarda volume de grande porte, perecível, objeto de valor, chave nem documento (Convenção, cl. 3, art. 6, § 4; Regimento, art. 13, § 5).</p>
         <div class="campo"><label for="pt-busca">Buscar morador por nome ou apartamento</label>
           <input id="pt-busca" type="search" autocomplete="off" placeholder="Ex.: Maria ou Capri 307">
           <div class="vs-opcoes mor-achados" id="pt-achados"></div></div>
@@ -1672,7 +1728,7 @@
         </div>
         <div class="campo"><label>Descrição</label><input id="pt-desc" type="text" placeholder="Ex.: caixa média"></div>
         <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px;color:var(--tinta)">
-          <input type="checkbox" id="pt-notif" checked style="width:auto"> Avisar o morador por e-mail</label>
+          <input type="checkbox" id="pt-notif" checked style="width:auto"> Avisar no celular quem mora na unidade e, por e-mail, o morador escolhido</label>
         <button class="acao" id="pt-add">Registrar encomenda</button>
         <p class="msg" id="pt-msg"></p>
       </div>
@@ -1733,7 +1789,8 @@
         <div id="vsm-rec" style="display:none">
           <div class="vs-grupo">Liberados como recorrentes</div>
           <div id="vsm-rec-lista"></div>
-          <p class="sub" style="font-size:12.5px;margin:6px 0 10px">Entram sem nova liberação até a data indicada. Para encerrar antes, fale com a portaria.</p>
+          <p class="sub" style="font-size:12.5px;margin:6px 0 10px">Entram sem nova liberação até a data indicada. Encerrou aqui, a portaria volta a pedir a sua liberação a cada visita.</p>
+          <p class="msg" id="vsm-rec-msg" role="status"></p>
         </div>
         <div class="mon-tabwrap"><table id="tab-vsm"><tbody></tbody></table></div>
         <div id="sem-vsm" class="vazio">Nenhuma visita nos últimos 30 dias.</div>
@@ -2002,6 +2059,17 @@
       </div>
     </div>
 
+    <p class="links-conta"><a href="privacidade.html#excluir-conta" id="ex-abrir">Excluir minha conta</a></p>
+    <div class="cartao" id="ex-form" style="display:none">
+      <h2 style="font-size:17px;margin:0 0 4px">Excluir minha conta</h2>
+      <p class="sub" id="ex-texto" style="margin:0 0 12px">A gestão recebe o pedido e responde em até 15 dias. Até lá, o seu acesso continua. Os registros do condomínio, como multas e cobranças, continuam guardados.</p>
+      <div id="ex-campos">
+        <div class="campo"><label for="ex-motivo">Motivo (opcional)</label><textarea id="ex-motivo" maxlength="1000"></textarea></div>
+        <button type="button" class="acao vs-btn" id="ex-enviar">Pedir exclusão</button>
+      </div>
+      <p class="msg" id="ex-msg" role="status"></p>
+    </div>
+
   </main>
 
   <script src="assets/config.js"></script>
@@ -2130,23 +2198,51 @@
         });
       return UNIDADES_PEDIDO;
     }
+    // Portaria, jurídico e administradora recebem só o necessário do cadastro, sem CPF e sem e-mail.
+    // Banco ainda sem db/ciclo-2-antes.sql não tem a função: vale a leitura antiga da tabela.
+    var SEM_LISTA_MORADORES = false;
+    function soNecessario() { return ["portaria", "juridico", "administradora"].indexOf(PERFIL.papel) > -1; }
+    async function lerMoradores(unidadeId, ordem, de) {
+      const parte = function (q) { return q.order(ordem).range(de || 0, (de || 0) + 999); }; // o banco devolve no máximo 1000 por vez
+      if (soNecessario() && !SEM_LISTA_MORADORES) {
+        const r = await parte(sb.rpc("moradores_lista", unidadeId ? { p_unidade: Number(unidadeId) } : {}));
+        if (!r.error || r.error.code !== "PGRST202") return r;
+        SEM_LISTA_MORADORES = true;
+      }
+      const q = sb.from("moradores").select("id,nome,email,tipo,unidade_id");
+      return parte(unidadeId ? q.eq("unidade_id", unidadeId) : q);
+    }
     // Cadastro usado pela portaria (encomendas e visitantes). Vale por 5 minutos: o aparelho
     // fica ligado o dia todo e um morador novo precisa aparecer sem recarregar o app.
-    var MORADORES = [], MORADORES_EM = 0;
-    async function garantirMoradores() {
-      if (MORADORES_EM > Date.now() - 300000) return MORADORES;
+    var MORADORES_PEDIDO = null, MORADORES_EM = 0;
+    function garantirMoradores() {
+      if (MORADORES_EM > Date.now() - 300000) return MORADORES_PEDIDO;
+      MORADORES_EM = Date.now();
+      MORADORES_PEDIDO = lerTodosMoradores();
+      MORADORES_PEDIDO.catch(function () { MORADORES_EM = 0; });
+      return MORADORES_PEDIDO;
+    }
+    async function lerTodosMoradores() {
       await garantirUnidades();
       const nomes = {}, lista = [];
       UNIDADES.forEach(function (u) { nomes[u.id] = u.identificador; });
-      for (let de = 0; ; de += 1000) { // o banco devolve no máximo 1000 por vez
-        const { data, error } = await sb.from("moradores").select("id,nome,email,unidade_id").not("unidade_id", "is", null)
-          .order("id").range(de, de + 999);
+      for (let de = 0; ; de += 1000) {
+        const { data, error } = await lerMoradores(null, "id", de);
         if (error) throw error;
         data.forEach(function (m) { m.unidade = nomes[m.unidade_id] || ""; lista.push(m); });
         if (data.length < 1000) break;
       }
-      MORADORES = lista; MORADORES_EM = Date.now();
-      return MORADORES;
+      return lista;
+    }
+    // Nome do morador em encomendas, ocorrências e veículos. Quem não lê a tabela também não a
+    // alcança por dentro de outra consulta: o nome vem da lista.
+    function comMorador() { return soNecessario() ? "" : ", moradores(nome)"; }
+    async function porNomes(linhas) {
+      if (!soNecessario() || !linhas || !linhas.some(function (l) { return l.morador_id; })) return linhas;
+      const nomes = {};
+      (await garantirMoradores().catch(function () { return []; })).forEach(function (m) { nomes[m.id] = m; });
+      linhas.forEach(function (l) { l.moradores = nomes[l.morador_id] || null; });
+      return linhas;
     }
     function mostrarMoradores(caixaId, lista, aoEscolher) {
       const caixa = $(caixaId); caixa.innerHTML = "";
@@ -2250,6 +2346,10 @@
         const podeAdministradora = ehAdministradora || ehGestor;     // comunicados + docs por alcance
         const veJuridico = ehJuridico || ehGestor;
 
+        // 'dono_fora' (alugou o apartamento) ou 'residente_alugado' (mora em unidade alugada). O banco
+        // já corta a leitura; aqui só somem as abas que ficariam vazias. Sem a função, segue como morador comum.
+        const pedidoSituacao = ehMoradorComum ? sb.rpc("minha_situacao").then(function (r) { return r.data; }, function () {}) : null;
+
         // Módulos ligados/desligados pelo vendedor do sistema (superadmin).
         // Se a tabela ainda não existir, tudo fica ligado (retrocompatível).
         let MODS = {};
@@ -2262,17 +2362,20 @@
         // migração visitas-portaria.sql as tabelas nem existem.
         VISITAS_ON = MODS["visitas_portaria"] === true;
 
+        const situacao = await pedidoSituacao, moraAqui = ehMoradorComum && situacao !== "dono_fora";
+        if (situacao === "dono_fora" || situacao === "residente_alugado") ajustarAluguel(situacao);
+
         // Advertências/multas são exclusivas do síndico/subsíndico (não do supervisor).
         const SECOES = [
           { id: "bloco-ocorrencias",   rotulo: "Ocorrências",              mod: "ocorrencias",    visivel: veOcorrencias },
           { id: "bloco-visitas",       rotulo: "Visitantes",               mod: null,             visivel: (ehPortaria || admin) && VISITAS_ON },
           { id: "bloco-morador",       rotulo: "Minha unidade",            mod: null,             visivel: ehMoradorComum },
-          { id: "bloco-reservar",      rotulo: "Reservar área",            mod: "areas_reservas", visivel: ehMoradorComum },
+          { id: "bloco-reservar",      rotulo: "Reservar área",            mod: "areas_reservas", visivel: moraAqui },
           { id: "bloco-comunicados",   rotulo: "Comunicados",              mod: "administradora", visivel: ehMoradorComum },
           { id: "bloco-chamados",      rotulo: "Chamados",                 mod: "chamados",       visivel: ehMoradorComum || admin || ehGestao },
           { id: "bloco-mural",         rotulo: "Mural",                    mod: "mural",          visivel: !ehEngenheiro },
-          { id: "bloco-portaria",      rotulo: "Encomendas & visitantes",  mod: "encomendas",     visivel: ehMoradorComum || ehPortaria || admin },
-          { id: "bloco-veiculos",      rotulo: "Veículos",                 mod: "veiculos",       visivel: ehMoradorComum || ehPortaria || admin },
+          { id: "bloco-portaria",      rotulo: "Encomendas & visitantes",  mod: "encomendas",     visivel: moraAqui || ehPortaria || admin },
+          { id: "bloco-veiculos",      rotulo: "Veículos",                 mod: "veiculos",       visivel: moraAqui || ehPortaria || admin },
           { id: "bloco-cadastro",      rotulo: "Moradores",                mod: null,             visivel: admin },
           { id: "bloco-cadastros",     rotulo: "Solicitações de cadastro", mod: null,             visivel: admin },
           { id: "bloco-manutencao",    rotulo: "Manutenções",              mod: null,             visivel: ehGestor || ehGestao || papel === "supervisor" || ehEngenheiro },
@@ -2285,7 +2388,7 @@
           { id: "bloco-ia",            rotulo: "Base de Conhecimento (IA)", mod: "base_ia",       visivel: podeContratos },
           { id: "bloco-licencas",      rotulo: "Licenças",                 mod: "licencas",       visivel: podeContratos || ehEngenheiro },
           { id: "bloco-financeiro",    rotulo: "Financeiro",               mod: "financeiro",     visivel: !ehPortaria && papel !== "supervisor" && !ehEngenheiro },
-          { id: "bloco-cobranca",      rotulo: "Cobrança",                 mod: "cobranca",       visivel: admin || ehMoradorComum },
+          { id: "bloco-cobranca",      rotulo: "Cobrança",                 mod: "cobranca",       visivel: admin || (ehMoradorComum && situacao !== "residente_alugado") },
           { id: "bloco-financeiro-morador", rotulo: "Financeiro do condomínio", mod: "financeiro", visivel: ehMoradorComum },
           { id: "bloco-func",          rotulo: "Funcionários",             mod: null,             visivel: admin },
           { id: "bloco-eng-docs",      rotulo: "Documentos técnicos",      mod: null,             visivel: ehEngenheiro || ehGestor || papel === "supervisor" || ehGestao },
@@ -2304,6 +2407,9 @@
           supervisor: ["bloco-visitas", "bloco-chamados"] }[papel]);
         registrarAcesso();
         pushInit();
+        $("ex-abrir").addEventListener("click", abrirExclusao);
+        $("ex-enviar").addEventListener("click", enviarExclusao);
+        if (location.hash === "#excluir-conta") abrirExclusao();
 
         const mostrar = function (id) { const s = SECOES.find(function (x) { return x.id === id; }); return s && s.visivel; };
 
@@ -2410,7 +2516,7 @@
         const cls = m.tipo === "inquilino" ? "tag inq" : "tag";
         const tag = '<span class="' + cls + '">' + rotuloTipo(m.tipo) + "</span>";
         const contato = [m.email, m.telefone].filter(Boolean).map(esc).join("<br>");
-        return "<tr><td>" + esc(m.nome) + "</td><td>" + tag + "</td><td>" + contato +
+        return "<tr><td>" + esc(m.nome) + "</td><td>" + tag + (m.nao_reside ? '<br><span class="tag">Não mora aqui</span>' : "") + contratoHtml(m) + "</td><td>" + contato +
           '</td><td><button class="acao" style="padding:4px 10px;font-size:12px" data-edit="' + m.id + '">Editar</button> ' +
           '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--turq)" data-docs="' + m.id + '">Docs</button> ' +
           '<button class="lixo" data-del="' + m.id + '" title="Remover">&times;</button></td></tr>';
@@ -2420,6 +2526,9 @@
       });
       tb.querySelectorAll("[data-docs]").forEach(function (b) {
         b.addEventListener("click", function () { abrirDocsMoradorCad(MORADORES_CAD[b.dataset.docs]); });
+      });
+      tb.querySelectorAll("[data-encerrar]").forEach(function (b) {
+        b.addEventListener("click", function () { encerrarAcesso(MORADORES_CAD[b.dataset.encerrar], b); });
       });
       tb.querySelectorAll("[data-del]").forEach(function (b) {
         b.addEventListener("click", async function () {
@@ -2434,6 +2543,31 @@
       });
     }
 
+    // Contrato vencido não derruba o acesso: pela Lei do Inquilinato ele costuma seguir por prazo indeterminado.
+    function contratoHtml(m) {
+      if (m.tipo !== "inquilino" || !m.contrato_fim) return "";
+      if (m.contrato_fim >= vsHoje()) return '<div style="font-size:12px;color:var(--suave);margin-top:4px">Contrato até ' + dataBR(m.contrato_fim) + "</div>";
+      const login = LOGINS.find(function (p) { return p.id === m.user_id; }), selo = '<div style="margin-top:4px"><span class="tag venc" style="white-space:nowrap">Contrato vencido</span></div>';
+      if (!m.user_id) return selo;
+      if (login && login.ativo === false) return selo + '<div style="font-size:12px;color:var(--suave);margin-top:4px">Acesso encerrado</div>';
+      if (PERFIL.papel === "supervisor") return selo + '<div style="font-size:12px;color:var(--suave);margin-top:4px">O síndico pode encerrar o acesso.</div>';
+      return selo + '<button class="acao" style="padding:4px 10px;font-size:12px;background:#c0392b;margin-top:6px;white-space:nowrap" data-encerrar="' + m.id + '">Encerrar acesso</button>';
+    }
+    async function encerrarAcesso(m, botao) {
+      if (!confirm("Encerrar o acesso de " + m.nome + " ao portal?\n\nAs autorizações de visita e as festas futuras que ele liberou são canceladas. O cadastro continua.")) return;
+      botao.disabled = true;
+      const r = await api("/api/admin/atualizar", "POST", { id: m.user_id, ativo: false });
+      if (!r.ok) { botao.disabled = false; vsMsg("m-msg", "O acesso não foi encerrado: " + (r.dados.erro || "falha") + ".", "err"); return; }
+      await carregarLogins();
+      await carregarMoradores();
+      vsMsg("m-msg", "Acesso de " + m.nome + " encerrado.", "ok");
+    }
+    function ajustarTipoMorador() {
+      $("m-fora-wrap").style.display = $("m-tipo").value === "proprietario" ? "block" : "none";
+      $("m-contrato-wrap").style.display = $("m-tipo").value === "inquilino" ? "block" : "none";
+    }
+    $("m-tipo").addEventListener("change", ajustarTipoMorador);
+
     function editarMorador(m) {
       if (!m) return;
       M_EDIT_ID = m.id;
@@ -2443,6 +2577,9 @@
       $("m-email").value = m.email || "";
       $("m-tel").value = m.telefone || "";
       $("m-unidade-dest").value = m.unidade_id;
+      $("m-fora").checked = !!m.nao_reside;
+      $("m-contrato-ini").value = m.contrato_inicio || ""; $("m-contrato-fim").value = m.contrato_fim || "";
+      ajustarTipoMorador();
       $("m-form-titulo").textContent = "Editar pessoa";
       $("m-add").textContent = "Salvar alterações";
       $("m-cancelar").style.display = "inline-block";
@@ -2463,6 +2600,8 @@
       M_EDIT_ID = null;
       $("m-tipo").value = "proprietario";
       $("m-nome").value = ""; $("m-cpf").value = ""; $("m-email").value = ""; $("m-tel").value = "";
+      $("m-fora").checked = false; $("m-contrato-ini").value = ""; $("m-contrato-fim").value = "";
+      ajustarTipoMorador();
       if ($("unidade").value) $("m-unidade-dest").value = $("unidade").value;
       $("m-form-titulo").textContent = "Adicionar pessoa";
       $("m-add").textContent = "Adicionar à unidade";
@@ -2484,8 +2623,16 @@
         nome: nome,
         cpf: $("m-cpf").value.trim() || null,
         email: $("m-email").value.trim() || null,
-        telefone: $("m-tel").value.trim() || null
+        telefone: $("m-tel").value.trim() || null,
+        contrato_inicio: $("m-tipo").value === "inquilino" && $("m-contrato-ini").value || null,
+        contrato_fim: $("m-tipo").value === "inquilino" && $("m-contrato-fim").value || null
       };
+      if (registro.contrato_inicio && registro.contrato_fim && registro.contrato_fim < registro.contrato_inicio) {
+        msg.textContent = "O fim do contrato é antes do início."; msg.className = "msg err"; return;
+      }
+      // Só vai quando marca ou desmarca: banco ainda sem db/ciclo-2-antes.sql não tem a coluna.
+      const naoReside = registro.tipo === "proprietario" && $("m-fora").checked;
+      if (naoReside !== !!(M_EDIT_ID && MORADORES_CAD[M_EDIT_ID] || {}).nao_reside) registro.nao_reside = naoReside;
       // LGPD: a foto (imagem/facial) só é anexada com consentimento do morador.
       if (MF_FOTO_PENDENTE && !$("mf-consent").checked) {
         msg.textContent = "Para anexar a foto, confirme o consentimento do morador (LGPD)."; msg.className = "msg err"; return;
@@ -2494,7 +2641,11 @@
       const res = M_EDIT_ID
         ? await sb.from("moradores").update(registro).eq("id", M_EDIT_ID).select("id").single()
         : await sb.from("moradores").insert(registro).select("id").single();
-      if (res.error) { this.disabled = false; msg.textContent = "Erro ao salvar: " + res.error.message; msg.className = "msg err"; return; }
+      if (res.error) {
+        this.disabled = false; msg.className = "msg err";
+        msg.textContent = res.error.code === "PGRST204" && naoReside ? "Nada foi salvo: falta atualizar o banco para marcar quem alugou. Desmarque a opção para salvar o resto." : "Erro ao salvar: " + res.error.message;
+        return;
+      }
       const moradorId = (res.data && res.data.id) || M_EDIT_ID;
       // Foto (upload ou câmera) — anexa ao morador salvo.
       if (MF_FOTO_PENDENTE && moradorId) {
@@ -2511,6 +2662,12 @@
       this.disabled = false;
       registrarAuditoria(M_EDIT_ID ? "atualizar" : "registrar", "morador", moradorId || null, registro.nome + " (" + rotuloTipo(registro.tipo) + ")");
       msg.textContent = M_EDIT_ID ? "Alterações salvas." : "Adicionado."; msg.className = "msg ok";
+      if (registro.nao_reside) {
+        const v = await sb.from("moradores").select("user_id").eq("id", moradorId).maybeSingle();
+        msg.textContent += v.data && v.data.user_id ? " As liberações, festas e reservas futuras dele foram canceladas."
+          : " Atenção: nenhum login está ligado a este cadastro. Se o proprietário já entra no portal com outro e-mail, ele continua vendo a unidade: corrija o e-mail aqui ou em Logins e use Vincular logins.";
+        if (!(v.data && v.data.user_id)) msg.className = "msg";
+      }
       const voltarUnidade = registro.unidade_id;
       resetMoradorForm();
       // se moveu p/ outra unidade, mostra a unidade de destino
@@ -2529,6 +2686,7 @@
       if (["sindico", "subsindico", "superadmin"].indexOf(PERFIL.papel) > -1) {
         $("al-wrap").style.display = "block";
         $("al-ver").addEventListener("click", function () { alConferir(); });
+        garantirUnidades().then(carregarPedidosExclusao);
       }
       if ($("vinc-ver")) $("vinc-ver").addEventListener("click", function () { vincularLogins(false); });
       if ($("vinc-aplicar")) $("vinc-aplicar").addEventListener("click", function () { vincularLogins(true); });
@@ -2822,7 +2980,7 @@
         (d.ativar.length ? '<div class="campo"><label for="al-bloco">Bloco</label><select id="al-bloco"><option value="">Todos</option>' + blocos.map(function (b) {
           return '<option value="' + esc(b) + '"' + (b === bloco ? " selected" : "") + ">" + esc(b) + "</option>"; }).join("") + "</select></div>" +
           '<div class="vs-opcoes" style="margin-bottom:8px"><button type="button" id="al-todos">Marcar todos</button><button type="button" id="al-nenhum">Desmarcar todos</button></div>' +
-          '<p class="vs-aviso">Desmarque quem aluga o apartamento: com o acesso ativo, o proprietário vê as encomendas e as visitas da unidade e pode liberar pessoas.' +
+          '<p class="vs-aviso">Proprietário que aluga: marque antes Não mora aqui (alugou) no cadastro dele. Sem essa marca, ele vê as encomendas e as visitas da unidade e pode liberar pessoas.' +
             (lista.some(function (m) { return m.aviso; }) ? " Os cadastros com observação só são marcados um a um." : "") + "</p>" +
           '<div id="al-lista" style="max-height:420px;overflow:auto;border:1px solid var(--linha);border-radius:10px;padding:0 12px">' + lista.map(function (m) {
             return '<div class="vs-item"><label class="vs-check" style="flex:1;min-width:0"><input type="checkbox" data-alid="' + m.id + '"' + (AL_MARCADOS[m.id] ? " checked" : "") + '><span class="vs-dados"><b>' + esc(m.nome) + "</b>" +
@@ -2992,6 +3150,17 @@
     });
 
     // ---- Visão do morador (gerencia a própria família) ----
+    function ajustarAluguel(situacao) {
+      const dono = situacao === "dono_fora";
+      $("mm-aluguel").textContent = dono
+        ? "No cadastro, este apartamento está alugado e você não mora nele. Por isso encomendas, visitantes, reservas e veículos ficam só com o inquilino (Regimento, arts. 44, 138 e 221). Se você voltou a morar aqui, fale com a administração."
+        : "Este apartamento é alugado. As cobranças do condomínio ficam com o proprietário.";
+      $("mm-aluguel").style.display = "block";
+      if (!dono) return;
+      $("mm-sub").textContent = "Seu cadastro e o dos inquilinos do apartamento. Você pode cadastrar e atualizar inquilinos.";
+      $("mm-tipo").querySelector('[value="dependente"]').remove();
+      $("mm-form-titulo").textContent = "Adicionar inquilino";
+    }
     async function carregarMinhaUnidade() {
       const temUnidade = !!(PERFIL && PERFIL.unidade_id);
       $("mm-semunidade").style.display = temUnidade ? "none" : "block";
@@ -3030,8 +3199,10 @@
     // Só leitura, e só o que já foi notificado: antes disso a gestão ainda pode mudar o registro.
     async function carregarMinhasAdvertencias() {
       if (!PERFIL.unidade_id) return;
-      const { data, error } = await sb.from("advertencias").select("*").eq("unidade_id", PERFIL.unidade_id)
-        .not("notificado_em", "is", null).order("data_ocorrencia", { ascending: false });
+      await carregarRito();
+      const pedido = sb.from("advertencias").select(RITO ? "*, advertencia_provas(id,caminho,tipo,nome)" : "*").eq("unidade_id", PERFIL.unidade_id);
+      const { data, error } = await (RITO ? pedido.or("notificado_em.not.is.null,defesa_ate.not.is.null") : pedido.not("notificado_em", "is", null))
+        .order("data_ocorrencia", { ascending: false });
       if (error) {
         $("mm-adv-lista").innerHTML = 'Não foi possível carregar. <button class="acao vs-btn">Tentar de novo</button>';
         $("mm-adv-lista").querySelector("button").addEventListener("click", function () { this.disabled = true; carregarMinhasAdvertencias(); });
@@ -3039,15 +3210,57 @@
       }
       if (!data.length) { $("mm-advertencias").style.display = "none"; return; }
       $("mm-adv-lista").innerHTML = data.map(function (a) {
-        const multa = a.tipo === "multa";
-        return '<div class="ia-flog" style="margin-bottom:10px"><div style="font-weight:600;color:var(--marinho)">' + (multa ? "Multa" : "Advertência") + ": " + esc(a.titulo) +
-          '</div><div style="font-size:12px;color:var(--suave);margin:2px 0 6px">Ocorrência em ' + dataBR(a.data_ocorrencia) + ", notificada em " + dataBR(vsLocal(a.notificado_em)) + "</div>" +
+        const multa = a.tipo === "multa", defesa = multa && !a.notificado_em, fim = a.decisao === "cancelada" || a.decisao === "convertida";
+        return '<div class="ia-flog" style="margin-bottom:10px"><div style="font-weight:600;color:var(--marinho)">' + (defesa ? "Possível multa" : multa ? "Multa" : "Advertência") + ": " + esc(a.titulo) + (RITO ? " " + chipAdv(a) : "") +
+          '</div><div style="font-size:12px;color:var(--suave);margin:2px 0 6px">Ocorrência em ' + dataBR(a.data_ocorrencia) + (a.notificado_em ? ", notificada em " + dataBR(a.entrega_em || vsLocal(a.notificado_em)) : "") + "</div>" +
           (a.descricao ? "<div>" + esc(a.descricao).replace(/\n/g, "<br>") + "</div>" : "") +
           (a.artigo ? "<div>Artigo: " + esc(a.artigo) + "</div>" : "") +
-          (multa && a.valor ? "<div>Valor: <strong>" + brl(a.valor) + "</strong></div>" : "") +
-          '<div style="margin-top:6px">' + textoRecurso(a.tipo) + "</div></div>";
+          (multa && a.valor ? "<div>" + (defesa ? "Valor previsto" : "Valor") + ": <strong>" + brl(a.valor) + "</strong></div>" : "") +
+          (RITO ? manifestacaoHtml(a) : "") +
+          (defesa || fim ? "" : '<div style="margin-top:6px">' + textoRecurso(a.tipo) + "</div>") + "</div>";
       }).join("");
       $("mm-advertencias").style.display = "block";
+      if (!RITO) return;
+      data.forEach(function (a) {
+        const cx = $("mm-adv-lista").querySelector('[data-mprovas="' + a.id + '"]');
+        if (cx) linksProvas(a.advertencia_provas).then(function (l) { cx.innerHTML = "<strong>Provas:</strong><br>" + l.join(""); });
+      });
+      $("mm-adv-lista").querySelectorAll("[data-manifestar]").forEach(function (b) { b.addEventListener("click", function () { manifestar(b); }); });
+    }
+    // Defesa antes da multa, recurso depois dela: o banco confere a unidade e o prazo de novo.
+    function manifestacaoHtml(a) {
+      const hoje = vsHoje(), defesa = a.tipo === "multa" && !a.notificado_em, nota = '<p class="sub" style="margin:6px 0 0;font-size:12.5px">';
+      const enviado = function (rot, em, texto) { return '<div style="margin-top:6px"><strong>' + rot + " em " + dataBR(vsLocal(em)) + ":</strong> " + esc(texto).replace(/\n/g, "<br>") + "</div>"; };
+      const campo = function (rot, botao) {
+        return '<div class="campo" style="margin-top:8px"><label for="mm-manif-' + a.id + '">' + rot + '</label><textarea id="mm-manif-' + a.id + '" maxlength="5000"></textarea></div>' +
+          '<button type="button" class="acao vs-btn" data-manifestar="' + a.id + '">' + botao + '</button><p class="msg" id="mm-manif-msg-' + a.id + '" role="status"></p>'; };
+      let h = (a.advertencia_provas || []).length ? '<div data-mprovas="' + a.id + '" style="margin-top:6px"></div>' : "";
+      if (a.defesa_em) h += enviado("Sua defesa, enviada", a.defesa_em, a.defesa_texto);
+      if (a.defesa_resposta && a.notificado_em) h += '<div style="margin-top:6px"><strong>Resposta à sua defesa:</strong> ' + esc(a.defesa_resposta).replace(/\n/g, "<br>") + "</div>";
+      if (a.recurso_em) h += enviado("Seu recurso, enviado", a.recurso_em, a.recurso_texto);
+      if (a.recurso_papel_em) h += "<div>Recurso assinado recebido em " + dataBR(a.recurso_papel_em) + ".</div>";
+      if (a.decisao) return h + '<div style="margin-top:6px"><strong>' + DECISOES[a.decisao] + (a.decisao_em ? " em " + dataBR(vsLocal(a.decisao_em)) : "") + ".</strong> " + esc(a.decisao_texto || "").replace(/\n/g, "<br>") + "</div>";
+      if (defesa) {
+        if (a.defesa_em) return h + nota + "A multa ainda não foi aplicada. A gestão vai analisar a sua defesa.</p>";
+        return h + (a.defesa_ate >= hoje ? nota + "A multa ainda não foi aplicada. Antes, você pode se defender (Regimento Interno, art. 270, I).</p>" + campo("Sua defesa, até " + dataBR(a.defesa_ate), "Enviar defesa")
+          : nota + "O prazo de defesa terminou em " + dataBR(a.defesa_ate) + ". A gestão vai decidir.</p>");
+      }
+      if (a.tipo !== "multa") return h;
+      if (a.parecer_ate) h += "<div>Parecer do Conselho Consultivo até " + dataBR(a.parecer_ate) + ".</div>";
+      if (a.recurso_ate && !a.recurso_papel_em) h += "<div><strong>Prazo do recurso: até " + dataBR(a.recurso_ate) + ".</strong></div>";
+      if (!a.recurso_em && !a.recurso_papel_em && a.recurso_ate >= hoje)
+        h += campo("Seu recurso", "Enviar recurso") + nota + "Enviar por aqui não substitui o papel: o Regimento pede o recurso digitado, assinado e protocolado no prazo.</p>";
+      else if (a.recurso_em && !a.recurso_papel_em) h += nota + "Falta entregar o recurso impresso e assinado.</p>";
+      return h;
+    }
+    async function manifestar(b) {
+      const id = b.dataset.manifestar, texto = $("mm-manif-" + id).value.trim(), msg = "mm-manif-msg-" + id;
+      if (!texto) { vsMsg(msg, "Escreva o texto antes de enviar.", "err"); return; }
+      if (!confirm("Enviar agora? Depois de enviado, o texto não pode ser alterado.")) return;
+      b.disabled = true;
+      const r = await sb.rpc("advertencia_manifestar", { p_id: Number(id), p_texto: texto });
+      if (r.error) { b.disabled = false; vsMsg(msg, "Não foi enviado: " + r.error.message, "err"); return; }
+      carregarMinhasAdvertencias();
     }
 
     function editarMinha(m) {
@@ -3067,7 +3280,7 @@
 
     function resetMinhaForm() {
       MM_EDIT_ID = null;
-      $("mm-tipo").value = "dependente";
+      $("mm-tipo").selectedIndex = 0;
       $("mm-nome").value = ""; $("mm-cpf").value = ""; $("mm-email").value = ""; $("mm-tel").value = "";
       $("mm-form-titulo").textContent = "Adicionar pessoa ao meu apartamento";
       $("mm-add").textContent = "Adicionar";
@@ -3143,6 +3356,7 @@
 
     const PAPEIS = ["morador", "portaria", "gestao", "supervisor", "juridico", "administradora", "subsindico", "sindico"];
 
+    var LOGINS = [];
     async function carregarLogins() {
       await garantirUnidades();
       $("l-unidade").innerHTML = optsUnidades("", true);
@@ -3151,6 +3365,7 @@
       if (!ok || !Array.isArray(dados) || !dados.length) {
         tb.innerHTML = ""; semLista("sem-logins", !ok, carregarLogins); return;
       }
+      LOGINS = dados;
       $("sem-logins").style.display = "none";
       tb.innerHTML = "<tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Unidade</th><th>Acesso</th></tr>" + dados.map(function (p) {
         const sel = '<select aria-label="Papel" data-papel="' + p.id + '">' + PAPEIS.map(function (x) {
@@ -3226,6 +3441,57 @@
 
     // ---- Advertências, multas e documentos do morador ----
     let MORADORES_ADV = {};
+    // Rito da multa (Regimento Interno, arts. 268 a 271). As colunas entram com db/ciclo-2-antes.sql;
+    // sem elas a tela fica como antes.
+    var RITO = false, COTA = 395, RITO_PEDIDO = null;
+    var DECISOES = { mantida: "Multa mantida", reduzida: "Valor reduzido", convertida: "Multa convertida em advertência", cancelada: "Cancelada" };
+    function carregarRito() {
+      if (!RITO_PEDIDO) RITO_PEDIDO = Promise.all([sb.from("advertencias").select("defesa_ate").limit(1),
+        sb.from("condominio_config").select("valor").eq("chave", "cota").maybeSingle()]).then(function (r) {
+        const e = r[0].error;
+        RITO = !(e && /^(42703|PGRST204)$/.test(e.code));
+        if (e && RITO) RITO_PEDIDO = null; // falhou por outro motivo: pergunta de novo na próxima
+        if (r[1].data) COTA = Number(r[1].data.valor);
+      });
+      return RITO_PEDIDO;
+    }
+    async function diasUteis(data, n) { const r = await sb.rpc("somar_dias_uteis", { d: data, n: n }); return r.data || null; }
+    // Art. 270, III: de 50% a 400% da cota. Acima disso, só a assembleia, até 10 vezes (Código Civil, art. 1.337).
+    function erroValorMulta(valor, ata) {
+      if (!(valor > 0)) return "Informe o valor da multa.";
+      if (valor < COTA * 0.5) return "Valor abaixo do mínimo. A multa vai de " + brl(COTA * 0.5) + " a " + brl(COTA * 4) + " (50% a 400% da cota, Regimento, art. 270, III).";
+      if (valor > COTA * 10) return "Valor acima do máximo. Nem a assembleia pode passar de " + brl(COTA * 10) + " (10 vezes a cota, Código Civil, art. 1.337).";
+      if (valor > COTA * 4 && !ata) return "Valor acima de " + brl(COTA * 4) + " (400% da cota, Regimento, art. 270, III). Só com decisão de assembleia: informe a ata em Advertências e multas.";
+      return "";
+    }
+    // Em que ponto do rito o registro está. O prazo serve para ordenar e avisar.
+    function situacaoAdv(a) {
+      const hoje = vsHoje(), s = function (fase, rot, cor, prazo) { return { fase: fase, rot: rot, cor: cor || "", prazo: prazo || "" }; };
+      if (a.decisao === "cancelada") return s("cancelada", "Cancelada");
+      if (a.tipo !== "multa") return a.notificado_em ? s("fim", a.decisao ? "Convertida em advertência" : "Notificada", "ok2") : s("enviar", "Não notificada", "prox");
+      if (a.decisao) return s("fim", DECISOES[a.decisao], "ok2");
+      if (!a.notificado_em) {
+        if (!a.defesa_ate) return s("enviar", "Não notificada", "prox");
+        if (a.defesa_em) return s("defesa", "Defesa recebida", "prox", a.defesa_ate);
+        return a.defesa_ate >= hoje ? s("defesa", "Em defesa até " + dataBR(a.defesa_ate), "prox", a.defesa_ate) : s("defesa", "Prazo de defesa encerrado", "venc", a.defesa_ate);
+      }
+      if (a.recurso_em || a.recurso_papel_em) {
+        if (a.parecer_ate && a.parecer_ate < hoje) return s("vencido", "Prazo do Conselho vencido", "venc", a.parecer_ate);
+        return s("recurso", "Em recurso, parecer até " + dataBR(a.parecer_ate), "prox", a.parecer_ate);
+      }
+      if (a.recurso_ate && a.recurso_ate >= hoje) return s("prazo", "Recurso até " + dataBR(a.recurso_ate), "prox", a.recurso_ate);
+      return s("fim", a.recurso_ate ? "Sem recurso no prazo" : "Notificada", "ok2");
+    }
+    function chipAdv(a) { const s = situacaoAdv(a); return '<span class="tag ' + s.cor + '">' + esc(s.rot) + "</span>"; }
+    function linksProvas(provas) {
+      return Promise.all((provas || []).map(async function (p) {
+        const { data: sig } = await sb.storage.from("provas").createSignedUrl(p.caminho, 300);
+        const nome = p.nome || p.caminho.split("/").pop(), rot = { imagem: "🖼️", video: "🎬", documento: "📄" }[p.tipo] || "📎";
+        return sig && sig.signedUrl
+          ? '<a href="' + sig.signedUrl + '" target="_blank" rel="noopener" style="display:inline-block;margin:3px 8px 3px 0;color:var(--turq);font-weight:600">' + rot + " " + esc(nome) + "</a>"
+          : '<span style="color:#c0392b">' + esc(nome) + " (falhou)</span>";
+      }));
+    }
     function moradorSel() { return $("a-morador").value ? Number($("a-morador").value) : null; }
     function unidadeSelAdv() { return $("a-unidade").value ? Number($("a-unidade").value) : null; }
 
@@ -3237,6 +3503,186 @@
       $("a-data").value = vsHoje();
       carregarMoradoresAdv();
       iniciarRelatorio();
+      await carregarRito();
+      if (!RITO) return;
+      $("a-ata-nota").textContent = "Obrigatória acima de " + brl(COTA * 4) + " (400% da cota). O limite com assembleia é " + brl(COTA * 10) + ".";
+      $("a-valor").placeholder = "De " + brl(COTA * 0.5) + " a " + brl(COTA * 4);
+      ["a-tipo", "a-valor", "a-defesa"].forEach(function (id) { $(id).addEventListener(id === "a-valor" ? "input" : "change", ajustarFormMulta); });
+      $("a-defesa-ate").min = vsHoje();
+      $("a-defesa-ate").value = await diasUteis(vsHoje(), 5);
+      ajustarFormMulta();
+      carregarMultasAndamento();
+    }
+    function ajustarFormMulta() {
+      const multa = $("a-tipo").value === "multa", defesa = multa && $("a-defesa").checked;
+      $("a-ata-campo").style.display = multa && Number($("a-valor").value) > COTA * 4 ? "block" : "none";
+      $("a-defesa-campo").style.display = multa ? "block" : "none";
+      $("a-defesa-data").style.display = defesa ? "block" : "none";
+      $("a-notificar-campo").style.display = defesa ? "none" : "flex";
+    }
+    async function carregarMultasAndamento() {
+      const { data, error } = await sb.from("advertencias").select("*, moradores(nome), unidades(identificador)").eq("tipo", "multa").is("decisao", null)
+        .or("defesa_ate.not.is.null,recurso_ate.not.is.null").order("id", { ascending: false }).limit(300);
+      if (error) return;
+      const lista = data.map(function (a) { a.s = situacaoAdv(a); return a; })
+        .filter(function (a) { return a.s.fase !== "fim"; }).sort(function (a, b) { return a.s.prazo < b.s.prazo ? -1 : 1; });
+      $("adv-andamento").style.display = lista.length ? "block" : "none";
+      $("adv-andamento-lista").innerHTML = lista.map(function (a) {
+        return '<div class="vs-item"><div class="vs-dados" style="flex:1;min-width:0"><b>' + esc(a.titulo) + "</b>" + esc((a.unidades || {}).identificador || "") +
+          (a.moradores ? ", " + esc(a.moradores.nome) : "") + "<br>" + chipAdv(a) + '</div><button type="button" class="acao vs-btn" data-abrir="' + a.id + '">Abrir</button></div>';
+      }).join("");
+      $("adv-andamento-lista").querySelectorAll("[data-abrir]").forEach(function (b) { b.addEventListener("click", function () { abrirAdv(b.dataset.abrir); }); });
+    }
+
+    async function abrirAdv(id, aviso, tipo) {
+      const cx = $("adv-detalhe");
+      const { data: a, error } = await sb.from("advertencias").select("*, advertencia_provas(*), moradores(nome,email), unidades(identificador)").eq("id", id).maybeSingle();
+      if (error || !a) { alert("Não foi possível abrir o registro." + (error ? " " + error.message : "")); return; }
+      a.advertencia_provas.sort(function (x, y) { return x.id - y.id; });
+      const s = situacaoAdv(a), multa = a.tipo === "multa", m = a.moradores || {}, hoje = vsHoje(), emDefesa = s.fase === "defesa";
+      const linha = function (rot, v) { return v ? '<div style="margin-top:6px"><strong>' + rot + ":</strong> " + v + "</div>" : ""; };
+      const texto = function (t) { return esc(t || "").replace(/\n/g, "<br>"); }, nota = function (t) { return '<p class="sub" style="margin:8px 0;font-size:13px">' + t + "</p>"; };
+      const titulo = function (t) { return '<h3 style="font-size:15px;margin:20px 0 6px">' + t + "</h3>"; };
+      const bt = function (idb, t, cor) { return '<button type="button" class="acao vs-btn" id="' + idb + '" style="margin:0 8px 8px 0' + (cor ? ";background:" + cor : "") + '">' + t + "</button>"; };
+      const data = function (idc, rot, v) { return '<div class="campo"><label for="' + idc + '">' + rot + '</label><input id="' + idc + '" type="date" max="' + hoje + '" value="' + (v || hoje) + '"></div>'; };
+      let h = '<div style="display:flex;gap:10px;align-items:flex-start"><h2 style="font-size:18px;margin:0;flex:1;min-width:0;overflow-wrap:anywhere">' + (multa ? "Multa" : "Advertência") + ": " + esc(a.titulo) +
+        '</h2><button type="button" class="acao vs-btn" id="av-fechar" style="background:var(--suave)">Fechar</button></div><p style="margin:6px 0">' + chipAdv(a) + "</p>" +
+        linha("Quem", esc([m.nome, (a.unidades || {}).identificador].filter(Boolean).join(", "))) + linha("Ocorrência em", dataBR(a.data_ocorrencia)) +
+        linha("Valor", a.valor ? brl(a.valor) + (a.valor_original && Number(a.valor_original) !== Number(a.valor) ? " (era " + brl(a.valor_original) + ")" : "") : a.valor_original ? "era " + brl(a.valor_original) : "") +
+        linha("Ata da assembleia", esc(a.excecao_ata || "")) + linha("Descrição", texto(a.descricao)) +
+        linha("Prazo da defesa", a.defesa_ate ? dataBR(a.defesa_ate) : "") + linha("Defesa, recebida em " + dataBR(vsLocal(a.defesa_em || undefined)), texto(a.defesa_texto)) + linha("Resposta à defesa", texto(a.defesa_resposta)) +
+        linha("Entrega da notificação", a.notificado_em ? dataBR(a.entrega_em || vsLocal(a.notificado_em)) + (a.entrega_meio ? ", " + esc(a.entrega_meio) : "") + (a.entrega_testemunhas ? " (" + esc(a.entrega_testemunhas) + ")" : "") : "") +
+        linha("Prazo do recurso", a.recurso_ate ? dataBR(a.recurso_ate) : "") + linha("Recurso pelo portal, em " + dataBR(vsLocal(a.recurso_em || undefined)), texto(a.recurso_texto)) +
+        linha("Recurso assinado recebido em", a.recurso_papel_em ? dataBR(a.recurso_papel_em) : "") + linha("Parecer do Conselho até", a.parecer_ate ? dataBR(a.parecer_ate) : "") +
+        linha("Decisão", a.decisao ? DECISOES[a.decisao] + (a.decisao_em ? ", em " + dataBR(vsLocal(a.decisao_em)) : "") + (a.decisao_texto ? ". " + texto(a.decisao_texto) : "") : "") +
+        '<div id="av-provas"></div>';
+      if (emDefesa) h += titulo("Aviso do prazo de defesa") + (m.email ? bt("av-reenviar", "Enviar o aviso por e-mail de novo", "var(--turq)") : nota("Este morador não tem e-mail no cadastro. Imprima o aviso e entregue.")) + bt("av-imprimir", "Imprimir o aviso", "var(--marinho)");
+      if (!a.notificado_em && a.decisao !== "cancelada") {
+        h += titulo(emDefesa ? "Seguir para a multa" : "Notificar o morador") +
+          (emDefesa && !a.defesa_em && a.defesa_ate >= hoje ? nota("O prazo de defesa ainda corre. Seguir agora encerra a defesa do morador.") : "") +
+          '<div class="linha-form"><div class="campo"><label for="av-meio">Como foi entregue</label><select id="av-meio">' +
+          (m.email ? '<option value="email">Enviar por e-mail agora</option>' : "") + '<option value="impressa, em mãos">Impressa, entregue por duas pessoas</option>' +
+          '<option value="recusada na segunda tentativa">Recusada na segunda tentativa</option><option value="WhatsApp">WhatsApp</option></select></div></div>' +
+          (a.defesa_em || emDefesa ? '<div class="campo"><label for="av-resposta">' + (a.defesa_em ? "Resposta à defesa, que o morador vai ler" : "Se a defesa veio em papel, escreva aqui a resposta que o morador vai ler") + '</label><textarea id="av-resposta">' + esc(a.defesa_resposta || "") + "</textarea></div>" : "") +
+          '<div id="av-entrega"><div class="linha-form">' + data("av-entrega-em", "Data da entrega") +
+          '<div class="campo"><label for="av-testemunhas" id="av-testemunhas-rot">Quem entregou</label><input id="av-testemunhas" type="text"></div></div>' +
+          '<p class="sub" style="margin:0 0 10px;font-size:12.5px">Entregam duas pessoas, entre funcionários e membros da gestão, menos o síndico. Se houver recusa, elas assinam como testemunhas e o prazo conta da segunda tentativa, em outro dia e horário (Regimento, art. 270, IV).</p></div>' +
+          bt("av-notificar", "") + bt("av-imprimir-multa", "Imprimir a notificação", "var(--marinho)");
+      }
+      if (multa && a.notificado_em && !a.decisao) {
+        if (s.fase === "vencido") h += '<p class="vs-aviso" style="margin-top:14px">O prazo do Conselho terminou em ' + dataBR(a.parecer_ate) + " sem decisão registrada. Pelo art. 271, III, a multa é cancelada e passa a valer como advertência." + (a.recurso_papel_em ? "" : " Antes, confira se o recurso assinado chegou no papel: aqui só consta o enviado pelo portal.") + " Se o Conselho decidiu no prazo, registre a decisão abaixo.</p>" + bt("av-vencido", "Converter em advertência");
+        if (!a.recurso_papel_em) h += titulo("Recurso no papel") + nota("O Regimento pede o recurso digitado, assinado e protocolado com o Supervisor ou na portaria (art. 271, II). O Conselho tem 10 dias a partir do recebimento.") +
+          '<div class="linha-form">' + data("av-papel-em", "Recebido em") + "</div>" + bt("av-papel", "Registrar recebimento");
+      }
+      // Antes da multa a decisão possível é não aplicar: advertência ou cancelamento (logo abaixo).
+      const opcoes = !multa || a.decisao ? [] : a.recurso_em || a.recurso_papel_em ? ["mantida", "reduzida", "convertida"] : emDefesa ? ["convertida"] : [];
+      if (opcoes.length) h += titulo(emDefesa ? "Aceitar a defesa em parte" : "Decisão do Conselho Consultivo") +
+        '<div class="linha-form"><div class="campo"><label for="av-decisao">Decisão</label><select id="av-decisao">' + opcoes.map(function (d) { return '<option value="' + d + '">' + DECISOES[d] + "</option>"; }).join("") +
+        '</select></div><div class="campo" id="av-valor-campo" style="display:none"><label for="av-valor">Novo valor (R$)</label><input id="av-valor" type="number" step="0.01" min="0" inputmode="decimal"></div></div>' +
+        '<div class="campo"><label for="av-decisao-texto">Motivo, que o morador vai ler</label><textarea id="av-decisao-texto"></textarea></div>' + bt("av-decidir", "Registrar decisão") + (emDefesa ? "" : nota("Se o Conselho revogou a multa, use Cancelar, logo abaixo."));
+      if (a.decisao !== "cancelada") h += '<details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;padding:10px 0;font-weight:600;color:#c0392b">Cancelar ' + (multa ? "esta multa" : "esta advertência") +
+        '</summary><div class="campo"><label for="av-motivo">Motivo (obrigatório)</label><textarea id="av-motivo"></textarea></div>' + bt("av-cancelar", "Cancelar o registro", "#c0392b") + nota("O registro continua guardado, com o motivo.") + "</details>";
+      cx.innerHTML = h + '<p class="msg ' + (tipo || "ok") + '" id="av-msg" role="status">' + esc(aviso || "") + "</p>";
+      cx.style.display = "block";
+      if (aviso) $("av-msg").scrollIntoView({ block: "center" }); else { cx.scrollIntoView({ block: "start" }); cx.focus({ preventScroll: true }); }
+
+      const liga = function (idb, f) { if ($(idb)) $(idb).addEventListener("click", f); };
+      const erro = function (t) { vsMsg("av-msg", t, "err"); $("av-msg").scrollIntoView({ block: "center" }); };
+      const salvar = async function (b, mudanca, feito) {
+        b.disabled = true;
+        // Só grava se nada do rito mudou enquanto esta tela estava aberta.
+        let q = sb.from("advertencias").update(mudanca).eq("id", a.id);
+        ["decisao", "notificado_em", "defesa_em", "recurso_em", "recurso_papel_em"].forEach(function (c) { q = a[c] ? q.eq(c, a[c]) : q.is(c, null); });
+        const r = await q.select("id");
+        b.disabled = false;
+        if (r.error) return erro("Não foi salvo: " + r.error.message);
+        mudouAdv(a.id, r.data.length ? feito : "Nada foi salvo: este registro mudou em outra tela. Confira e tente de novo.", r.data.length ? "ok" : "err");
+      };
+      const decidir = function (b, decisao, motivo, extra) {
+        return salvar(b, Object.assign({ decisao: decisao, decisao_texto: motivo }, extra), "Decisão registrada: " + DECISOES[decisao].toLowerCase() + ".");
+      };
+      $("av-fechar").addEventListener("click", function () { cx.style.display = "none"; cx.innerHTML = ""; });
+      if (a.advertencia_provas.length) {
+        linksProvas(a.advertencia_provas).then(function (links) {
+          if (!$("av-provas")) return;
+          $("av-provas").innerHTML = titulo("Provas") + a.advertencia_provas.map(function (p, i) {
+            return '<div class="vs-item" style="flex-wrap:wrap"><div style="flex:1;min-width:160px;overflow-wrap:anywhere">' + links[i] + '</div><label class="vs-check"><input type="checkbox" style="width:auto" data-visivel="' + p.id + '"' + (p.visivel_morador ? " checked" : "") + "> Mostrar ao morador</label></div>"; }).join("") +
+            nota("A defesa depende de o morador conhecer as provas. Antes de mostrar, veja se elas não expõem outra pessoa.");
+          $("av-provas").querySelectorAll("[data-visivel]").forEach(function (c) {
+            c.addEventListener("change", async function () {
+              const r = await sb.from("advertencia_provas").update({ visivel_morador: c.checked }).eq("id", c.dataset.visivel).select("id");
+              if (r.error || !r.data.length) { c.checked = !c.checked; erro("A escolha não foi salva." + (r.error ? " " + r.error.message : "")); return; }
+              vsMsg("av-msg", c.checked ? "O morador passa a ver esta prova." : "O morador deixa de ver esta prova.", "ok");
+            });
+          });
+        });
+      }
+      liga("av-reenviar", async function () {
+        if (!confirm("Enviar o aviso do prazo de defesa para " + m.nome + " (" + m.email + ")?")) return;
+        this.disabled = true;
+        const r = await notificarAdv(a, m, { etapa: "defesa" });
+        this.disabled = false;
+        if (r.ok) vsMsg("av-msg", "Aviso enviado por e-mail.", "ok"); else erro("O e-mail não saiu: " + (r.dados.erro || "falha") + ".");
+      });
+      const impressa = function () { imprimirNotificacao(Object.assign({}, a, { defesa_ate: this.id === "av-imprimir" ? a.defesa_ate : null })); };
+      liga("av-imprimir", impressa); liga("av-imprimir-multa", impressa);
+      if ($("av-meio")) {
+        const ajustar = function () {
+          const v = $("av-meio").value, email = v === "email";
+          $("av-entrega").style.display = email ? "none" : "block";
+          $("av-testemunhas-rot").textContent = v === "WhatsApp" ? "Quem enviou (opcional)" : "Nome das duas pessoas";
+          $("av-notificar").textContent = email ? (multa ? "Enviar a multa" : "Enviar a advertência") : "Registrar a entrega";
+        };
+        $("av-meio").addEventListener("change", ajustar); ajustar();
+      }
+      liga("av-notificar", async function () {
+        const resposta = $("av-resposta") ? $("av-resposta").value.trim() : "", comResposta = resposta ? { defesa_resposta: resposta } : {};
+        if (a.defesa_em && multa && !resposta) return erro("Escreva a resposta à defesa.");
+        const meio = $("av-meio").value, email = meio === "email", quem = $("av-testemunhas").value.trim(), dia = $("av-entrega-em").value;
+        if (multa) { const e = erroValorMulta(Number(a.valor), a.excecao_ata); if (e) return erro(e); }
+        if (!email && (!dia || dia > hoje || dia < a.data_ocorrencia)) return erro("Confira a data da entrega.");
+        if (!email && meio !== "WhatsApp" && !/\S{2,}.*(,|;|\/|\se\s).*\S{2,}/.test(quem)) return erro("Informe o nome das duas pessoas, separados por vírgula.");
+        if (!confirm((multa ? "MULTA de " + brl(a.valor) : "Advertência") + " para " + (m.nome || "a unidade") + (email ? ", por e-mail (" + m.email + ")" : ", " + meio + " em " + dataBR(dia)) + "." +
+          (emDefesa && a.defesa_ate >= hoje && !a.defesa_em ? "\n\nATENÇÃO: o prazo de defesa vai até " + dataBR(a.defesa_ate) + " e ainda não chegou defesa." : "") + "\n\nConfirma?")) return;
+        if (!email) return salvar(this, Object.assign({ notificado_em: new Date().toISOString(), entrega_em: dia, entrega_meio: meio, entrega_testemunhas: quem || null }, comResposta),
+          "Entrega registrada." + (multa ? " O prazo do recurso está acima." : ""));
+        this.disabled = true;
+        if (resposta) { // vai no e-mail, então grava antes
+          const g = await sb.from("advertencias").update(comResposta).eq("id", a.id).select("id");
+          if (g.error || !g.data.length) { this.disabled = false; return erro("Nada foi enviado: a resposta não foi salva." + (g.error ? " " + g.error.message : "")); }
+        }
+        const r = await notificarAdv(a, m, { seguir: true });
+        this.disabled = false;
+        if (!r.ok) return erro("O e-mail não saiu: " + (r.dados.erro || "falha") + ". Nada foi registrado.");
+        mudouAdv(a.id, r.dados.aviso ? "Atenção: " + r.dados.aviso + "." : "Notificação enviada por e-mail." + (r.dados.recurso_ate ? " Prazo do recurso: até " + dataBR(r.dados.recurso_ate) + "." : ""), r.dados.aviso ? "err" : "ok");
+      });
+      liga("av-papel", function () {
+        const dia = $("av-papel-em").value;
+        if (!dia || dia > hoje || dia < (a.entrega_em || "")) return erro("Confira a data do recebimento.");
+        if (a.recurso_ate && dia > a.recurso_ate && !confirm("O prazo terminou em " + dataBR(a.recurso_ate) + " e não pode ser prorrogado (art. 271, II). Registrar mesmo assim, para o Conselho avaliar?")) return;
+        salvar(this, { recurso_papel_em: dia }, "Recurso assinado registrado.");
+      });
+      liga("av-vencido", function () {
+        if (!confirm("Converter a multa em advertência? O valor de " + brl(a.valor) + " deixa de ser cobrado.")) return;
+        decidir(this, "convertida", "Sem parecer do Conselho Consultivo até " + dataBR(a.parecer_ate) + " (Regimento Interno, art. 271, III).");
+      });
+      if ($("av-decisao")) $("av-decisao").addEventListener("change", function () { $("av-valor-campo").style.display = this.value === "reduzida" ? "block" : "none"; });
+      liga("av-decidir", function () {
+        const d = $("av-decisao").value, motivo = $("av-decisao-texto").value.trim(), novo = Number($("av-valor").value);
+        if (!motivo) return erro("Escreva o motivo da decisão.");
+        if (d === "reduzida" && !(novo > 0 && novo < Number(a.valor))) return erro("O novo valor deve ser maior que zero e menor que " + brl(a.valor) + ".");
+        if (!confirm("Registrar: " + DECISOES[d].toLowerCase() + (d === "reduzida" ? " para " + brl(novo) : "") + "? O morador vê a decisão no portal.")) return;
+        decidir(this, d, motivo, d === "reduzida" ? { valor: novo } : {});
+      });
+      liga("av-cancelar", function () {
+        const motivo = $("av-motivo").value.trim();
+        if (motivo.length < 5) return erro("Escreva o motivo do cancelamento.");
+        if (confirm("Cancelar " + (multa ? "a multa" : "a advertência") + " \"" + a.titulo + "\"? Isso não pode ser desfeito.")) decidir(this, "cancelada", motivo);
+      });
+    }
+    function mudouAdv(id, aviso, tipo) { carregarMultasAndamento(); if (moradorSel()) carregarAdvertencias(); return abrirAdv(id, aviso, tipo); }
+    function notificarAdv(a, m, extra) {
+      return api("/api/admin/notificar", "POST", Object.assign({ advertencia_id: a.id, email: m.email, nome: m.nome, tipo: a.tipo, titulo: a.titulo, descricao: a.descricao, valor: a.valor }, extra));
     }
 
     // ---- Relatório flexível (geral / por bloco / por unidade / por tipo) ----
@@ -3273,8 +3719,9 @@
       const linhas = data || [];
       if (!linhas.length) { msg.textContent = "Nenhuma ocorrência para esse filtro."; msg.className = "msg err"; return; }
 
-      const nMulta = linhas.filter(function (a) { return a.tipo === "multa"; }).length;
-      const somaMulta = linhas.reduce(function (s, a) { return s + (a.tipo === "multa" && a.valor ? Number(a.valor) : 0); }, 0);
+      await carregarRito();
+      const multas = linhas.filter(function (a) { return a.tipo === "multa" && a.decisao !== "cancelada"; }), nMulta = multas.length;
+      const somaMulta = multas.reduce(function (s, a) { return s + (a.valor ? Number(a.valor) : 0); }, 0);
       const escopo = unidadeId
         ? "Unidade: " + esc((linhas[0].unidades || {}).identificador || "—")
         : (bloco ? "Bloco: " + esc(bloco) : "Geral — todas as unidades");
@@ -3283,7 +3730,7 @@
         const uni = (a.unidades || {}).identificador || "—";
         const mor = (a.moradores || {}).nome || "—";
         return "<tr><td>" + esc(uni) + "</td><td>" + esc(mor) + "</td><td>" + esc(a.data_ocorrencia) +
-          "</td><td>" + (a.tipo === "multa" ? "Multa" : "Advertência") + "</td><td>" + esc(a.titulo) +
+          "</td><td>" + (a.tipo === "multa" ? "Multa" : "Advertência") + (RITO ? "<br>" + esc(situacaoAdv(a).rot) : "") + "</td><td>" + esc(a.titulo) +
           "</td><td>" + (a.valor ? "R$ " + Number(a.valor).toFixed(2) : "—") +
           '</td><td>' + esc(a.descricao || "") + "</td></tr>";
       }).join("");
@@ -3329,11 +3776,12 @@
       $("sem-adv").textContent = mid ? "Nenhuma ocorrência para este morador." : "Escolha a unidade e o morador.";
       if (!mid) { tb.innerHTML = ""; $("sem-adv").style.display = "block"; $("adv-provas-viewer").innerHTML = ""; return; }
       const { data } = await sb.from("advertencias").select("*, advertencia_provas(id,caminho,tipo,nome)").eq("morador_id", mid).order("data_ocorrencia", { ascending: false });
+      await carregarRito();
       if (mid !== moradorSel()) return;
       if (!data || !data.length) { tb.innerHTML = ""; $("sem-adv").style.display = "block"; $("adv-provas-viewer").innerHTML = ""; return; }
       $("sem-adv").style.display = "none"; $("adv-provas-viewer").innerHTML = "";
       ADV_MAP = {};
-      tb.innerHTML = "<tr><th>Data</th><th>Tipo</th><th>Título</th><th>Valor</th><th>Provas</th><th></th></tr>" + data.map(function (a) {
+      tb.innerHTML = "<tr><th>Data</th><th>Tipo</th><th>Título</th><th>Valor</th><th>" + (RITO ? "Situação" : "Provas") + "</th><th></th></tr>" + data.map(function (a) {
         ADV_MAP[a.id] = a;
         const tag = a.tipo === "multa" ? '<span class="tag inq">Multa</span>' : '<span class="tag">Advertência</span>';
         const valor = a.valor ? "R$ " + Number(a.valor).toFixed(2) : "—";
@@ -3342,6 +3790,8 @@
           ? '<button class="acao" style="padding:3px 10px;font-size:12px;background:var(--turq)" data-provas="' + a.id + '">Ver (' + provas.length + ")</button>"
           : "0";
         const enc = '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--marinho)" data-enc="' + a.id + '">Encaminhar ao jurídico</button> ';
+        if (RITO) return "<tr><td>" + dataBR(a.data_ocorrencia) + "</td><td>" + tag + "</td><td>" + esc(a.titulo) + "</td><td>" + (a.valor ? brl(a.valor) : "—") + "</td><td>" + chipAdv(a) +
+          '</td><td style="white-space:nowrap"><button class="acao vs-btn" data-abrir="' + a.id + '">Abrir</button> ' + (a.decisao ? "" : enc) + "</td></tr>";
         return "<tr><td>" + esc(a.data_ocorrencia) + "</td><td>" + tag + "</td><td>" + esc(a.titulo) +
           "</td><td>" + valor + "</td><td>" + celProvas + '</td><td style="white-space:nowrap">' + enc +
           '<button class="lixo" data-dela="' + a.id + '" title="Remover">&times;</button></td></tr>';
@@ -3353,6 +3803,7 @@
           carregarAdvertencias();
         });
       });
+      tb.querySelectorAll("[data-abrir]").forEach(function (b) { b.addEventListener("click", function () { abrirAdv(b.dataset.abrir); }); });
       tb.querySelectorAll("[data-enc]").forEach(function (b) {
         b.addEventListener("click", function () { encaminharJuridico(ADV_MAP[b.dataset.enc], b); });
       });
@@ -3366,17 +3817,7 @@
       const box = $("adv-provas-viewer");
       if (!a || !(a.advertencia_provas || []).length) { box.innerHTML = ""; return; }
       box.innerHTML = '<div class="ia-flog">Gerando links…</div>';
-      const provas = a.advertencia_provas;
-      const itens = [];
-      for (let i = 0; i < provas.length; i++) {
-        const p = provas[i];
-        const { data: sig } = await sb.storage.from("provas").createSignedUrl(p.caminho, 300);
-        const nome = p.nome || (p.caminho.split("/").pop());
-        const rot = { imagem: "🖼️", video: "🎬", documento: "📄" }[p.tipo] || "📎";
-        itens.push(sig && sig.signedUrl
-          ? '<a href="' + sig.signedUrl + '" target="_blank" rel="noopener" style="display:inline-block;margin:3px 8px 3px 0;color:var(--turq);font-weight:600">' + rot + " " + esc(nome) + "</a>"
-          : '<span style="color:#c0392b">' + esc(nome) + " (falhou)</span>");
-      }
+      const itens = await linksProvas(a.advertencia_provas);
       box.innerHTML = '<div class="ia-flog"><strong>Provas de "' + esc(a.titulo) + '":</strong><br>' + itens.join("") + "</div>";
     }
 
@@ -3412,10 +3853,16 @@
       const mid = moradorSel();
       if (!mid) { msg.textContent = "Escolha a unidade e o morador."; msg.className = "msg err"; return; }
       if (!$("a-titulo").value.trim()) { msg.textContent = "Informe o título."; msg.className = "msg err"; return; }
-      const m = MORADORES_ADV[mid] || {}, avisar = $("a-notificar").checked;
+      await carregarRito();
+      const multa = RITO && $("a-tipo").value === "multa", defesa = multa && $("a-defesa").checked, valor = Number($("a-valor").value);
+      const ata = multa && valor > COTA * 4 ? $("a-ata").value.trim() : "", defesaAte = $("a-defesa-ate").value;
+      const recusa = !multa ? "" : erroValorMulta(valor, ata) || (defesa && !(defesaAte >= vsHoje()) ? "Confira o prazo da defesa." : "");
+      if (recusa) { msg.textContent = recusa; msg.className = "msg err"; return; }
+      const m = MORADORES_ADV[mid] || {}, avisar = defesa || $("a-notificar").checked;
       const quem = m.nome + ", " + $("a-unidade").selectedOptions[0].text;
       const oQue = $("a-tipo").value === "multa" ? "MULTA" + ($("a-valor").value ? " de " + brl(Number($("a-valor").value)) : " sem valor informado") : "advertência";
-      if (!confirm("Registrar " + oQue + " para " + quem + "?\n\n" + (!avisar ? "O morador não será avisado por e-mail."
+      if (!confirm("Registrar " + oQue + " para " + quem + "?\n\n" + (defesa ? "A multa ainda não será aplicada: o morador tem até " + dataBR(defesaAte) + " para se defender." +
+        (m.email ? " Ele será avisado por e-mail." : " Este morador não tem e-mail no cadastro: imprima o aviso e entregue.") : !avisar ? "O morador não será avisado por e-mail."
         : (m.email ? "O morador será avisado por e-mail." : "Este morador não tem e-mail no cadastro e não será avisado.")))) return;
       this.disabled = true; msg.textContent = "Salvando…";
       const reg = {
@@ -3424,6 +3871,8 @@
         valor: $("a-valor").value ? Number($("a-valor").value) : null,
         data_ocorrencia: $("a-data").value || null
       };
+      if (ata) reg.excecao_ata = ata;
+      if (defesa) reg.defesa_ate = defesaAte;
       const { data: adv, error } = await sb.from("advertencias").insert(reg).select().single();
       if (error) { this.disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
 
@@ -3444,18 +3893,20 @@
       if (avisar && m.email) {
         const r = await api("/api/admin/notificar", "POST", {
           advertencia_id: adv.id, email: m.email, nome: m.nome,
-          tipo: reg.tipo, titulo: reg.titulo, descricao: reg.descricao, valor: reg.valor
+          tipo: reg.tipo, titulo: reg.titulo, descricao: reg.descricao, valor: reg.valor, etapa: defesa ? "defesa" : undefined
         });
-        msg.textContent = "Ocorrência registrada para " + quem + (r.ok ? " e e-mail enviado." : ". O e-mail falhou: " + ((r.dados && r.dados.erro) || "sem resposta") + ".");
+        msg.textContent = "Ocorrência registrada para " + quem + (r.ok ? (defesa ? ". Aviso do prazo de defesa enviado por e-mail." : " e e-mail enviado.") : ". O e-mail falhou: " + ((r.dados && r.dados.erro) || "sem resposta") + ".");
       } else {
         msg.textContent = "Ocorrência registrada para " + quem + "." + (avisar ? " O morador não tem e-mail no cadastro e não foi avisado." : "");
       }
       msg.className = "msg ok";
       if (provasFalharam) { msg.className = "msg err"; msg.textContent += " " + provasFalharam + " prova(s) não foram salvas."; }
+      if (RITO && arquivos.length > provasFalharam) msg.textContent += " Toque em Abrir, na lista acima, para escolher as provas que o morador pode ver.";
       this.disabled = false;
       registrarAuditoria("registrar", "advertencia", adv.id, (reg.tipo === "multa" ? "Multa" : "Advertência") + ": " + reg.titulo);
-      $("a-titulo").value = ""; $("a-desc").value = ""; $("a-valor").value = ""; $("a-provas").value = "";
+      $("a-titulo").value = ""; $("a-desc").value = ""; $("a-valor").value = ""; $("a-provas").value = ""; $("a-ata").value = "";
       carregarAdvertencias();
+      if (RITO) { ajustarFormMulta(); carregarMultasAndamento(); }
     });
 
     async function carregarDocsMorador() {
@@ -3511,7 +3962,7 @@
       const uni = $("a-unidade").options[$("a-unidade").selectedIndex].text;
       const { data } = await sb.from("advertencias").select("*").eq("morador_id", mid).order("data_ocorrencia", { ascending: false });
       const linhas = (data || []).map(function (a) {
-        return "<tr><td>" + esc(a.data_ocorrencia) + "</td><td>" + (a.tipo === "multa" ? "Multa" : "Advertência") +
+        return "<tr><td>" + esc(a.data_ocorrencia) + "</td><td>" + (a.tipo === "multa" ? "Multa" : "Advertência") + (RITO ? "<br>" + esc(situacaoAdv(a).rot) : "") +
           "</td><td>" + esc(a.titulo) + "</td><td>" + (a.valor ? "R$ " + Number(a.valor).toFixed(2) : "—") +
           "</td><td>" + esc(a.descricao || "") + "</td></tr>";
       }).join("");
@@ -3575,7 +4026,7 @@
       const base = '<option value="">— nenhum / geral da unidade —</option>';
       $("oc-morador").innerHTML = base;
       if (!uid) return;
-      const { data } = await sb.from("moradores").select("id,nome,tipo").eq("unidade_id", uid).order("tipo");
+      const { data } = await lerMoradores(uid, "tipo");
       if (uid !== ocUnidadeSel()) return;
       $("oc-morador").innerHTML = base + (data || []).map(function (m) {
         return '<option value="' + m.id + '">' + esc(m.nome) + " (" + esc(rotuloTipo(m.tipo)) + ")</option>"; }).join("");
@@ -3594,11 +4045,11 @@
       // portaria só enxerga as próprias; síndico/subsíndico veem todas. O filtro
       // por autor abaixo é defesa em profundidade no frontend.
       let q = sb.from("ocorrencias")
-        .select("*, ocorrencia_anexos(id,caminho,tipo,nome), unidades(identificador), moradores(nome)")
+        .select("*, ocorrencia_anexos(id,caminho,tipo,nome), unidades(identificador)" + comMorador())
         .order("data_ocorrencia", { ascending: false });
       if (OC_PORTARIA && PERFIL && PERFIL.id) q = q.eq("registrado_por", PERFIL.id);
       const { data } = await q;
-      OC_LISTA = data || [];
+      OC_LISTA = await porNomes(data) || [];
       renderOcorrencias();
     }
 
@@ -4999,6 +5450,7 @@
           if (!r.ok) throw new Error((r.dados && r.dados.erro) || "falha ao consultar");
           var resp = (r.dados && r.dados.resposta) || "";
           esperando.innerHTML = renderRespostaIA(resp);
+          oferecerSinalizar(esperando, q, resp);
           iaHist.push({ papel: "user", texto: q });
           iaHist.push({ papel: "assistant", texto: resp.replace(/```[\s\S]*?```/g, "[visual]").slice(0, 500) });
         } catch (e) {
@@ -5234,6 +5686,7 @@
         return '<div class="ia-msg bot">' + limparHtmlIa(m.texto) + fontes + "</div>";
       }).join("");
       el.scrollTop = el.scrollHeight;
+      sinalizarConversa(el, CIA_HIST);
     }
     var elCiaEnviar = $("cia-enviar");
     async function perguntarContratos() {
@@ -5252,7 +5705,7 @@
       if (!r.ok) resposta = "<p>" + esc((r.dados && r.dados.erro) || "Falha ao consultar.") + "</p>";
       else if (!r.dados || r.dados.resposta == null) resposta = "<p>Não encontrei isso nos contratos cadastrados. Confira se o PDF foi anexado e indexado.</p>";
       else { resposta = r.dados.resposta; if (r.dados.fonte) fontes = [r.dados.fonte]; }
-      CIA_HIST.push({ papel: "assistant", texto: resposta, fontes: fontes }); ciaSalvarHist(); ciaRenderThread();
+      CIA_HIST.push({ papel: "assistant", texto: resposta, fontes: fontes, falha: !r.ok }); ciaSalvarHist(); ciaRenderThread();
     }
     if (elCiaEnviar) {
       ciaCarregarHist(); ciaRenderThread();
@@ -5341,6 +5794,7 @@
         return '<div class="ia-msg bot">' + limparHtmlIa(m.texto) + fontes + "</div>";
       }).join("");
       el.scrollTop = el.scrollHeight;
+      sinalizarConversa(el, IA_HIST);
     }
     async function perguntarBaseIa() {
       const inp = $("ia-pergunta"); const p = (inp.value || "").trim();
@@ -5358,7 +5812,7 @@
       if (!r.ok) resposta = "<p>" + esc((r.dados && (r.dados.detalhe || r.dados.erro)) || "Falha ao consultar.") + "</p>";
       else if (!r.dados || r.dados.resposta == null) resposta = "<p>Não encontrei isso nos documentos da base. Confira se o arquivo foi enviado e ficou ativo.</p>";
       else { resposta = r.dados.resposta; fontes = r.dados.fontes || []; }
-      IA_HIST.push({ papel: "assistant", texto: resposta, fontes: fontes }); iaSalvarHist(); iaRenderThread();
+      IA_HIST.push({ papel: "assistant", texto: resposta, fontes: fontes, falha: !r.ok }); iaSalvarHist(); iaRenderThread();
     }
     let IA_INIT = false;
     function iniciarBaseIa() {
@@ -5613,6 +6067,7 @@
       $("mon-30").addEventListener("click", atalho(30));
       $("mon-90").addEventListener("click", atalho(90));
       carregarMonitor();
+      carregarSinalizadas();
     }
 
     async function carregarMonitor() {
@@ -6111,6 +6566,7 @@
     async function iniciarJuridico(ehGestor) {
       JU_JURIDICO = PERFIL.papel === "juridico";
       await garantirUnidades();
+      await carregarRito();
       if (JU_JURIDICO) {
         $("jn-unidade").innerHTML = optsUnidades("", true);
         $("ju-nova-wrap").style.display = "block";
@@ -6126,6 +6582,8 @@
       const msg = $("jn-msg"); msg.className = "msg"; msg.textContent = "";
       const titulo = $("jn-titulo").value.trim();
       if (!titulo) { msg.textContent = "Informe o título."; msg.className = "msg err"; return; }
+      const recusa = RITO && $("jn-tipo").value === "multa" && $("jn-valor").value ? erroValorMulta(Number($("jn-valor").value), "") : "";
+      if (recusa) { msg.textContent = recusa; msg.className = "msg err"; return; }
       $("jn-add").disabled = true; msg.textContent = "Criando…";
       const uni = UNIDADES.find(function (u) { return String(u.id) === $("jn-unidade").value; });
       const reg = { tipo: $("jn-tipo").value, unidade_id: $("jn-unidade").value || null,
@@ -6141,7 +6599,7 @@
       carregarJuridico();
     }
     async function carregarJuridico() {
-      let q = sb.from("juridico_solicitacoes").select("*, unidades(identificador), moradores(nome,email)").order("criado_em", { ascending: false });
+      let q = sb.from("juridico_solicitacoes").select("*, unidades(identificador)" + (soNecessario() ? "" : ", moradores(nome,email)") + (RITO && !JU_JURIDICO ? ", advertencias(tipo,defesa_ate,defesa_em,notificado_em,decisao)" : "")).order("criado_em", { ascending: false });
       if ($("ju-filtro").value) q = q.eq("status", $("ju-filtro").value);
       const { data } = await q;
       const tb = $("tab-ju").querySelector("tbody");
@@ -6173,7 +6631,11 @@
             // Caso aberto pelo jurídico vem sem morador: sem ele ninguém seria notificado.
             if (!j.morador_id) acao += '<div class="campo" style="margin-top:6px"><label>Unidade</label><select data-juni="' + j.id + '">' + optsUnidades(j.unidade_id, true) +
               '</select></div><div class="campo"><label>Quem recebe a notificação</label><select data-jmor="' + j.id + '"></select></div>';
-            acao += '<div style="margin-top:6px;white-space:nowrap"><button class="acao" style="padding:4px 12px;font-size:12px" data-jfire="' + j.id + '">Disparar ao morador</button> ' +
+            const rito = RITO && j.tipo === "multa", adv = j.advertencias || {}, novo = rito && !adv.defesa_ate && !adv.notificado_em && !adv.decisao;
+            if (novo) acao += '<label class="vs-check" style="white-space:normal"><input type="checkbox" style="width:auto" checked data-jdef="' + j.id + '"> Abrir prazo de defesa antes da multa (5 dias úteis)</label>';
+            else if (rito) acao += '<div style="margin-top:6px">' + chipAdv(Object.assign({ tipo: "multa" }, adv)) + "</div>";
+            acao += '<div style="margin-top:6px;white-space:nowrap"><button class="acao" style="padding:4px 12px;font-size:12px" data-jfire="' + j.id + '">' +
+              (!rito || novo ? "Disparar ao morador" : adv.notificado_em || adv.decisao ? "Concluir o caso" : "Seguir para a multa") + "</button> " +
               '<button class="acao" style="padding:4px 12px;font-size:12px;background:var(--marinho)" data-jprint="' + j.id + '">Imprimir</button></div>';
           } else if (j.status === "concluida") {
             acao += '<div style="margin-top:6px"><button class="acao" style="padding:4px 12px;font-size:12px;background:var(--marinho)" data-jprint="' + j.id + '">Imprimir</button></div>';
@@ -6236,19 +6698,15 @@
         .select("caminho,tipo,nome").eq("advertencia_id", j.advertencia_id);
       if (error) { box.innerHTML = '<div class="ia-flog err">Sem permissão para ver as provas.</div>'; return; }
       if (!provas || !provas.length) { box.innerHTML = '<div class="ia-flog">Este caso não tem provas anexadas.</div>'; return; }
-      const itens = [];
-      for (let i = 0; i < provas.length; i++) {
-        const p = provas[i];
-        const { data: sig } = await sb.storage.from("provas").createSignedUrl(p.caminho, 300);
-        const nome = p.nome || p.caminho.split("/").pop();
-        const rot = { imagem: "🖼️", video: "🎬", documento: "📄" }[p.tipo] || "📎";
-        itens.push(sig && sig.signedUrl
-          ? '<a href="' + sig.signedUrl + '" target="_blank" rel="noopener" style="display:inline-block;margin:3px 8px 3px 0;color:var(--turq);font-weight:600">' + rot + " " + esc(nome) + "</a>"
-          : '<span style="color:#c0392b">' + esc(nome) + " (falhou)</span>");
-      }
+      const itens = await linksProvas(provas);
       box.innerHTML = '<div class="ia-flog"><strong>Provas de "' + esc(j.titulo) + '":</strong><br>' + itens.join("") + "</div>";
     }
     async function salvarJuridico(id, tb, devolver, botao) {
+      const valor = tb.querySelector('[data-jval="' + id + '"]').value;
+      if (RITO && JU_MAP[id].tipo === "multa" && valor && Number(valor) !== Number(JU_MAP[id].valor)) {
+        const recusa = erroValorMulta(Number(valor), "");
+        if (recusa) { alert(recusa); return; }
+      }
       const patch = {
         titulo: (tb.querySelector('[data-jtit="' + id + '"]').value || "").trim() || JU_MAP[id].titulo,
         valor: tb.querySelector('[data-jval="' + id + '"]').value ? Number(tb.querySelector('[data-jval="' + id + '"]').value) : null,
@@ -6270,9 +6728,68 @@
       }
       carregarJuridico();
     }
+    // Multa que veio do jurídico: mesmo rito e mesmo limite de Advertências e multas.
+    async function multaDoCaso(j, botao) {
+      const m = j.moradores || {}, nome = m.nome || j.morador_nome || "morador", hoje = vsHoje();
+      const marca = $("tab-ju").querySelector('[data-jdef="' + j.id + '"]'), parar = function (t) { botao.disabled = false; alert(t); };
+      botao.disabled = true;
+      const r = await Promise.all([sb.from("juridico_solicitacoes").select("status,advertencia_id").eq("id", j.id).maybeSingle(),
+        j.advertencia_id ? sb.from("advertencias").select("*").eq("id", j.advertencia_id).maybeSingle() : { data: null }]);
+      if (r[0].error || r[1].error) return parar("Nada foi enviado: não consegui conferir o caso. " + (r[0].error || r[1].error).message);
+      if (!r[0].data || r[0].data.status !== "retornada") { alert("Nada foi enviado: este caso já foi concluído por outra pessoa."); carregarJuridico(); return; }
+      if (String(r[0].data.advertencia_id) !== String(j.advertencia_id)) { alert("Nada foi enviado: este caso mudou em outra tela. Confira de novo."); carregarJuridico(); return; }
+      let adv = r[1].data;
+      const concluir = async function (feito) {
+        const fim = await sb.from("juridico_solicitacoes").update({ status: "concluida", disparado_em: new Date().toISOString() }).eq("id", j.id).eq("status", "retornada").select("id");
+        if (fim.error) return parar(feito + " O caso não foi concluído: " + fim.error.message + ". Toque em Concluir o caso.");
+        alert(feito + " Caso concluído."); carregarJuridico();
+      };
+      if (adv && (adv.notificado_em || adv.decisao)) {
+        if (!confirm("Esta multa está como: " + situacaoAdv(adv).rot + ". Concluir o caso sem enviar nada?")) { botao.disabled = false; return; }
+        return concluir("Nada foi enviado.");
+      }
+      // A resposta à defesa se escreve na ficha, com o texto do morador à vista.
+      if (adv && adv.defesa_em && !adv.defesa_resposta) {
+        botao.disabled = false;
+        location.hash = "bloco-adv";
+        return abrirAdv(adv.id, "O morador enviou a defesa. Leia, responda e siga por aqui. Depois, conclua o caso no Jurídico.", "ok");
+      }
+      const recusa = erroValorMulta(Number(j.valor), adv && adv.excecao_ata);
+      if (recusa) return parar("Nada foi enviado. " + recusa);
+      const abrir = !(adv && adv.defesa_ate) && marca && marca.checked, ate = abrir ? await diasUteis(hoje, 5) : adv && adv.defesa_ate;
+      if (abrir && !ate) return parar("Nada foi enviado: não consegui calcular o prazo da defesa. Tente de novo.");
+      if (!confirm((abrir ? "Abrir prazo de defesa até " + dataBR(ate) + " para " : "Aplicar MULTA de " + brl(j.valor) + " a ") + nome + "?" +
+        (!abrir && ate >= hoje && !adv.defesa_em ? "\n\nATENÇÃO: o prazo de defesa vai até " + dataBR(ate) + " e ainda não chegou defesa." : "") +
+        (m.email ? "\n\nO aviso sai por e-mail (" + m.email + ")." : "\n\nEste morador não tem e-mail no cadastro. O registro abre em Advertências e multas para imprimir e anotar a entrega."))) { botao.disabled = false; return; }
+      const dados = { titulo: j.titulo, descricao: j.descricao, valor: j.valor };
+      if (abrir) dados.defesa_ate = ate;
+      if (adv) {
+        const u = await sb.from("advertencias").update(dados).eq("id", adv.id).is("notificado_em", null).is("decisao", null).select("*");
+        if (u.error || !u.data.length) return parar("Nada foi enviado: não consegui atualizar a multa. " + (u.error ? u.error.message : "Ela mudou em outra tela."));
+        adv = u.data[0];
+      } else {
+        const n = await sb.from("advertencias").insert(Object.assign({ unidade_id: j.unidade_id, morador_id: j.morador_id, tipo: "multa" }, dados)).select("*").single();
+        if (n.error) return parar("Nada foi enviado: não consegui registrar a multa. " + n.error.message);
+        adv = n.data;
+      }
+      const liga = await sb.from("juridico_solicitacoes").update({ advertencia_id: adv.id, unidade_id: j.unidade_id, morador_id: j.morador_id, morador_nome: nome }).eq("id", j.id).select("id");
+      if (liga.error || !liga.data.length) return parar("A multa foi registrada em Advertências e multas, mas não ficou ligada a este caso. Siga por lá. " + (liga.error ? liga.error.message : ""));
+      carregarMultasAndamento();
+      const porEmail = m.email ? await notificarAdv(adv, m, abrir ? { etapa: "defesa" } : { seguir: true }) : { ok: false };
+      if (porEmail.ok) {
+        api("/api/juridico/notificar", "POST", { evento: "disparado", etapa: abrir ? "defesa" : undefined, tipo: j.tipo, titulo: j.titulo, descricao: j.descricao, valor: j.valor,
+          unidade: j.unidades ? j.unidades.identificador : "", morador: nome });
+        if (!abrir) return concluir("Multa enviada por e-mail.");
+        alert("Prazo de defesa aberto até " + dataBR(ate) + ". Depois da defesa, volte aqui ou em Advertências e multas para seguir.");
+        carregarJuridico(); return;
+      }
+      if (m.email) alert("O e-mail não saiu: " + (porEmail.dados.erro || "falha") + ". O registro abre em Advertências e multas para enviar de novo ou imprimir.");
+      carregarJuridico(); location.hash = "bloco-adv"; abrirAdv(adv.id);
+    }
     async function dispararAoMorador(j, botao) {
       if (!j) return;
       if (!j.morador_id) { alert("Escolha quem recebe a notificação."); return; }
+      if (RITO && j.tipo === "multa") return multaDoCaso(j, botao);
       const email = j.moradores && j.moradores.email;
       const nome = (j.moradores && j.moradores.nome) || j.morador_nome || "morador";
       const emMaos = "A notificação já foi entregue a " + nome + ", impressa e em mãos?\n\nOK registra a entrega e conclui o caso. Cancelar deixa o caso aberto.";
@@ -6324,7 +6841,8 @@
     }
     function imprimirNotificacao(j) {
       if (!j) return;
-      const tipoRot = j.tipo === "advertencia" ? "ADVERTÊNCIA" : "NOTIFICAÇÃO DE MULTA";
+      const adv = j.advertencias || {}, defesa = j.tipo !== "advertencia" && (j.defesa_ate || (!adv.notificado_em && !adv.decisao && adv.defesa_ate));
+      const tipoRot = defesa ? "PRAZO DE DEFESA" : j.tipo === "advertencia" ? "ADVERTÊNCIA" : "NOTIFICAÇÃO DE MULTA";
       const uni = j.unidades ? j.unidades.identificador : "";
       const nome = (j.moradores && j.moradores.nome) || j.morador_nome || "";
       const valor = j.valor ? brl(j.valor) : "";
@@ -6339,10 +6857,12 @@
         (uni ? "<div class='campo'><span class='rot'>Unidade:</span> " + esc(uni) + "</div>" : "") +
         "<div class='campo'><span class='rot'>Data:</span> " + dataBR(vsHoje()) + "</div>" +
         "<div class='campo'><span class='rot'>Assunto:</span> " + esc(j.titulo) + "</div>" +
-        (valor ? "<div class='campo'><span class='rot'>Valor:</span> " + valor + "</div>" : "") +
+        (valor ? "<div class='campo'><span class='rot'>" + (defesa ? "Valor previsto:" : "Valor:") + "</span> " + valor + "</div>" : "") +
         "<hr>" + (j.descricao ? "<p>" + esc(j.descricao) + "</p>" : "") +
         (j.resposta ? "<p><strong>Parecer do jurídico:</strong> " + esc(j.resposta) + "</p>" : "") +
-        "<p><strong>Recurso:</strong> " + textoRecurso(j.tipo) + "</p>" +
+        (defesa ? "<p>A multa ainda não foi aplicada. Antes, o morador pode se defender (Regimento Interno, art. 270, I), até <strong>" + dataBR(defesa) + "</strong>, pelo portal, em Minha unidade, ou por escrito à administração.</p>"
+          : "<p><strong>Recurso:</strong> " + textoRecurso(j.tipo) + "</p>") +
+        (RITO ? "<p style='margin-top:40px'>Recebido em ____/____/______ &nbsp; Assinatura: ______________________________</p><p>Entregue por: 1) ______________________________ &nbsp; 2) ______________________________</p>" : "") +
         "<p>Em caso de dúvida, procure a administração pelo WhatsApp (79) 98149-4415.</p>" +
         "<div class='ass'>_______________________________<br>Administração · Coral Village Residence</div>" +
         "</body></html>";
@@ -6374,6 +6894,11 @@
       await carregarComunicadosEnviados();
       await carregarDocsAdmin();
     }
+    async function contarMoradores(naTabela) {
+      if (!soNecessario()) return naTabela();
+      const r = await sb.rpc("moradores_lista", {}, { count: "exact" }).limit(1);
+      return r.error && r.error.code === "PGRST202" ? naTabela() : r.error ? null : r.count;
+    }
     // Dashboard da administradora — indicadores de gestão do condomínio.
     async function carregarDashboardAdmin() {
       const box = $("adm-kpis"); if (!box) return;
@@ -6385,7 +6910,7 @@
       };
       const [nUni, nMor, nResPend, nChamAb, cobr, nCom, nDoc] = await Promise.all([
         cont("unidades"),
-        cont("moradores"),
+        contarMoradores(function () { return cont("moradores"); }),
         cont("reservas", function (q) { return q.eq("status", "solicitada"); }),
         cont("chamados", function (q) { return q.in("status", ["aberto", "em_andamento"]); }),
         sb.from("cobrancas").select("valor,status,vencimento").eq("status", "aberta").then(function (r) { return r.data || []; }).catch(function () { return []; }),
@@ -6628,12 +7153,29 @@
       $("ch-titulo").value = ""; $("ch-desc").value = "";
       carregarChamados();
     }
+    // Reclamação por escrito tem resposta em 72 horas (Regimento, arts. 240 e 241).
+    function chPrazo(c) {
+      if (c.resposta || (c.status !== "aberto" && c.status !== "em_andamento")) return null;
+      const ate = new Date(new Date(c.criado_em).getTime() + 72 * 3600000);
+      return { ate: ate, vencido: ate < new Date() };
+    }
+    function chPrazoHtml(c) {
+      const p = CH_MORADOR ? null : chPrazo(c);
+      if (!p) return "";
+      return "<br>" + (p.vencido ? '<span class="chip nao">Prazo vencido</span><br>' : "") +
+        '<span style="font-size:11px;color:var(--suave)">' + (p.vencido ? "era até " : "responder até ") + vsDataHora(p.ate) + "</span>";
+    }
     async function carregarChamados() {
       let q = sb.from("chamados").select("*, unidades(identificador)").order("criado_em", { ascending: false });
       if ($("ch-filtro").value) q = q.eq("status", $("ch-filtro").value);
       const { data, error } = await q;
       const tb = $("tab-ch").querySelector("tbody");
       if (!data || !data.length) { tb.innerHTML = ""; semLista("sem-ch", error, carregarChamados); return; }
+      // Para a gestão, vencidos primeiro, do mais antigo para o mais novo; o resto segue a ordem de chegada.
+      if (!CH_MORADOR) {
+        const vencido = function (c) { const p = chPrazo(c); return !!p && p.vencido; }, atrasados = data.filter(vencido).reverse();
+        data.splice.apply(data, [0, data.length].concat(atrasados, data.filter(function (c) { return !vencido(c); })));
+      }
       $("sem-ch").style.display = "none"; CH_MAP = {};
       const STAT = ["aberto", "em_andamento", "resolvido", "cancelado"];
       const rot = { aberto: "Aberto", em_andamento: "Em andamento", resolvido: "Resolvido", cancelado: "Cancelado" };
@@ -6653,7 +7195,7 @@
           acao = (c.resposta ? '<div style="font-size:12.5px"><strong>Resposta:</strong> ' + esc(c.resposta) + "</div>" : "");
           if (c.status === "aberto") acao += '<button class="acao" style="padding:4px 10px;font-size:12px;background:var(--suave);margin-top:4px" data-chcancel="' + c.id + '">Cancelar</button>';
         }
-        return "<tr><td>" + dataBR(c.criado_em) + "</td>" + uni + "<td>" + esc(c.titulo) + desc + "</td><td>" + rotCategoria(c.categoria) +
+        return "<tr><td>" + dataBR(c.criado_em) + chPrazoHtml(c) + "</td>" + uni + "<td>" + esc(c.titulo) + desc + "</td><td>" + rotCategoria(c.categoria) +
           "</td><td>" + rotPrioridade(c.prioridade) + "</td><td>" + chipChamado(c.status) + '</td><td style="min-width:150px">' + acao + "</td></tr>";
       }).join("");
       tb.querySelectorAll("[data-chsave]").forEach(function (b) {
@@ -6748,7 +7290,7 @@
     // ==================================================================
     // PORTARIA — encomendas + visitantes
     // ==================================================================
-    var PT_MORADOR = false, PT_GESTAO = false, PT_MORADORES = {}, VT_LISTA = [];
+    var PT_MORADOR = false, PT_GESTAO = false, VT_LISTA = [];
     // Sem 0/O e 1/I/L: o código é ditado na portaria.
     function codigoCurto() {
       return Array.from(crypto.getRandomValues(new Uint8Array(6)), function (n) { return "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[n % 31]; }).join("");
@@ -6807,13 +7349,11 @@
       await carregarVisitantes();
     }
     async function carregarMoradoresPortaria() {
-      PT_MORADORES = {};
       const uid = $("pt-unidade").value;
       $("pt-morador").innerHTML = '<option value="">—</option>';
       if (!uid) return;
-      const { data } = await sb.from("moradores").select("id,nome,email").eq("unidade_id", uid).order("nome");
+      const { data } = await lerMoradores(uid, "nome");
       if ($("pt-unidade").value !== uid) return; // trocou de unidade enquanto carregava
-      (data || []).forEach(function (m) { PT_MORADORES[m.id] = m; });
       $("pt-morador").innerHTML = '<option value="">— opcional —</option>' +
         (data || []).map(function (m) { return '<option value="' + m.id + '">' + esc(m.nome) + "</option>"; }).join("");
     }
@@ -6841,7 +7381,7 @@
       // o envio da foto trocaria a unidade no meio do registro.
       PT_LEITURA++; $("pt-ler").disabled = false;
       const uidv = $("pt-unidade").value, midv = $("pt-morador").value, dest = $("pt-dest").value.trim();
-      const m = PT_MORADORES[midv], uni = UNIDADES.find(function (u) { return String(u.id) === uidv; });
+      const uni = UNIDADES.find(function (u) { return String(u.id) === uidv; });
       const reg = { unidade_id: Number(uidv), morador_id: midv ? Number(midv) : null,
         descricao: $("pt-desc").value.trim() || null, transportadora: $("pt-transp").value.trim() || null,
         codigo_rastreio: $("pt-rastreio").value.trim() || null, foto_caminho: null,
@@ -6854,22 +7394,15 @@
         const up = await sb.storage.from("encomendas").upload(caminho, foto, { upsert: true });
         if (up.error) fotoFalhou = true; else reg.foto_caminho = caminho;
       }
-      let { error } = await sb.from("encomendas").insert(dest ? Object.assign({ destinatario: dest }, reg) : reg);
+      let { data: nova, error } = await sb.from("encomendas").insert(dest ? Object.assign({ destinatario: dest }, reg) : reg).select("id").single();
       // Banco ainda sem db/encomendas-destinatario.sql: registra sem o nome, em vez de travar a portaria.
       const semColuna = !!(error && error.code === "PGRST204" && dest);
-      if (semColuna) ({ error } = await sb.from("encomendas").insert(reg));
+      if (semColuna) ({ data: nova, error } = await sb.from("encomendas").insert(reg).select("id").single());
       if (error) { $("pt-add").disabled = false; msg.textContent = "Erro: " + error.message; msg.className = "msg err"; return; }
       let aviso = "Encomenda registrada." + (semColuna ? " O nome da etiqueta não foi guardado: falta atualizar o banco." : "") +
         (fotoFalhou ? " A foto não foi salva." : "");
-      if ($("pt-notif").checked) {
-        if (m && m.email) {
-          const r = await api("/api/encomenda/notificar", "POST", { email: m.email, nome: m.nome,
-            unidade: uni ? uni.identificador : "", descricao: reg.descricao, transportadora: reg.transportadora,
-            registrado_por: PERFIL.nome });
-          aviso += r.ok ? " Morador avisado por e-mail." : " (e-mail falhou)";
-        } else { aviso += midv ? " O morador não foi avisado: está sem e-mail no cadastro." : " Ninguém foi avisado: nenhum morador escolhido."; }
-      }
-      registrarAuditoria("registrar", "encomenda", null,
+      if ($("pt-notif").checked) aviso += ptTextoAviso(await api("/api/encomenda/notificar", "POST", { encomenda_id: nova.id }));
+      registrarAuditoria("registrar", "encomenda", nova.id,
         "Encomenda" + (reg.descricao ? " (" + reg.descricao + ")" : "") + (uni ? " — " + uni.identificador : ""));
       $("pt-add").disabled = false; msg.textContent = aviso; msg.className = fotoFalhou ? "msg err" : "msg ok";
       $("pt-desc").value = ""; $("pt-transp").value = ""; $("pt-rastreio").value = ""; $("pt-dest").value = ""; ptLimparBusca();
@@ -6878,6 +7411,12 @@
       PT_LEITURA++; PT_LIDO = {}; $("pt-ler").disabled = false;
       $("pt-unidade").value = ""; carregarMoradoresPortaria();
       carregarEncomendas();
+    }
+    function ptTextoAviso(r) {
+      if (!r.ok) return " O aviso não saiu: " + (r.dados.erro || "falha") + ".";
+      const d = r.dados, porque = d.aviso ? d.aviso + " e " : "";
+      const meios = [d.avisados ? "Unidade avisada no celular." : "", d.emails ? "Morador avisado por e-mail." : ""].filter(Boolean).join(" ");
+      return (meios ? " " + meios : d.falhou ? "" : " Ninguém foi avisado: " + porque + "ninguém da unidade recebe avisos no celular.") + (d.falhou ? " O e-mail ao morador não saiu." : "");
     }
     // Lê a etiqueta assim que a foto é escolhida ou tirada e preenche os campos; o botão lê de novo.
     // PT_LIDO guarda o que veio da etiqueta: uma foto nova troca esses valores e preserva o que foi digitado.
@@ -7056,13 +7595,14 @@
     // De 100 em 100: o banco corta em 1000 sem avisar, e o pacote esquecido é justamente o mais antigo.
     async function carregarEncomendas(continuar) {
       const pedido = ++ENC_PEDIDO, filtro = $("pt-filtro").value, ultima = continuar ? ENC_LISTA[ENC_LISTA.length - 1] : null;
-      let q = sb.from("encomendas").select("*, unidades(identificador), moradores(nome,email)")
+      let q = sb.from("encomendas").select("*, unidades(identificador)" + comMorador())
         .order("recebida_em", { ascending: false }).order("id", { ascending: false }).limit(101);
       if (filtro) q = q.eq("status", filtro);
       // Continua da última linha, e não por posição: uma baixa no meio da lista não faz pular ninguém.
       if (ultima) q = q.or('recebida_em.lt."' + ultima.recebida_em + '",and(recebida_em.eq."' + ultima.recebida_em + '",id.lt.' + ultima.id + ")");
       $("pt-mais").disabled = true;
       const { data, error } = await q;
+      await garantirFeriados(); await porNomes(data);
       if (pedido !== ENC_PEDIDO) return; // trocou o filtro enquanto carregava
       $("pt-mais").disabled = false;
       $("pt-mais").textContent = error && ultima ? "Não carregou. Tentar de novo" : "Ver mais";
@@ -7072,6 +7612,30 @@
       $("pt-mais-wrap").style.display = data && data.length > 100 ? "block" : "none";
       $("sem-pt").dataset.vazio = filtro === "aguardando" ? "Nenhuma encomenda aguardando retirada." : "Nenhuma encomenda.";
       renderEncomendas(error);
+    }
+    // Sem a tabela de feriados (db/ciclo-2-antes.sql), conta de segunda a sexta.
+    var FERIADOS = {}, FERIADOS_PEDIDO = null;
+    function garantirFeriados() {
+      if (!FERIADOS_PEDIDO) FERIADOS_PEDIDO = sb.from("feriados").select("data").then(function (r) {
+        (r.data || []).forEach(function (f) { FERIADOS[f.data] = true; }); });
+      return FERIADOS_PEDIDO;
+    }
+    // Dias úteis depois da chegada até hoje, sem contar o dia em que chegou.
+    function diasUteisDesde(iso) {
+      const hoje = vsHoje(), d = new Date(vsLocal(iso).slice(0, 10) + "T12:00:00Z");
+      for (let n = 0; ;) {
+        d.setUTCDate(d.getUTCDate() + 1);
+        const dia = d.toISOString().slice(0, 10);
+        if (dia > hoje) return n;
+        if (d.getUTCDay() % 6 && !FERIADOS[dia]) n++;
+      }
+    }
+    // O prazo para retirar é de 5 dias úteis (Convenção, cl. 3, art. 6, § 2).
+    function encPrazo(e) {
+      const n = e.status === "aguardando" ? diasUteisDesde(e.recebida_em) : 0;
+      if (!n) return "";
+      const texto = "há " + n + (n === 1 ? " dia útil" : " dias úteis");
+      return "<br>" + (n >= 5 ? '<span class="chip nao">' + texto + "</span>" : '<span style="font-size:11px;color:var(--suave)">' + texto + "</span>");
     }
     // A foto só é pedida no toque; depois a miniatura fica na linha, e serve se a janela for bloqueada.
     async function abrirFotoEnc(b) {
@@ -7106,7 +7670,7 @@
         if (PT_GESTAO && e.status === "aguardando") acao = '<button class="acao" style="padding:4px 10px;font-size:12px" data-ptret="' + e.id + '">Marcar retirada</button>';
         else if (e.status === "retirada" && e.retirado_por) acao = '<span style="font-size:11.5px;color:var(--suave)">por ' + esc(e.retirado_por) + "</span>";
         return "<tr><td>" + foto + "</td><td>" + recebida + "</td>" + uni + "<td>" + descr + "</td><td>" + esc(e.transportadora || "—") +
-          "</td><td>" + chipEncomenda(e.status) + "</td><td>" + acao + "</td></tr>";
+          "</td><td>" + chipEncomenda(e.status) + encPrazo(e) + "</td><td>" + acao + "</td></tr>";
       }).join("");
       tb.querySelectorAll("[data-encfoto]").forEach(function (b) { b.addEventListener("click", function () { abrirFotoEnc(b); }); });
       tb.querySelectorAll("[data-ptret]").forEach(function (b) {
@@ -7114,20 +7678,16 @@
           const e = ENC_MAP[b.dataset.ptret]; if (!e) return;
           const quem = prompt("Nome de quem retirou:");
           if (quem === null) return;
-          const retiradoPor = quem.trim() || "não informado";
+          const retiradoPor = quem.trim();
+          if (retiradoPor.length < 2) { alert("A baixa não foi registrada: informe o nome de quem retirou."); return; }
           const { error } = await sb.from("encomendas").update({ status: "retirada", retirada_em: new Date().toISOString(), retirado_por: retiradoPor }).eq("id", e.id);
           if (error) { alert("Não foi possível dar baixa: " + error.message); return; }
           // Quem retirou fica na encomenda; a auditoria não se apaga, então não leva o nome.
           registrarAuditoria("baixar", "encomenda", e.id,
             "Encomenda nº " + e.id + " retirada" + (e.unidades ? ", " + e.unidades.identificador : ""));
-          // E-mail de retirada ao morador (com quem retirou e quem registrou a baixa).
-          const email = e.moradores && e.moradores.email;
-          if (email) {
-            const r = await api("/api/encomenda/notificar", "POST", { tipo: "retirada", email: email, nome: e.moradores.nome,
-              unidade: e.unidades ? e.unidades.identificador : "", descricao: e.descricao,
-              retirado_por: retiradoPor, registrado_por: PERFIL.nome });
-            if (!r.ok) alert("Retirada registrada. O e-mail ao morador não saiu: " + (r.dados.erro || "falha") + ".");
-          }
+          // A fila da portaria não espera o aviso sair.
+          api("/api/encomenda/notificar", "POST", { encomenda_id: e.id }).then(function (r) {
+            if (!r.ok || r.dados.falhou) alert("Retirada registrada. O aviso ao morador não saiu" + (r.dados.erro ? ": " + r.dados.erro : "") + "."); });
           // Só a linha muda: recarregar voltaria às 100 primeiras e perderia o lugar na lista.
           e.status = "retirada"; e.retirado_por = retiradoPor;
           if ($("pt-filtro").value === "aguardando") ENC_LISTA = ENC_LISTA.filter(function (x) { return x.id !== e.id; });
@@ -7851,7 +8411,7 @@
       caixa.innerHTML = ""; dica.textContent = "";
       if (VS_MORADOR_ID) { VS_MORADOR_ID = null; $("vs-liberou").value = ""; }
       if (!uid || VS_AUT || VS_TIPO === "entrega") return;
-      const { data, error } = await sb.from("moradores").select("id,nome").eq("unidade_id", uid).order("nome");
+      const { data, error } = await lerMoradores(uid, "nome");
       if (seq !== VS_SEQ_MOR) return;
       dica.textContent = error ? "Não consegui consultar o cadastro. Digite o nome de quem liberou." : data && data.length ? "Toque em quem liberou. Se foi outra pessoa, digite o nome." : "Ninguém cadastrado neste apartamento. Digite o nome de quem liberou.";
       caixa.innerHTML = (data || []).map(function (m) {
@@ -8528,6 +9088,15 @@
       });
     }
 
+    async function encerrarRecorrente(x, botao) {
+      if (!confirm("Encerrar a liberação de " + x.nome + "?\n\nA portaria volta a pedir a sua liberação a cada visita.")) return;
+      botao.disabled = true;
+      const { error } = await sb.rpc("recorrente_encerrar_morador", { p_id: x.id });
+      botao.disabled = false;
+      if (error) { vsMsg("vsm-rec-msg", error.code === "PGRST202" ? "Ainda não dá para encerrar por aqui. Fale com a portaria." : evErro(error), "err"); return; }
+      vsMsg("vsm-rec-msg", "Liberação de " + x.nome + " encerrada.", "ok");
+      carregarVisitasDaUnidade();
+    }
     // ---- Morador: o que foi registrado na própria unidade, sem foto e sem documento ----
     async function carregarVisitasDaUnidade() {
       // Sem db/visitas-recorrentes.sql a função não existe e o trecho fica escondido.
@@ -8536,7 +9105,9 @@
         $("vsm-rec").style.display = lista.length ? "block" : "none";
         $("vsm-rec-lista").innerHTML = lista.map(function (x) {
           return '<div class="vs-item"><div class="vs-dados"><b>' + esc(x.nome) + "</b>" + VS_TIPOS[x.tipo] + ", liberado até " + dataBR(x.valido_ate) +
-            "<br>Autorizado por " + esc(x.autorizado_por_nome) + "</div></div>"; }).join("");
+            "<br>Autorizado por " + esc(x.autorizado_por_nome) + '</div><button class="acao vs-btn" style="background:#c0392b" data-vsmenc="' + x.id + '" aria-label="Encerrar a liberação de ' + esc(x.nome) + '">Encerrar</button></div>'; }).join("");
+        $("vsm-rec-lista").querySelectorAll("[data-vsmenc]").forEach(function (b) {
+          b.addEventListener("click", function () { encerrarRecorrente(lista.find(function (x) { return String(x.id) === b.dataset.vsmenc; }), b); }); });
       });
       const { data, error } = await sb.rpc("visitas_da_minha_unidade");
       const tb = $("tab-vsm").querySelector("tbody");
@@ -8595,7 +9166,7 @@
     async function carregarMoradoresVeiculo() {
       const uid = $("vc-unidade").value;
       if (!uid) { $("vc-morador").innerHTML = '<option value="">— opcional —</option>'; return; }
-      const { data } = await sb.from("moradores").select("id,nome").eq("unidade_id", uid).order("nome");
+      const { data } = await lerMoradores(uid, "nome");
       $("vc-morador").innerHTML = '<option value="">— opcional —</option>' +
         (data || []).map(function (m) { return '<option value="' + m.id + '">' + esc(m.nome) + "</option>"; }).join("");
     }
@@ -8645,7 +9216,8 @@
 
     async function carregarVeiculos() {
       const { data, error } = await sb.from("veiculos")
-        .select("*, unidades(identificador), moradores(nome)").order("criado_em", { ascending: false });
+        .select("*, unidades(identificador)" + comMorador()).order("criado_em", { ascending: false });
+      await porNomes(data);
       const tb = $("tab-vc").querySelector("tbody");
       if (error || !data || !data.length) { tb.innerHTML = ""; $("sem-vc").style.display = "block"; return; }
       $("sem-vc").style.display = "none"; VC_MAP = {};
@@ -8712,9 +9284,9 @@
       if (!placa) { out.innerHTML = '<p class="sub" style="color:#c0392b">Informe ou fotografe a placa.</p>'; return; }
       out.innerHTML = '<p class="sub">Buscando…</p>';
       // A coluna guarda a placa como digitada; normalizamos os dois lados no cliente.
-      const { data, error } = await sb.from("veiculos").select("*, unidades(identificador), moradores(nome)");
+      const { data, error } = await sb.from("veiculos").select("*, unidades(identificador)" + comMorador());
       if (error) { out.innerHTML = '<p class="sub" style="color:#c0392b">Erro ao buscar: ' + esc(error.message) + "</p>"; return; }
-      const achados = (data || []).filter(function (v) { return normPlaca(v.placa) === placa; });
+      const achados = await porNomes((data || []).filter(function (v) { return normPlaca(v.placa) === placa; }));
       if (!achados.length) { out.innerHTML = '<p class="sub">Nenhum veículo encontrado com essa placa.</p>'; return; }
       const tipoRot = { carro: "Carro", moto: "Moto", caminhonete: "Caminhonete", van: "Van", outro: "Outro" };
       out.innerHTML = achados.map(function (v) {
@@ -9062,10 +9634,12 @@
       $("cob-regua-texto").value = "Gerando mensagem…"; $("cob-regua-msg").textContent = "";
       $("cob-regua-alvo").textContent = "(" + (c.unidades ? c.unidades.identificador : "unidade") + ")";
       $("cob-regua-wrap").scrollIntoView({ behavior: "smooth" });
-      // Contato do morador (nome + e-mail) da unidade.
-      const { data: mor } = await sb.from("moradores").select("nome,email").eq("unidade_id", c.unidade_id).limit(1);
-      const m = (mor && mor[0]) || {};
+      // A dívida é do proprietário: inquilino e dependente não recebem a cobrança.
+      COB_REGUA = null;
+      const { data: donos } = await sb.from("moradores").select("nome,email").eq("unidade_id", c.unidade_id).eq("tipo", "proprietario").order("id");
+      const m = (donos || []).find(function (d) { return d.email; }) || (donos || [])[0] || {};
       COB_REGUA = { email: m.email || null };
+      $("cob-regua-alvo").textContent = "(" + (c.unidades ? c.unidades.identificador : "unidade") + (m.nome ? ", para " + m.nome : "") + ")";
       const dias = c.vencimento ? Math.floor((new Date() - new Date(c.vencimento)) / 86400000) : null;
       const r = await api("/api/cobranca/regua", "POST", { nome: m.nome, unidade: c.unidades ? c.unidades.identificador : "",
         valor: c.valor, vencimento: c.vencimento ? dataBR(c.vencimento) : "", competencia: c.competencia, dias_atraso: dias });
@@ -9073,7 +9647,7 @@
     }
     async function enviarRegua() {
       const msg = $("cob-regua-msg"); msg.className = "msg"; msg.textContent = "";
-      if (!COB_REGUA || !COB_REGUA.email) { msg.textContent = "Este morador não tem e-mail cadastrado."; msg.className = "msg err"; return; }
+      if (!COB_REGUA || !COB_REGUA.email) { msg.textContent = "O proprietário não tem e-mail cadastrado."; msg.className = "msg err"; return; }
       const texto = $("cob-regua-texto").value.trim();
       if (!texto) { msg.textContent = "Mensagem vazia."; msg.className = "msg err"; return; }
       $("cob-regua-enviar").disabled = true;
@@ -9112,6 +9686,7 @@
     // FINANCEIRO — números + assistente em linguagem natural
     // ==================================================================
     async function iniciarFinanceiro() {
+      if (["sindico", "subsindico", "superadmin", "administradora"].indexOf(PERFIL.papel) > -1) iniciarFechamento();
       const r = await api("/api/financeiro", "GET");
       if (r.ok && r.dados && r.dados.taxa) {
         const f = r.dados;
@@ -9120,7 +9695,7 @@
         const kpi = function (n, r2, cls) { return '<div class="kpi ' + (cls || "") + '"><div class="n">' + n + '</div><div class="r">' + r2 + "</div></div>"; };
         $("fin-kpis").innerHTML =
           kpi(brl(f.taxa.ordinaria), "Taxa ordinária", "coral") +
-          kpi(brl(f.demonstrativo.saldo), "Saldo em 31/03/2026", "turq") +
+          kpi(brl(f.demonstrativo.saldo), "Saldo em " + dataBR(f.demonstrativo.saldo_em || "2026-03-31"), "turq") +
           kpi(brl(f.demonstrativo.receita), "Receita", "") +
           (maior ? kpi(brl(maior[2]), "Maior despesa (" + esc(maior[0]) + ")", "") : "");
       } else {
@@ -9138,6 +9713,135 @@
       $("fin-enviar").disabled = false;
       if (!r.ok) { box.textContent = "Erro: " + esc((r.dados && r.dados.erro) || "falha"); return; }
       box.innerHTML = '<div style="white-space:pre-wrap">' + esc(r.dados.resposta || "") + "</div>";
+      oferecerSinalizar(box, pergunta, r.dados.resposta);
+    }
+
+    // ---- Fechamento do mês (síndico, subsíndico e administradora) ----
+    async function iniciarFechamento() {
+      const teste = await sb.from("financeiro_resumos").select("mes").limit(1);
+      if (teste.error) return; // banco ainda sem db/ciclo-2-antes.sql
+      const hoje = vsHoje(), d = new Date(Date.UTC(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)) - 2, 1));
+      $("fm-mes").max = hoje.slice(0, 7); $("fm-mes").value = d.toISOString().slice(0, 7);
+      $("fm-mes").addEventListener("change", function () { vsMsg("fm-msg", ""); abrirFechamento(); });
+      $("fm-salvar").addEventListener("click", salvarFechamento);
+      $("fm-wrap").style.display = "block";
+      abrirFechamento();
+    }
+    var FM_PUBLICADO = false;
+    async function abrirFechamento() {
+      const mes = $("fm-mes").value;
+      $("fm-salvar").disabled = true;
+      if (!mes) return;
+      const prox = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 1)).toISOString().slice(0, 10);
+      const r = await Promise.all([sb.from("financeiro_resumos").select("*").eq("mes", mes + "-01").maybeSingle(),
+        sb.from("financeiro_lancamentos").select("valor").gte("competencia", mes + "-01").lt("competencia", prox)]);
+      if ($("fm-mes").value !== mes) return;
+      if (r[0].error) { vsMsg("fm-msg", "Não foi possível abrir o mês: " + r[0].error.message, "err"); return; }
+      const f = r[0].data || {}, lanc = r[1].data || [];
+      const ultimo = new Date(Date.parse(prox) - 86400000).toISOString().slice(0, 10), v = function (x) { return x == null ? "" : x; };
+      $("fm-receita").value = v(f.receita); $("fm-saldo").value = v(f.saldo); $("fm-saldo-em").value = f.saldo_em || (ultimo < vsHoje() ? ultimo : vsHoje()); $("fm-obs").value = f.observacao || "";
+      $("fm-publicado").checked = FM_PUBLICADO = !!f.publicado;
+      $("fm-despesas").textContent = lanc.length ? "Despesas lançadas no mês: " + brl(lanc.reduce(function (s, l) { return s + Number(l.valor); }, 0)) + " em " + lanc.length + (lanc.length === 1 ? " lançamento." : " lançamentos.")
+        : PERFIL.papel === "administradora" ? "" : "Nenhuma despesa lançada neste mês. Se publicar assim, a transparência mostra que as despesas ainda não foram lançadas.";
+      $("fm-salvar").disabled = false;
+    }
+    async function salvarFechamento() {
+      const mes = $("fm-mes").value, publicar = $("fm-publicado").checked, rec = $("fm-receita").value, sal = $("fm-saldo").value;
+      if (publicar && (rec === "" || sal === "" || !$("fm-saldo-em").value)) { vsMsg("fm-msg", "Para publicar, preencha a receita, o saldo e a data do saldo.", "err"); return; }
+      const rot = mes.slice(5) + "/" + mes.slice(0, 4);
+      if (publicar && !confirm("Publicar " + rot + " para os moradores?\n\nReceita: " + brl(rec) + "\nSaldo: " + brl(sal))) return;
+      if (!publicar && FM_PUBLICADO && !confirm("Retirar " + rot + " da transparência? Volta a valer o mês publicado anterior.")) return;
+      $("fm-salvar").disabled = true;
+      const r = await sb.from("financeiro_resumos").upsert({ mes: mes + "-01", receita: rec === "" ? null : Number(rec), saldo: sal === "" ? null : Number(sal),
+        saldo_em: $("fm-saldo-em").value || null, observacao: $("fm-obs").value.trim() || null, publicado: publicar }, { onConflict: "mes" }).select("mes");
+      $("fm-salvar").disabled = false;
+      if (r.error) { vsMsg("fm-msg", "Não foi salvo: " + r.error.message, "err"); return; }
+      FM_PUBLICADO = publicar;
+      vsMsg("fm-msg", publicar ? "Publicado. A transparência e o assistente já usam o último mês publicado." : "Salvo, sem publicar.", "ok");
+    }
+
+    // ---- Sinalizar resposta da IA ----
+    var SINAL_ATIVO = null;
+    function oferecerSinalizar(el, pergunta, resposta) {
+      // Servidor ou banco ainda sem a rota: o botão nem aparece.
+      if (!SINAL_ATIVO) SINAL_ATIVO = api("/api/ia/sinalizar", "GET").then(function (r) { return !!(r.ok && r.dados && r.dados.ativo); });
+      SINAL_ATIVO.then(function (ativo) {
+        if (!ativo || !resposta) return;
+        const cx = document.createElement("div"); cx.className = "sinalizar";
+        cx.innerHTML = '<button type="button">Sinalizar resposta</button>';
+        el.appendChild(cx);
+        cx.firstChild.addEventListener("click", function () {
+          cx.innerHTML = '<label>O que está errado? (opcional)<input type="text" maxlength="500"></label><button type="button">Enviar</button><span role="status"></span>';
+          const b = cx.querySelector("button"), aviso = cx.querySelector("span");
+          cx.querySelector("input").focus();
+          b.scrollIntoView({ block: "nearest" });
+          b.addEventListener("click", async function () {
+            b.disabled = true; aviso.textContent = "Enviando…";
+            const r = await api("/api/ia/sinalizar", "POST", { pergunta: pergunta, resposta: resposta, motivo: cx.querySelector("input").value });
+            if (r.ok) { cx.textContent = "Obrigado. A gestão vai conferir esta resposta."; return; }
+            b.disabled = false; aviso.textContent = (r.dados && r.dados.mensagem) || "Não foi possível enviar agora. Tente de novo.";
+          });
+        });
+      });
+    }
+    // Nas conversas, a pergunta é a mensagem anterior. Aviso de falha não é resposta da IA.
+    function sinalizarConversa(el, hist) {
+      const msgs = el.querySelectorAll(".ia-msg");
+      hist.forEach(function (m, i) { if (m.papel !== "user" && !m.falha) oferecerSinalizar(msgs[i], hist[i - 1] ? hist[i - 1].texto : "", m.texto); });
+    }
+    async function carregarSinalizadas() {
+      if (["sindico", "superadmin"].indexOf(PERFIL.papel) === -1) return;
+      const { data, error } = await sb.from("ia_sinalizacoes").select("*").order("criado_em", { ascending: false }).limit(200);
+      if (error) return; // banco ainda sem db/ciclo-2-antes.sql
+      $("mon-sinal").style.display = "block";
+      $("mon-sinal-lista").innerHTML = data.length ? data.map(function (s) {
+        return '<details class="ia-flog"><summary style="cursor:pointer;min-height:40px;padding:8px 0"><strong>' + esc(s.pergunta || "Sem pergunta registrada") + '</strong><br><span style="color:var(--suave)">' + vsDataHora(s.criado_em) +
+          (s.motivo ? ". Motivo: " + esc(s.motivo) : "") + '</span></summary><div style="white-space:pre-wrap">' + esc(s.resposta) + "</div></details>"; }).join("") : '<p class="vazio">Nenhuma resposta sinalizada.</p>';
+    }
+
+    // ---- Excluir minha conta: a pessoa pede, a gestão resolve em Moradores ----
+    async function abrirExclusao(e) {
+      if (e) e.preventDefault();
+      const r = await sb.from("pedidos_exclusao").select("criado_em").eq("usuario_id", PERFIL.id).eq("status", "aberto").limit(1);
+      if (r.error && /^(42P01|PGRST205)$/.test(r.error.code)) { if (e) location.href = $("ex-abrir").href; return; } // sem a tabela vale o caminho antigo, por e-mail
+      $("ex-form").style.display = "block";
+      if (r.data && r.data.length) exclusaoPedida(r.data[0].criado_em);
+      $("ex-form").scrollIntoView({ block: "center" });
+    }
+    function exclusaoPedida(em) { $("ex-campos").style.display = "none"; vsMsg("ex-msg", "Pedido enviado em " + dataBR(vsLocal(em)) + ". A gestão responde em até 15 dias.", "ok"); }
+    async function enviarExclusao() {
+      if (!confirm("Pedir a exclusão da sua conta no portal?")) return;
+      $("ex-enviar").disabled = true; vsMsg("ex-msg", "Enviando…");
+      const r = await api("/api/conta/excluir", "POST", { motivo: $("ex-motivo").value });
+      $("ex-enviar").disabled = false;
+      if (!r.ok) { vsMsg("ex-msg", "O pedido não foi enviado: " + ((r.dados && r.dados.erro) || "falha") + ".", "err"); return; }
+      exclusaoPedida();
+    }
+    async function carregarPedidosExclusao() {
+      const { data, error } = await sb.from("pedidos_exclusao").select("*").eq("status", "aberto").order("criado_em");
+      if (error) return;
+      if (data.length) $("px-wrap").style.display = "block"; // resolvido o último, o cartão fica para mostrar a mensagem
+      $("px-lista").innerHTML = data.length ? data.map(function (p) {
+        const uni = UNIDADES.find(function (u) { return u.id === p.unidade_id; }), b = function (acao, rot, cor) { return '<button type="button" class="acao vs-btn" style="background:' + cor + '" data-px="' + acao + '" data-id="' + p.id + '">' + rot + "</button> "; };
+        return '<div class="vs-item" style="flex-wrap:wrap"><div class="vs-dados" style="flex:1 1 220px;min-width:0;overflow-wrap:anywhere"><b>' + esc(p.nome || p.email) + "</b>" + esc([uni && uni.identificador, p.email].filter(Boolean).join(", ")) + "<br>Pedido em " + dataBR(vsLocal(p.criado_em)) +
+          (p.motivo ? "<br>Motivo: " + esc(p.motivo) : "") + "</div><div>" + b("desativado", "Desativar", "var(--marinho)") + b("excluido", "Excluir", "#c0392b") + b("recusado", "Recusar", "var(--suave)") + "</div></div>"; }).join("") : '<p class="vazio">Nenhum pedido aberto.</p>';
+      $("px-lista").querySelectorAll("[data-px]").forEach(function (b) {
+        b.addEventListener("click", function () { resolverExclusao(data.find(function (p) { return String(p.id) === b.dataset.id; }), b.dataset.px, b); });
+      });
+    }
+    async function resolverExclusao(p, acao, b) {
+      const quem = p.nome || p.email;
+      if (!confirm({ desativado: "Desativar o acesso de " + quem + "? O perfil continua guardado.", excluido: "Excluir DEFINITIVAMENTE o login de " + quem + "? A conta e o perfil são apagados e isso não pode ser desfeito.",
+        recusado: "Encerrar o pedido de " + quem + " sem mexer no acesso? Avise a pessoa do motivo." }[acao])) return;
+      b.disabled = true;
+      if (acao !== "recusado") {
+        const r = p.usuario_id ? await api(acao === "excluido" ? "/api/admin/excluir" : "/api/admin/atualizar", "POST", acao === "excluido" ? { id: p.usuario_id } : { id: p.usuario_id, ativo: false }) : { ok: true };
+        if (!r.ok) { b.disabled = false; vsMsg("px-msg", "Nada foi feito: " + ((r.dados && r.dados.erro) || "falha") + ".", "err"); return; }
+      }
+      const f = await sb.from("pedidos_exclusao").update({ status: acao === "recusado" ? acao : "atendido" }).eq("id", p.id).eq("status", "aberto").select("id");
+      vsMsg("px-msg", f.error ? "O acesso foi resolvido, mas o pedido continua aberto: " + f.error.message : { desativado: "Acesso desativado.", excluido: "Login excluído.", recusado: "Pedido encerrado." }[acao], f.error ? "err" : "ok");
+      carregarPedidosExclusao();
+      if ($("tab-logins")) carregarLogins();
     }
 
     // ==================================================================

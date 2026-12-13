@@ -24,11 +24,11 @@ Ordem de força: lei, Convenção, Regimento, decisão ou comunicado, manual. En
 |---|---|---|---|---|
 | Manter o cadastro de moradores atualizado | Conv. cl. 4, art. 33; Reg. 6, 278 | Banco (gestão grava; morador cuida de dependente e inquilino da própria unidade) | Parcial | Revisão anual do cadastro, com confirmação do morador |
 | Locatário só ocupa com contrato; proprietário informa quem entra | Reg. 74, 218, 219; Conv. cl. 12 | Nenhum | Não atende | Exigir data de fim e contrato anexado ao aprovar inquilino |
-| Contrato encerrado encerra o acesso | Sem regra escrita. Decorre do Reg. 44 e 219 | Nenhum. `contrato_fim` existe e não é usado | Não atende | Suspender o login no fim do contrato, com aviso 30 dias antes |
-| Uso das áreas comuns do imóvel alugado é só do locatário | Reg. 44, 138, 221 | Nenhum. Só há um aviso na tela de ativar logins | Não atende | Marcar o proprietário como não residente e limitar o que ele vê e faz |
+| Contrato encerrado encerra o acesso | Sem regra escrita. Decorre do Reg. 44 e 219 | Worker avisa a gestão 30 dias antes e no dia do fim. O acesso só termina com o botão Encerrar acesso | Parcial | Decidir se o acesso passa a cair sozinho |
+| Uso das áreas comuns do imóvel alugado é só do locatário | Reg. 44, 138, 221 | Banco, quando o proprietário está marcado como Não mora aqui e com o login ligado ao cadastro | Atende, com a marca | Marcar todos os que alugam |
 | Locação por até 90 dias é proibida | Reg. 215 a 225 | Nenhum | Não atende | Recusar contrato de até 90 dias no cadastro |
 | Dependente é dependente | Sem regra escrita | Worker. A aprovação mostra o tipo pedido | Atende | Manter |
-| Dados de moradores restritos ao síndico e a quem presta serviço | Conv. cl. 4, art. 16; cl. 13; Reg. 275 | Banco, por papel | Parcial | Portaria, jurídico e administradora leem CPF e telefone de todos. Reduzir ao necessário |
+| Dados de moradores restritos ao síndico e a quem presta serviço | Conv. cl. 4, art. 16; cl. 13; Reg. 275 | Banco: portaria, jurídico e administradora leem só nome, tipo e unidade; a portaria, também o telefone | Atende | Manter |
 | Síndico condômino e em dia, ou qualquer pessoa | Reg. 16 x Conv. cl. 6 | Não se aplica | Conflito | Vale a Convenção: condômino ou não |
 
 ## 2. Reservas e áreas comuns
@@ -86,7 +86,7 @@ A coluna "Portal hoje" descreve o cadastro inicial da base local. Confira os val
 |---|---|---|---|---|
 | Validade de até 90 dias, renovada com o morador | Sem regra escrita. Decisão do projeto | Banco | Atende | Manter |
 | Foto obrigatória; prestador com nome completo e documento | Reg. 11 | Banco | Atende | Manter |
-| Morador encerra quando quiser | Aviso de privacidade | Só pela portaria | Parcial | Botão de encerrar no portal |
+| Morador encerra quando quiser | Aviso de privacidade | Banco e botão no portal | Atende | Manter |
 
 ## 6. Prestadores, entregas e obras
 
@@ -112,12 +112,12 @@ A coluna "Portal hoje" descreve o cadastro inicial da base local. Confira os val
 
 | Regra | Fonte | Onde é garantida | Situação | O que fazer |
 |---|---|---|---|---|
-| Avisar o morador prontamente | Conv. cl. 3, art. 6 § 1 | Só tela: e-mail, se o morador foi escolhido e tem e-mail | Parcial | Avisar todos os residentes com acesso, por notificação do app |
-| Retirar em 5 dias úteis | Conv. cl. 3, art. 6 § 2. O texto traz "05 (três)" | Nenhum | Não atende | Lembrete no 3º dia e lista de atrasadas. Corrigir o texto na assembleia |
-| Terceiro só retira com aviso prévio e conferência | Conv. cl. 3, art. 6 § 3 | Nenhum. O porteiro digita um nome, que pode ficar em branco | Não atende | Autorização no portal e nome obrigatório na baixa |
+| Avisar o morador prontamente | Conv. cl. 3, art. 6 § 1 | Worker: notificação a todos que moram na unidade e e-mail ao morador escolhido | Atende | Manter |
+| Retirar em 5 dias úteis | Conv. cl. 3, art. 6 § 2. O texto traz "05 (três)" | Worker: um lembrete no celular depois de 3 dias úteis; a lista destaca as de 5 ou mais | Parcial | Corrigir o texto na assembleia |
+| Terceiro só retira com aviso prévio e conferência | Conv. cl. 3, art. 6 § 3 | Banco exige o nome na baixa e o morador é avisado da retirada | Parcial | Autorização prévia no portal |
 | Retirada com assinatura | Reg. 13 § 3 | Nenhum | Não atende | Assinatura na tela ou código de retirada |
-| Não guardar grande porte, perecível, valor, chave ou documento | Conv. cl. 3, art. 6 § 4; Reg. 13 § 5 | Nenhum | Parcial | Aviso no formulário |
-| Registro não desaparece | Sem regra escrita | Banco: a exclusão fica na auditoria | Parcial | Tirar a exclusão da portaria |
+| Não guardar grande porte, perecível, valor, chave ou documento | Conv. cl. 3, art. 6 § 4; Reg. 13 § 5 | Só tela: aviso no formulário | Atende | Manter |
+| Registro não desaparece | Sem regra escrita | Banco: a portaria não exclui, e a exclusão pela gestão fica na auditoria | Atende | Manter |
 
 ## 9. Veículos e garagem
 
@@ -139,7 +139,7 @@ A coluna "Portal hoje" descreve o cadastro inicial da base local. Confira os val
 | Regra | Fonte | Onde é garantida | Situação | O que fazer |
 |---|---|---|---|---|
 | Supervisor registra no livro de ocorrências | Reg. 32 a 34 | Banco: registra e lê todas, não muda a situação nem remove | Atende | Manter |
-| Reclamação por escrito, com resposta em 72 h | Reg. 240, 241 | Worker avisa a gestão do chamado novo. Não há prazo | Parcial | Prazo no chamado e lembrete ao síndico |
+| Reclamação por escrito, com resposta em 72 h | Reg. 240, 241 | Painel mostra o prazo e põe os vencidos no topo; Worker lembra a gestão todo dia | Atende | Manter |
 | Resposta do síndico em até 15 dias úteis a pedidos em geral | Conv. cl. 4, direitos, art. 6 III | Nenhum | Não atende | Segundo prazo, por tipo de pedido |
 | Multa de barulho exige 3 unidades distintas e fato constatado; antes, pedir redução e mediar | Reg. 7.21 | Nenhum | Não atende | Agrupar reclamações do mesmo fato e mostrar a contagem |
 | Ninguém lê reclamação de outro | Reg. 241, 275 | Banco | Atende | Manter |
@@ -150,15 +150,15 @@ A coluna "Portal hoje" descreve o cadastro inicial da base local. Confira os val
 | Regra | Fonte | Onde é garantida | Situação | O que fazer |
 |---|---|---|---|---|
 | Só o síndico aplica | Reg. 270 I | Banco: só síndico e subsíndico gravam multa e prova | Atende | Manter |
-| Direito de defesa antes da multa | Reg. 270 I; CC 1.337; Enunciado 92 do CJF; STJ, REsp 1.365.279 | Nenhum | Não atende | Etapa de defesa antes de a multa valer |
-| Valor de 50% a 400% da cota (R$ 197,50 a R$ 1.580,00) | Reg. 270 III | Nenhum | Não atende | Limite no banco, calculado pela cota |
-| Teto de 5 vezes a cota; 10 vezes só para antissocial com 3/4 | CC 1.336 § 2 e 1.337; Conv. cl. 10 | Nenhum | Não atende | Mesmo limite, com exceção ligada à ata |
-| Entrega por duas pessoas, sem o síndico; segunda tentativa abre o prazo | Reg. 270 IV | Nenhum | Não atende | Registrar data, meio e testemunhas |
-| Recurso ao Conselho Consultivo em 5 dias úteis | Reg. 271 II | O aviso e o painel do morador informam prazo e destino. O prazo não é controlado | Parcial | Recurso pelo portal, com contador |
-| Conselho decide em 10 dias; sem parecer, a multa vira advertência | Reg. 271 III | Nenhum | Não atende | Contador e conversão automática |
-| Acusado conhece as provas | Decorre da defesa, Reg. 270 I | Banco nega a leitura | Não atende | Liberar a prova ao titular da unidade autuada |
+| Direito de defesa antes da multa | Reg. 270 I; CC 1.337; Enunciado 92 do CJF; STJ, REsp 1.365.279 | Banco: prazo de defesa pelo portal; multa com defesa sem resposta não é notificada | Atende, se a gestão mantiver a opção marcada | Manter |
+| Valor de 50% a 400% da cota (R$ 197,50 a R$ 1.580,00) | Reg. 270 III | Banco, pela cota em `condominio_config` | Atende | Atualizar a cota quando a taxa mudar |
+| Teto de 5 vezes a cota; 10 vezes só para antissocial com 3/4 | CC 1.336 § 2 e 1.337; Conv. cl. 10 | Banco: acima de 4 cotas só com a ata, até 10 | Atende | Manter |
+| Entrega por duas pessoas, sem o síndico; segunda tentativa abre o prazo | Reg. 270 IV | Banco guarda data, meio e testemunhas; a tela pede os dois nomes | Atende | Manter |
+| Recurso ao Conselho Consultivo em 5 dias úteis | Reg. 271 II | Banco conta 5 dias úteis da entrega, com os feriados de `feriados`. O portal recebe o texto, e a gestão registra o papel assinado | Atende | Confirmar o feriado de 8 de dezembro em Aracaju |
+| Conselho decide em 10 dias; sem parecer, a multa vira advertência | Reg. 271 III | Banco conta 10 dias do recurso assinado (do portal, enquanto o papel não chega). Vencido, a tela oferece a conversão; nada muda sozinho | Atende, com um toque da gestão | Manter |
+| Acusado conhece as provas | Decorre da defesa, Reg. 270 I | Banco: o morador vê as provas que a gestão liberar | Atende, se liberadas | Conferir se a prova expõe outra pessoa |
 | Cobrar junto da taxa | Reg. 272 | Nenhum | Não atende | Só gerar cobrança depois do prazo de recurso |
-| Histórico não some | Sem regra escrita | Banco: criar, alterar e excluir multa, prova, cobrança e encomenda fica na auditoria | Parcial | Trocar excluir por cancelar com motivo |
+| Histórico não some | Sem regra escrita | Banco: advertência e multa se cancelam com motivo; só o superadmin exclui | Atende | Manter |
 
 ## 13. Cobrança
 
@@ -167,7 +167,7 @@ A coluna "Portal hoje" descreve o cadastro inicial da base local. Confira os val
 | Vencimento dia 10; multa de até 2%, juros de 1% ao mês | Conv. cl. 5; CC 1.336 § 1 | Nenhum. Valor digitado | Parcial | Calcular, ou não lançar no portal |
 | Boleto e 2ª via só pela garantidora | Contrato da garantidora; comunicado | A mensagem da IA manda à 2ª via do portal e à administração | Não atende | Trocar o texto pelo canal da garantidora |
 | Depois de 30 dias, honorários de 20% | Contrato da garantidora | Nenhum | Parcial | Não informar valor final pelo portal |
-| Dívida só para o devedor | Conv. cl. 4, art. 16; LGPD | Todos os logins da unidade veem; o e-mail vai ao primeiro morador encontrado | Não atende | Dirigir ao proprietário responsável |
+| Dívida só para o devedor | Conv. cl. 4, art. 16; LGPD | A cobrança por e-mail vai só ao proprietário, e o inquilino de unidade marcada não vê cobranças | Parcial | Marcar os proprietários que alugam |
 | Rateio por fração ideal | Conv. cl. 5, art. 2 | Não se aplica. Cota única em uso | Conflito | Ver conflitos |
 
 ## 14. Assembleia e enquetes
@@ -185,7 +185,7 @@ A coluna "Portal hoje" descreve o cadastro inicial da base local. Confira os val
 
 | Regra | Fonte | Onde é garantida | Situação | O que fazer |
 |---|---|---|---|---|
-| Documentos contábeis disponíveis aos condôminos | Reg. 31; Conv. cl. 4, direitos, art. 3 | Worker, com números fixos no código | Não atende: parou em abril de 2026 | Ler dos lançamentos do painel, por mês |
+| Documentos contábeis disponíveis aos condôminos | Reg. 31; Conv. cl. 4, direitos, art. 3 | Painel: Fechamento do mês, publicado pela gestão. Sem mês publicado, vale abril de 2026 | Parcial: faltam os meses | Administradora envia os meses e a gestão publica |
 | Balancete ao Conselho Fiscal até o dia 20 | Reg. 17 V | Nenhum | Não atende | Lembrete mensal |
 | Seguro contra incêndio e destruição sempre vigente | CC 1.346 e 1.348 IX | Alerta só cobre manutenção e licença, não contrato | Não atende | Incluir contratos no alerta diário |
 | Documentos sem dados pessoais | Conv. cl. 4, direitos, art. 4 | Depende de quem publica | Parcial | Conferência antes de publicar |
@@ -200,6 +200,8 @@ A coluna "Portal hoje" descreve o cadastro inicial da base local. Confira os val
 | Pré-autorizações do morador | Sem prazo escrito | Banco pronto, com a opção desligada | Parcial |
 | Encomendas, com nome e foto da etiqueta | Sem prazo escrito | Nenhum | Não atende |
 | Cadastros recusados, com CPF | Sem prazo escrito | Nenhum | Não atende |
+| Respostas da IA sinalizadas | 90 dias | Worker, rotina diária | Atende |
+| Pedidos de exclusão de conta | Nome, e-mail e motivo saem 90 dias depois de resolvidos | Worker, rotina diária | Atende |
 | Chamados, ocorrências e auditoria | Sem prazo escrito | Nenhum | Não atende |
 | Cadastro de quem saiu | "Enquanto durar o vínculo" | Nenhum. Não há data de saída | Não atende |
 
@@ -231,7 +233,7 @@ Nenhum se resolve no código. Até a decisão, site, assistente e painel devem m
 | Lava-carros | Conv. cl. 3: 7h às 22h, 90 min. Reg.: 8h às 17h, 2 h, 4%. Quadro: 8h às 20h, 2 h, grátis | Quadro em uso | Assembleia |
 | Prazo mínimo de locação | Conv. cl. 12: 6 meses. Reg. 215: mais de 90 dias. Site e cartilha: 12 meses | Convenção: 6 meses. O site exige mais do que a norma | Síndico corrige o site |
 | Análise de obra | Reg. 66 e comunicado: 10 dias úteis. Site: 3 dias úteis | 10 dias úteis | Síndico |
-| Prazo do recurso de multa | Reg. 271: 5 dias úteis para recorrer e 10 dias para o Conselho dar o parecer. Base do assistente: só cita 10 dias úteis para o julgamento, pelo "art. 262", e omite o prazo de recorrer | Reg. 271 | Corrigir a base |
+| Prazo do recurso de multa | Reg. 271: 5 dias úteis para recorrer e 10 dias para o Conselho dar o parecer. A base do assistente falava em 10 dias úteis, pelo "art. 262" | Reg. 271. O site foi corrigido; a base muda quando `rag/fatos/multas-recurso.md` for enviado | Dono envia o arquivo |
 | Síndico | Conv. cl. 6: condômino ou não. Reg. 16: condômino em dia | Convenção. CC 1.347 também admite não condômino | Assembleia |
 | Rateio | Conv. cl. 5: fração ideal. Prática: cota única de R$ 395,00 | CC 1.336 I: fração ideal, salvo disposição em contrário na Convenção | Assembleia, com parecer jurídico |
 | Reserva por inadimplente | Reg. 127 e site proíbem. O STJ considera ilícito vedar área comum por dívida (REsp 1.564.030) | Não programar bloqueio sem parecer | Jurídico |
@@ -254,6 +256,7 @@ Do síndico:
 1. Confirmar a apólice de seguro em vigor e trocar a data no site.
 2. Modelo de notificação de multa com prazo, destino do recurso e provas.
 3. Prazo de análise de obra e prazo mínimo de locação mostrados no site.
+4. Quem decide o recurso é o Conselho Consultivo (art. 271); a gestão só registra. Confirmar com o jurídico se o e-mail do portal vale como entrega, porque o art. 271 cita o sistema da administradora.
 
 Da assembleia:
 

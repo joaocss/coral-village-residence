@@ -54,6 +54,9 @@
     return c;
   }
 
+  // A portaria recebe só se há e-mail; a gestão, o endereço.
+  function temEmail(m) { return m.email || m.tem_email; }
+
   // Só o nome idêntico na mesma unidade é cadastro repetido. "Maria Santos" e "Maria Clara
   // Santos" podem ser mãe e filha.
   function juntarRepetidos(lista) {
@@ -61,7 +64,7 @@
     lista.forEach(function (c) {
       const chave = c.m.unidade_id + "|" + c.palavras.map(som).join(" ");
       if (!(chave in vistos)) { vistos[chave] = saida.length; saida.push(c); }
-      else if (!saida[vistos[chave]].m.email && c.m.email) saida[vistos[chave]] = c;
+      else if (!temEmail(saida[vistos[chave]].m) && temEmail(c.m)) saida[vistos[chave]] = c;
     });
     return saida;
   }

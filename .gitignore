@@ -76,6 +76,7 @@ app-android/saida/
 # Arquivos do repositório
 !/README.md
 !/docs/
+!/.github/
 !/.gitignore
 !/.gitattributes
 !/.nojekyll

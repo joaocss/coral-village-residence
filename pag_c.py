@@ -65,7 +65,7 @@ __GESTAO__
       <div class="card">
         <span class="icone-caixa turq">__I_PESS__</span>
         <h3>Conselho Consultivo</h3>
-        <p>Assessora a sindicância nas decisões relevantes e julga os recursos apresentados por moradores contra advertências e multas, com prazo de 10 dias úteis para decidir.</p>
+        <p>Assessora a sindicância nas decisões relevantes e julga os recursos apresentados por moradores contra advertências e multas, com prazo de 10 dias para o parecer (Regimento Interno, art. 271).</p>
       </div>
     </div>
 
@@ -169,8 +169,8 @@ GOVERNANCA = (GOVERNANCA
 # ==================================================================
 # TRANSPARÊNCIA
 # ==================================================================
-# As despesas de abril (valores por fornecedor) agora vivem no Worker
-# (src/index.js FINANCEIRO) e são servidas só a usuários logados via /api/financeiro.
+# Os números vêm do último mês publicado no painel (Fechamento do mês), por /api/financeiro,
+# só para quem está logado. Sem mês publicado, vale a constante FINANCEIRO de src/index.js.
 
 CONTRATOS = [
     ("Uniserv", "Mão de obra: portaria, limpeza e ronda (9 colaboradores)", "— (a confirmar)", "Renovação automática", "Ativo"),
@@ -244,7 +244,7 @@ TRANSPARENCIA = topo_pagina(
   <div class="container">
     <span class="olho">Execução orçamentária</span>
     <h2>Para onde foi o dinheiro</h2>
-    <p class="sub">Demonstrativo consolidado de abril de 2026. Área restrita a moradores cadastrados.</p>
+    <p class="sub">Demonstrativo do último mês publicado pela gestão. Área restrita a moradores cadastrados.</p>
 
     <div id="gateFinanceiro">
       <div class="gate">
@@ -258,14 +258,14 @@ TRANSPARENCIA = topo_pagina(
 
     <div id="painelFinanceiro" class="oculto">
       <div class="kpi-grade">
-        <div class="kpi"><span class="rotulo">Saldo em 31/03/2026</span><span class="valor" data-fin="dem_saldo">•••</span><span class="apoio">Caixa do mês anterior</span></div>
-        <div class="kpi"><span class="rotulo">Receita de abril</span><span class="valor verde" data-fin="dem_receita">•••</span><span class="apoio">Antecipada pela garantidora</span></div>
-        <div class="kpi"><span class="rotulo">Despesas de abril</span><span class="valor coral" data-fin="dem_despesas">•••</span><span class="apoio">Soma dos 12 lançamentos</span></div>
-        <div class="kpi"><span class="rotulo">Investimento em CFTV</span><span class="valor" data-fin="dem_cftv">•••</span><span class="apoio">1ª de 15 parcelas</span></div>
+        <div class="kpi"><span class="rotulo" data-fin="saldo_em">Saldo</span><span class="valor" data-fin="dem_saldo">•••</span><span class="apoio">Caixa do condomínio</span></div>
+        <div class="kpi"><span class="rotulo">Receita do mês</span><span class="valor verde" data-fin="dem_receita">•••</span><span class="apoio">Antecipada pela garantidora</span></div>
+        <div class="kpi"><span class="rotulo">Despesas do mês</span><span class="valor coral" data-fin="dem_despesas">•••</span><span class="apoio" data-fin="dem_qtd">•••</span></div>
+        <div class="kpi"><span class="rotulo">Segurança e CFTV</span><span class="valor" data-fin="dem_cftv">•••</span><span class="apoio">CFTV parcelado em 15 vezes</span></div>
       </div>
 
       <div class="gcaixa mt-32">
-        <div class="gtitulo">Despesas por categoria — abril de 2026</div>
+        <div class="gtitulo">Despesas por categoria: <span data-fin="mes">•••</span></div>
         <div class="gsub">Valores em reais. Passe o cursor sobre a barra para ver o detalhe do fornecedor.</div>
         <div class="g-toggle">
           <button type="button" id="verGrafico" aria-pressed="true">Gráfico</button>
@@ -279,7 +279,7 @@ TRANSPARENCIA = topo_pagina(
             <tbody id="corpoTabelaDespesas"></tbody>
           </table>
         </div>
-        <p class="gnota">A mão de obra terceirizada representa mais da metade da despesa mensal. O CFTV é investimento não recorrente, parcelado em 15 vezes. Dados de referência sujeitos à conferência do Conselho Fiscal.</p>
+        <p class="gnota"><span data-fin="observacao"></span> Dados de referência sujeitos à conferência do Conselho Fiscal.</p>
       </div>
     </div>
   </div>

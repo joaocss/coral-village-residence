@@ -1,0 +1,43 @@
+<!--
+Modelo de e-mail do Supabase: CONVITE (primeiro acesso).
+Assunto: Seu acesso ao portal do Coral Village
+Onde colar: painel do Supabase > Authentication > Emails > Templates > "Invite user".
+Cole o campo Subject e o corpo (este arquivo inteiro serve). Os trechos entre chaves duplas
+sao variaveis do Supabase: nao altere. Site URL (Authentication > URL Configuration) deve ser
+https://coralvillage.com.br. O nome vem do cadastro (o painel envia "nome" ao convidar); se
+estiver vazio, a saudacao some. A pagina definir-senha confere o link no clique, entao leitores
+de e-mail que abrem o link antes da pessoa nao o gastam.
+-->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bem-vindo ao portal</title>
+</head>
+<body style="margin:0;padding:0;background:#FBF6F2;">
+<div style="display:none;max-height:0;overflow:hidden;">Crie sua senha para entrar no portal do condomínio.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FBF6F2;padding:28px 12px;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #e7dcd3;border-radius:14px;">
+      <tr><td style="padding:26px 30px 0 30px;font-family:Georgia,'Times New Roman',serif;">
+        <div style="font-size:20px;font-weight:bold;color:#10333D;line-height:1.1;">Coral Village</div>
+        <div style="font-family:Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:2px;color:#5c6f76;text-transform:uppercase;">Residence</div>
+      </td></tr>
+      <tr><td style="padding:22px 30px 6px 30px;font-family:Arial,Helvetica,sans-serif;color:#17303a;font-size:15px;line-height:1.55;">
+        <h1 style="margin:0 0 12px 0;font-family:Georgia,'Times New Roman',serif;font-size:22px;color:#10333D;">Bem-vindo ao portal</h1>
+        <p style="margin:0 0 10px 0;">{{ if .Data.nome }}Olá, {{ .Data.nome }}. {{ end }}A administração do condomínio liberou o seu acesso ao portal.</p>
+        <p style="margin:0 0 10px 0;">No portal você acompanha encomendas, visitas, reservas, chamados e comunicados. Toque no botão abaixo para criar a sua senha.</p>
+      </td></tr>
+      <tr><td align="center" style="padding:14px 30px 8px 30px;">
+        <a href="{{ .SiteURL }}/definir-senha?token_hash={{ .TokenHash }}&amp;type=invite" style="display:inline-block;background:#F0523A;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;padding:13px 28px;border-radius:10px;">Criar minha senha</a>
+      </td></tr>
+      <tr><td style="padding:14px 30px 26px 30px;font-family:Arial,Helvetica,sans-serif;font-size:12.5px;line-height:1.5;color:#5c6f76;">
+        <p style="margin:0 0 8px 0;">O link vale por tempo limitado e só pode ser usado uma vez. Se ele expirar, peça outro na tela de entrada, em &ldquo;Primeiro acesso ou esqueci a senha&rdquo;, ou fale com a administração.</p>
+        <p style="margin:0;">Não esperava este convite? Ignore este e-mail.</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

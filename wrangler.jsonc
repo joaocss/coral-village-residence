@@ -34,6 +34,6 @@
   // Troca de plantão da portaria (6h e 18h): lembrete às 5h40 e 17h40 e cobrança às
   // 6h30 e 18h30. O src/index.js separa a rotina diária pelo texto "0 12 * * *".
   "triggers": {
-    "crons": ["0 12 * * *", "40 8,20 * * *", "30 9,21 * * *"]
+    "crons": ["0,20 12 * * *", "40 8,20 * * *", "30 9,21 * * *"]
   }
 }

@@ -142,23 +142,27 @@ select is((select count(*) from advertencias where id = 99301)::int, 1, 'superad
 reset role; select pg_temp.entrar('03'); set local role authenticated;
 select is((select count(*) from advertencias where id = 99301)::int, 1, 'morador segue vendo a da propria unidade');
 reset role; select pg_temp.entrar('10'); set local role authenticated;
-update advertencias set valor = 1, status = 'encerrada', descricao = 'Outro relato', morador_id = 99002 where id = 99301;
+update advertencias set valor = 300, status = 'encerrada', descricao = 'Outro relato', morador_id = 99002 where id = 99301;
 select is(pg_temp.ultima('advertencia', 99301),
-  'atualizar|Multa nº 99301, ' || pg_temp.uni(1) || ': valor de R$ 700,00 para R$ 1,00; situação de aberta para encerrada; mudou descrição, morador|Subsindico M',
+  'atualizar|Multa nº 99301, ' || pg_temp.uni(1) || ': valor de R$ 700,00 para R$ 300,00; situação de aberta para encerrada; mudou descrição, morador|Subsindico M',
   'mudanca na multa grava antes e depois, sem texto livre');
 delete from advertencia_provas where id = 99311;
 select is(pg_temp.ultima('advertencia', 99301), 'excluir|Prova nº 99311 da multa nº 99301, ' || pg_temp.uni(1) || ', excluída|Subsindico M', 'exclusao de prova fica registrada');
 reset role; select pg_temp.entrar('00'); set local role service_role;
 update advertencias set notificado_em = now() where id = 99301;
-select is(pg_temp.registros('advertencia', 99301), 2, 'marcar o e-mail enviado nao enche a auditoria');
-reset role; select pg_temp.entrar('02'); set local role authenticated;
+select is(pg_temp.registros('advertencia', 99301), 3, 'notificar registra a entrega e o prazo do recurso');
+update advertencias set notificado_em = now() + interval '1 minute' where id = 99301;
+select is(pg_temp.registros('advertencia', 99301), 3, 'marcar de novo o e-mail enviado nao enche a auditoria');
+-- So o superadmin apaga desde db/ciclo-2-depois.sql.
+reset role; select pg_temp.entrar('07'); set local role authenticated;
 delete from advertencias where id = 99301;
-select is(pg_temp.ultima('advertencia', 99301), 'excluir|Multa nº 99301, ' || pg_temp.uni(1) || ', excluída: valor R$ 1,00, situação encerrada|Sindico M', 'exclusao da multa fica registrada');
-select is(pg_temp.registros('advertencia', 99301), 3, 'a prova que vai junto com a multa nao vira linha propria');
+select is(pg_temp.ultima('advertencia', 99301), 'excluir|Multa nº 99301, ' || pg_temp.uni(1) || ', excluída: valor R$ 300,00, situação encerrada|Superadmin M', 'exclusao da multa fica registrada');
+select is(pg_temp.registros('advertencia', 99301), 4, 'a prova que vai junto com a multa nao vira linha propria');
 insert into auditoria (acao, entidade, entidade_id, descricao, ator_id) values ('excluir', 'advertencia', 99301, 'do painel', auth.uid());
-select is(pg_temp.registros('advertencia', 99301), 3, 'o registro do painel para a mesma acao nao repete a linha');
+select is(pg_temp.registros('advertencia', 99301), 4, 'o registro do painel para a mesma acao nao repete a linha');
 insert into auditoria (acao, entidade, entidade_id, descricao, ator_id) values ('registrar', 'advertencia', 99301, 'do painel', auth.uid());
-select is(pg_temp.registros('advertencia', 99301), 4, 'outra acao do painel entra');
+select is(pg_temp.registros('advertencia', 99301), 5, 'outra acao do painel entra');
+reset role; select pg_temp.entrar('02'); set local role authenticated;
 
 -- COBRANCAS E ENCOMENDAS (15)
 insert into cobrancas (id, unidade_id, descricao, valor, vencimento) values (99401, 1, 'Taxa', 1395.5, '2026-12-10');
@@ -182,8 +186,10 @@ reset role; select pg_temp.entrar('01'); set local role authenticated;
 update encomendas set status = 'retirada', retirada_em = now(), retirado_por = 'Fulano Sigiloso' where id = 99501;
 select is(pg_temp.ultima('encomenda', 99501), 'baixar|Encomenda nº 99501, ' || pg_temp.uni(1)
   || ': situação de aguardando para retirada; mudou hora da retirada, quem retirou|Porteiro M', 'baixa da encomenda sem o nome de quem retirou');
+-- A portaria deixou de apagar em db/ciclo-2-depois.sql.
+reset role; select pg_temp.entrar('05'); set local role authenticated;
 delete from encomendas where id = 99502;
-select is(pg_temp.ultima('encomenda', 99502), 'excluir|Encomenda nº 99502, ' || pg_temp.uni(1) || ', excluída: situação aguardando|Porteiro M', 'exclusao da encomenda fica registrada');
+select is(pg_temp.ultima('encomenda', 99502), 'excluir|Encomenda nº 99502, ' || pg_temp.uni(1) || ', excluída: situação aguardando|Supervisor M', 'exclusao da encomenda fica registrada');
 reset role;
 select is((select count(*) from auditoria where descricao ~* 'sigilos')::int, 0, 'nenhum nome nem texto livre foi para a auditoria');
 delete from encomendas where id = 99501;

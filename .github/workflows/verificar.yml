@@ -1,0 +1,59 @@
+name: Verificar
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  codigo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # o rodar.sh aplica as migracoes na ordem em que entraram no git
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sintaxe do Worker
+        run: node --check src/index.js
+
+      - name: Testes do Worker e do site
+        run: node --test db/testes/*.mjs
+
+      - name: Sintaxe dos scripts Python
+        run: |
+          for f in ./*.py db/*.py rag/*.py; do
+            python -m py_compile "$f"
+          done
+
+      - name: Sintaxe dos scripts de backup
+        run: |
+          for f in .github/backup/*.sh; do bash -n "$f"; done
+          node --check .github/backup/storage.mjs
+
+      - name: HTML gerado em dia com o gerador
+        # build.py so le tenant.py e as pag_*.py e escreve os .html; sem rede nem segredo
+        run: |
+          python build.py > /dev/null
+          git diff --exit-code -- '*.html' || {
+            echo "Rode python build.py e inclua os .html gerados."; exit 1; }
+
+  banco:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Testes do banco
+        run: bash db/testes/rodar.sh

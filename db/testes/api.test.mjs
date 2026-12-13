@@ -374,19 +374,20 @@ test("52: alerta de vencimentos ignora licenca dispensada e registra falha de en
     if (c.url.includes("select=email&papel=in.")) return [{ email: "gestor@exemplo.test" }];
     if (c.url.includes("api.resend.com")) return new Response("{}", { status: 429 });
   });
-  await worker.scheduled({ cron: "0 12 * * *" }, env, { waitUntil: (p) => p });
+  await worker.scheduled({ cron: "0,20 12 * * *", scheduledTime: Date.UTC(2026, 0, 1, 12, 0) }, env, { waitUntil: (p) => p });
   await new Promise((f) => setTimeout(f, 50));
   assert.match(ch.find((c) => c.url.includes("/rest/v1/licencas?")).url, /status=neq\.dispensada/);
   assert.ok(log.some((l) => /alerta de vencimentos não enviado/.test(l)), log.join("|"));
   log.length = 0;
   ch = simular((c) => { if (c.url.includes("/rest/v1/licencas?")) return [{ nome: "Licenca Teste", vencimento: hoje, status: "vigente", alerta_dias: 30 }]; });
-  await worker.scheduled({ cron: "0 12 * * *" }, env, { waitUntil: (p) => p });
+  await worker.scheduled({ cron: "0,20 12 * * *", scheduledTime: Date.UTC(2026, 0, 1, 12, 0) }, env, { waitUntil: (p) => p });
   await new Promise((f) => setTimeout(f, 50));
   assert.ok(log.some((l) => /nenhum destinatário/.test(l)), log.join("|"));
 });
 
 test("12: o assistente recebe o saldo com a data a que ele se refere", async () => {
-  const fonte = (await import("node:fs")).readFileSync(new URL("../../src/index.js", import.meta.url), "utf8");
-  assert.match(fonte, /Saldo em 31\/03\/2026 \(antes da receita e das despesas de abril\)/);
-  assert.ok(!/"Saldo em caixa: R\$ "/.test(fonte));
+  const ch = simular((c) => c.url.includes("chat/completions") ? { choices: [{ message: { content: "ok" } }] } : undefined);
+  await chamar("/api/financeiro/perguntar", { pergunta: "qual o saldo?" }, "morador");
+  const contexto = JSON.stringify(ch.find((c) => c.url.includes("chat/completions")).corpo);
+  assert.match(contexto, /Saldo em 31\/03\/2026 \(antes da receita e das despesas de abril de 2026\): R\$ 108911\.99/);
 });

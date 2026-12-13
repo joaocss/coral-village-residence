@@ -624,6 +624,9 @@ table.dados .num { text-align: right; font-variant-numeric: tabular-nums; white-
 }
 .msg .fonte svg { width: 12px; height: 12px; }
 .msg .fonte + .fonte { margin-left: 6px; }
+.msg .sinalizar { margin-top: 8px; font-size: 13px; color: var(--texto-suave); }
+.msg .sinalizar button { min-height: 44px; padding: 0 10px 0 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.msg .sinalizar input { display: block; width: 100%; margin-top: 4px; padding: 9px 11px; border: 1px solid var(--borda); border-radius: 9px; font: inherit; font-size: 16px; }
 .msg .cursor { color: var(--coral); font-weight: 700; animation: cursorpisca 1s steps(1) infinite; }
 @keyframes cursorpisca { 50% { opacity: 0; } }
 .digitando { display: flex; gap: 4px; align-self: flex-start; background: var(--branco); border: 1px solid var(--borda); padding: 15px 17px; border-radius: 4px 16px 16px 16px; }

@@ -62,3 +62,4 @@ python rag/ingerir.py --pasta rag/corpus --nao-limpar          # ingere a versã
 | `areas-comuns-horarios.md` | Horário de funcionamento de cada área comum, com destaque para a confraria (8h às 22h) |
 | `provedores-internet.md` | Telefones dos provedores de internet parceiros (H+, Play Net, Netiz, VelozNet, Digital Telecom) |
 | `notas-fiscais-equipamentos.md` | Onde ficam as notas fiscais dos equipamentos (com o síndico) e o fornecedor da churrasqueira |
+| `multas-recurso.md` | Prazos e passos para recorrer de multa (Regimento, arts. 268 a 272) |

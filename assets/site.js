@@ -151,6 +151,11 @@
       document.querySelectorAll('[data-fin="' + chave + '"]').forEach(function (el) { el.textContent = valor; });
     }
     function renderDespesas(despesas) {
+      if (!despesas.length) {
+        document.getElementById("graficoDespesas").textContent = "As despesas deste mês ainda não foram lançadas.";
+        setFin("dem_despesas", "—"); setFin("dem_qtd", "Ainda não lançadas");
+        return;
+      }
       var maior = despesas.reduce(function (m, d) { return Math.max(m, d[2]); }, 0);
       var total = despesas.reduce(function (a, d) { return a + d[2]; }, 0);
       var grafico = document.getElementById("graficoDespesas");
@@ -168,6 +173,7 @@
           '</span></td><td class="num">' + brl(d[2]) + '</td><td class="num">' + (d[2] / total * 100).toFixed(1) + '%</td></tr>';
       }).join("") + '<tr><td><strong>Total</strong></td><td class="num"><strong>' + brl(total) + '</strong></td><td class="num">100,0%</td></tr>';
       setFin("dem_despesas", brl(total));
+      setFin("dem_qtd", despesas.length === 1 ? "1 lançamento" : "Soma de " + despesas.length + " lançamentos");
       setFin("eixo_meio", brl(maior / 2));
       setFin("eixo_maior", brl(maior));
       animarBarras(grafico);
@@ -181,6 +187,9 @@
         setFin("taxa_extra", brl(dados.taxa.extra));
         setFin("taxa_fundo", dados.taxa.fundo);
         setFin("taxa_investimentos", dados.taxa.investimentos);
+        setFin("mes", dados.mes);
+        setFin("observacao", dados.observacao || "");
+        setFin("saldo_em", dados.demonstrativo.saldo_em ? "Saldo em " + dados.demonstrativo.saldo_em.split("-").reverse().join("/") : "Saldo");
         setFin("dem_saldo", brl(dados.demonstrativo.saldo));
         setFin("dem_receita", brl(dados.demonstrativo.receita));
         setFin("dem_cftv", brl(dados.demonstrativo.cftv));
@@ -372,8 +381,8 @@
     },
     {
       chaves: ["multa", "penalidade", "advertencia", "recurso", "infracao"],
-      resposta: "<p>O procedimento é gradual:</p><ul><li><strong>1ª ocorrência:</strong> advertência por escrito</li><li><strong>Reincidência:</strong> multa de 50% a 400% da cota condominial, conforme a gravidade</li></ul><p>Cabe recurso, e o <strong>Conselho Consultivo</strong> tem 10 dias úteis para julgar.</p>",
-      fonte: "Regimento Interno · Art. 262"
+      resposta: "<p>O procedimento é gradual:</p><ul><li><strong>1ª ocorrência:</strong> advertência por escrito</li><li><strong>Reincidência:</strong> multa de 50% a 400% da cota condominial, conforme a gravidade, com direito de defesa</li></ul><p>Da multa, cabe recurso ao <strong>Conselho Consultivo</strong> em até <strong>5 dias úteis</strong> do recebimento, digitado, assinado e entregue ao Supervisor ou, na ausência dele, na portaria. O Conselho tem 10 dias para o parecer.</p>",
+      fonte: "Regimento Interno · Arts. 268 a 271"
     },
     {
       chaves: ["sindico", "síndico", "subsindico", "conselho", "gestao", "quem administra", "mandato"],
@@ -665,6 +674,43 @@
 
   var ICONE_FONTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h8L19 8v13.5H6V2.5Z"/><path d="M14 2.5V8h5"/></svg>';
 
+  // Botão de sinalizar: só aparece quando o servidor já tem onde guardar.
+  var SINALIZAR_ATIVO;
+  function sinalizarAtivo() {
+    if (!SINALIZAR_ATIVO) SINALIZAR_ATIVO = fetch("/api/ia/sinalizar").then(function (r) { return r.json(); })
+      .then(function (d) { return !!(d && d.ativo); }).catch(function () { return false; });
+    return SINALIZAR_ATIVO;
+  }
+  function oferecerSinalizar(bolha, pergunta, resposta) {
+    sinalizarAtivo().then(function (ativo) {
+      if (!ativo) return;
+      var caixa = document.createElement("div");
+      caixa.className = "sinalizar";
+      caixa.innerHTML = '<button type="button">Sinalizar resposta</button>';
+      bolha.appendChild(caixa);
+      caixa.firstChild.addEventListener("click", function () {
+        caixa.innerHTML = '<label>O que está errado? (opcional)<input type="text" maxlength="500"></label>' +
+          '<button type="button">Enviar</button><span role="status"></span>';
+        var campo = caixa.querySelector("input"), botao = caixa.querySelector("button"), aviso = caixa.querySelector("span");
+        campo.focus();
+        botao.scrollIntoView({ block: "nearest" });
+        botao.addEventListener("click", function () {
+          var cab = { "Content-Type": "application/json" }, tk = tokenSessao();
+          if (tk) cab["Authorization"] = "Bearer " + tk;
+          botao.disabled = true; aviso.textContent = "Enviando…";
+          fetch("/api/ia/sinalizar", { method: "POST", headers: cab,
+            body: JSON.stringify({ pergunta: pergunta, resposta: resposta, motivo: campo.value }) })
+            .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+            .catch(function () { return { ok: false, d: { mensagem: "Sem conexão. Tente de novo." } }; })
+            .then(function (r) {
+              if (r.ok) { caixa.textContent = "Obrigado. A gestão vai conferir esta resposta."; return; }
+              botao.disabled = false; aviso.textContent = r.d.mensagem || "Não foi possível enviar agora. Tente de novo.";
+            });
+        });
+      });
+    });
+  }
+
   function criarConversa(idCorpo, idForm, idEntrada, idSugestoes) {
     var corpo = document.getElementById(idCorpo);
     if (!corpo) return null;
@@ -720,6 +766,7 @@
         } else {
           bolha.innerHTML = SEM_RESPOSTA;
         }
+        if (!achado || !achado.limite) oferecerSinalizar(bolha, pergunta, achado && achado.resposta || SEM_RESPOSTA);
         rolar();
       });
     }

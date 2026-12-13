@@ -1,0 +1,87 @@
+name: Backup
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # todo dia, 03h17 em Brasilia
+  workflow_dispatch:
+    inputs:
+      storage:
+        description: "Copiar tambem os arquivos do Storage"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+      BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+    steps:
+      - name: Conferir segredos
+        id: segredos
+        run: |
+          faltam=""
+          [ -n "$BACKUP_SENHA" ] || faltam="$faltam BACKUP_SENHA"
+          [ -n "$BACKUP_DB_URL" ] || faltam="$faltam BACKUP_DB_URL"
+          if [ -z "$BACKUP_SENHA" ] || [ -z "$BACKUP_DB_URL" ]; then
+            echo "::warning title=Backup nao feito::Faltam os segredos:$faltam. Veja docs/BACKUP.md."
+            echo "pronto=nao" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "pronto=sim" >> "$GITHUB_OUTPUT"
+          # Storage: so se os dois segredos existirem, e no domingo ou quando pedido a mao
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_KEY" ] && \
+             { [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%u)" = "7" ] || \
+               [ "${{ github.event.inputs.storage }}" = "true" ]; }; then
+            echo "storage=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "storage=nao" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.segredos.outputs.pronto == 'sim'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        if: steps.segredos.outputs.storage == 'sim'
+        with:
+          node-version: 22
+
+      - name: Instalar o cliente do Postgres 17
+        if: steps.segredos.outputs.pronto == 'sim'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Copia do banco, cifrada
+        if: steps.segredos.outputs.pronto == 'sim'
+        run: |
+          /usr/lib/postgresql/17/bin/pg_dump --version
+          bash .github/backup/banco.sh copia
+
+      - name: Copia do Storage, cifrada
+        if: steps.segredos.outputs.storage == 'sim'
+        run: bash .github/backup/storage.sh copia
+
+      - name: Guardar
+        if: steps.segredos.outputs.pronto == 'sim'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: copia/*.gpg
+          if-no-files-found: error
+          retention-days: 30
