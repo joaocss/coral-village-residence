@@ -60,7 +60,7 @@
     </div>
     <button type="submit" id="btn">Entrar</button>
     <p class="erro" id="erro"></p>
-    <a class="link" id="esqueci">Esqueci minha senha</a>
+    <a class="link" id="esqueci">Primeiro acesso ou esqueci a senha</a>
     <a class="voltar" href="index.html">← Voltar ao site</a>
     <a class="voltar" id="instalar-app" href="#" style="display:none">Instalar o app neste aparelho</a>
   </form>
@@ -92,11 +92,11 @@
       erro.style.display = "none";
       if (modo === "login") {
         modo = "recuperar";
-        document.getElementById("titulo").textContent = "Recuperar senha";
-        document.getElementById("subtitulo").textContent = "Informe o e-mail do seu cadastro para receber o link de redefinição.";
+        document.getElementById("titulo").textContent = "Criar ou recuperar a senha";
+        document.getElementById("subtitulo").textContent = "Informe o e-mail do seu cadastro no condomínio. Você recebe um link para criar a senha.";
         document.getElementById("campo-senha").style.display = "none";
         senhaEl.required = false;
-        btn.textContent = "Enviar link de recuperação";
+        btn.textContent = "Enviar o link";
         this.textContent = "← Voltar ao login";
         emailEl.focus();
       } else {
@@ -106,7 +106,7 @@
         document.getElementById("campo-senha").style.display = "block";
         senhaEl.required = true;
         btn.textContent = "Entrar";
-        this.textContent = "Esqueci minha senha";
+        this.textContent = "Primeiro acesso ou esqueci a senha";
       }
     });
 
@@ -123,21 +123,21 @@
       } catch (e) { dados = { erro: "rede" }; }
       if (!dados || dados.existe === undefined) {
         mostrar("Não foi possível verificar agora. Tente novamente em instantes.", false);
-        btn.disabled = false; btn.textContent = "Enviar link de recuperação"; return;
+        btn.disabled = false; btn.textContent = "Enviar o link"; return;
       }
       if (!dados.existe) {
         mostrar("Não encontramos nenhum e-mail cadastrado com esse endereço. Fale com a administração.", false);
-        btn.disabled = false; btn.textContent = "Enviar link de recuperação"; return;
+        btn.disabled = false; btn.textContent = "Enviar o link"; return;
       }
       if (dados.ativo === false) {
         mostrar("Seu acesso está desativado. Fale com a administração.", false);
-        btn.disabled = false; btn.textContent = "Enviar link de recuperação"; return;
+        btn.disabled = false; btn.textContent = "Enviar o link"; return;
       }
       btn.textContent = "Enviando…";
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/definir-senha" });
-      btn.disabled = false; btn.textContent = "Enviar link de recuperação";
+      btn.disabled = false; btn.textContent = "Enviar o link";
       if (error) { mostrar("Não foi possível enviar o link agora. Tente novamente.", false); return; }
-      mostrar("Enviamos um link de redefinição para " + email + ". Verifique a caixa de entrada e o spam.", true);
+      mostrar("Enviamos um link para criar a senha para " + email + ". Verifique a caixa de entrada e o spam.", true);
     }
 
     form.addEventListener("submit", async function (e) {

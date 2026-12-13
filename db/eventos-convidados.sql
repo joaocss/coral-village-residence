@@ -5,6 +5,14 @@
 -- sem documento, e some com a mesma retencao dos visitantes. Prestador do evento (buffet,
 -- som, decoracao) continua no registro comum, com documento (Regimento, art. 11).
 
+-- Sem os recorrentes, as funcoes redefinidas aqui quebrariam o registro de visitas.
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public'
+                  and table_name = 'visitas' and column_name = 'recorrente_id') then
+    raise exception 'Rode antes db/visitas-recorrentes.sql. Nada foi alterado.';
+  end if;
+end $$;
+
 -- 1. Quantos convidados cada area aceita. Vazio = sem limite proprio; 0 = nao recebe evento.
 -- Os limites do Regimento entram so na criacao da coluna: rodar de novo nao desfaz o que a
 -- gestao ajustou em Areas & reservas. Churrasqueira 11 pessoas com o morador (art. 185),

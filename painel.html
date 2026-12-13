@@ -264,6 +264,16 @@
         <div id="vinc-resultado" class="msg" style="white-space:pre-line"></div>
       </div>
 
+      <!-- Ativar logins sem enviar e-mail (síndico, subsíndico e superadmin) -->
+      <div class="cartao" id="al-wrap" style="display:none;margin-bottom:16px">
+        <h2 style="font-size:17px;margin:0 0 4px">Logins dos moradores</h2>
+        <p class="sub" style="margin:0 0 12px">Ative o acesso de quem está no cadastro <strong>sem enviar e-mail</strong>. Para entrar, o morador abre o portal,
+          toca em <strong>Primeiro acesso ou esqueci a senha</strong>, informa o e-mail do cadastro e cria a senha.</p>
+        <button type="button" class="acao vs-btn" id="al-ver">Conferir logins</button>
+        <p class="msg" id="al-msg" role="status"></p>
+        <div id="al-resultado"></div>
+      </div>
+
       <div class="cartao">
         <div class="linha-form">
           <div class="campo"><label for="filtro-bloco">Bloco</label><select id="filtro-bloco"></select></div>
@@ -2415,6 +2425,10 @@
       $("bm-nome").addEventListener("input", buscarMoradores);
       $("bm-tipo").addEventListener("change", buscarMoradores);
       $("imp-arquivo").addEventListener("change", previaImportacao);
+      if (["sindico", "subsindico", "superadmin"].indexOf(PERFIL.papel) > -1) {
+        $("al-wrap").style.display = "block";
+        $("al-ver").addEventListener("click", function () { alConferir(); });
+      }
       if ($("vinc-ver")) $("vinc-ver").addEventListener("click", function () { vincularLogins(false); });
       if ($("vinc-aplicar")) $("vinc-aplicar").addEventListener("click", function () { vincularLogins(true); });
       $("imp-confirmar").addEventListener("click", confirmarImportacao);
@@ -2663,6 +2677,84 @@
       msg.textContent = IMP_VALIDAS.length + " morador(es) importado(s) com sucesso."; msg.className = "msg ok";
       IMP_VALIDAS = []; $("imp-arquivo").value = ""; $("imp-previa").innerHTML = ""; $("imp-confirmar").style.display = "none";
       if ($("unidade").value) carregarMoradores();
+    }
+
+    // ---- Ativar logins sem enviar e-mail ----
+    // As escolhas ficam guardadas neste aparelho: quem foi desmarcado porque aluga não pode
+    // voltar marcado na conferência seguinte.
+    var AL_DADOS = null, AL_MARCADOS = {}, AL_ESCOLHA = {}, AL_BLOCO = "";
+    try { AL_ESCOLHA = JSON.parse(localStorage.getItem("cv-logins-escolha")) || {}; } catch (e) {}
+    function alMarcar(id, v) {
+      if (v) AL_MARCADOS[id] = true; else delete AL_MARCADOS[id];
+      AL_ESCOLHA[id] = v;
+    }
+    function alGuardar() { try { localStorage.setItem("cv-logins-escolha", JSON.stringify(AL_ESCOLHA)); } catch (e) {} }
+    async function alApi(corpo) { try { return await api("/api/admin/ativar-moradores", "POST", corpo); } catch (e) { return { ok: false }; } }
+    async function alConferir() {
+      $("al-ver").disabled = true; vsMsg("al-msg", "Conferindo…");
+      const r = await alApi({});
+      $("al-ver").disabled = false;
+      if (!r.ok) { vsMsg("al-msg", "Não foi possível conferir: " + ((r.dados && r.dados.erro) || "falha de rede") + ".", "err"); return false; }
+      AL_DADOS = r.dados; AL_MARCADOS = {};
+      AL_DADOS.ativar.forEach(function (m) { if (m.aviso ? AL_ESCOLHA[m.id] === true : AL_ESCOLHA[m.id] !== false) AL_MARCADOS[m.id] = true; });
+      vsMsg("al-msg", ""); alRender(AL_DADOS.ativar.some(function (m) { return m.bloco === AL_BLOCO; }) ? AL_BLOCO : "");
+      return true;
+    }
+    function alDoBloco(bloco) { return AL_DADOS.ativar.filter(function (m) { return !bloco || m.bloco === bloco; }); }
+    function alRender(bloco) {
+      AL_BLOCO = bloco;
+      const d = AL_DADOS, lista = alDoBloco(bloco);
+      const grupo = function (titulo, itens, ajuda) {
+        return !itens.length ? "" : '<details style="margin-top:10px"><summary style="cursor:pointer;min-height:40px;padding:8px 0;font-weight:600">' + titulo + " (" + itens.length + ")</summary>" +
+          (ajuda ? '<p class="sub" style="margin:0 0 6px">' + ajuda + "</p>" : "") + itens.map(function (m) {
+            return '<div class="vs-item"><div class="vs-dados"><b>' + esc(m.nome) + "</b>" + esc(m.unidade) + (m.email ? ", " + esc(m.email) : "") + (m.motivo ? "<br>" + esc(m.motivo) : "") + "</div></div>"; }).join("") + "</details>"; };
+      const blocos = Array.from(new Set(d.ativar.map(function (m) { return m.bloco; }))).filter(Boolean).sort();
+      $("al-resultado").innerHTML = '<p style="margin:0 0 10px"><strong>' + d.ativos.length + "</strong> já ativos, <strong>" + d.ativar.length + "</strong> prontos para ativar, <strong>" +
+        (d.conferir.length + d.sem_email.length + d.desativados.length) + "</strong> para resolver à parte.</p>" +
+        (d.ativar.length ? '<div class="campo"><label for="al-bloco">Bloco</label><select id="al-bloco"><option value="">Todos</option>' + blocos.map(function (b) {
+          return '<option value="' + esc(b) + '"' + (b === bloco ? " selected" : "") + ">" + esc(b) + "</option>"; }).join("") + "</select></div>" +
+          '<div class="vs-opcoes" style="margin-bottom:8px"><button type="button" id="al-todos">Marcar todos</button><button type="button" id="al-nenhum">Desmarcar todos</button></div>' +
+          '<p class="vs-aviso">Desmarque quem aluga o apartamento: com o acesso ativo, o proprietário vê as encomendas e as visitas da unidade e pode liberar pessoas.' +
+            (lista.some(function (m) { return m.aviso; }) ? " Os cadastros com observação só são marcados um a um." : "") + "</p>" +
+          '<div id="al-lista" style="max-height:420px;overflow:auto;border:1px solid var(--linha);border-radius:10px;padding:0 12px">' + lista.map(function (m) {
+            return '<div class="vs-item"><label class="vs-check" style="flex:1;min-width:0"><input type="checkbox" data-alid="' + m.id + '"' + (AL_MARCADOS[m.id] ? " checked" : "") + '><span class="vs-dados"><b>' + esc(m.nome) + "</b>" +
+              esc(m.unidade) + ", " + esc(m.email) + (m.aviso ? "<br><strong>" + esc(m.aviso) + "</strong>" : "") + "</span></label></div>"; }).join("") + "</div>" +
+          '<button type="button" class="acao vs-btn" id="al-ativar" style="margin-top:12px"></button>' : "") +
+        grupo("Precisam de conferência", d.conferir, "Corrija o cadastro e confira de novo.") +
+        grupo("Sem e-mail no cadastro", d.sem_email, "Inclua o e-mail no cadastro para poder ativar.") +
+        grupo("Desativados pela gestão", d.desativados, "Continuam bloqueados. Para liberar, use Logins e papéis.") +
+        grupo("Já ativos", d.ativos, "");
+      if (!d.ativar.length) return;
+      $("al-bloco").addEventListener("change", function () { alRender(this.value); $("al-bloco").focus(); });
+      const marcar = function (v) { lista.forEach(function (m) { if (!v || !m.aviso) alMarcar(m.id, v); }); alGuardar();
+        $("al-lista").querySelectorAll("input").forEach(function (i) { i.checked = !!AL_MARCADOS[i.dataset.alid]; }); alContar(bloco); };
+      $("al-todos").addEventListener("click", function () { marcar(true); });
+      $("al-nenhum").addEventListener("click", function () { marcar(false); });
+      $("al-lista").addEventListener("change", function (e) { alMarcar(e.target.dataset.alid, e.target.checked); alGuardar(); alContar(bloco); });
+      $("al-ativar").addEventListener("click", function () { alAtivar(bloco); });
+      alContar(bloco);
+    }
+    // Só conta e ativa o que está no bloco escolhido: o resto não aparece na tela.
+    function alEscolhidos(bloco) { return alDoBloco(bloco).filter(function (m) { return AL_MARCADOS[m.id]; }); }
+    function alContar(bloco) { const n = alEscolhidos(bloco).length; $("al-ativar").disabled = !n; $("al-ativar").textContent = n ? "Ativar " + n + (n === 1 ? " login" : " logins") + " sem enviar e-mail" : "Nenhum login marcado"; }
+    async function alAtivar(bloco) {
+      const escolhidos = alEscolhidos(bloco), falhas = [], obs = escolhidos.filter(function (m) { return m.aviso; }).length;
+      const ids = escolhidos.map(function (m) { return { id: m.id, email: m.email }; });
+      if (!ids.length || !confirm("Ativar " + ids.length + (ids.length === 1 ? " login" : " logins") + (bloco ? " do bloco " + bloco : "") + "? Nenhum e-mail será enviado." +
+        (obs ? " Atenção: " + obs + (obs === 1 ? " cadastro tem" : " cadastros têm") + " observação. Confira antes." : ""))) return;
+      let feitos = 0, parou = "";
+      $("al-ver").disabled = true; $("al-resultado").querySelectorAll("button,input,select").forEach(function (x) { x.disabled = true; });
+      for (let i = 0; i < ids.length && !parou; i += 10) {
+        vsMsg("al-msg", "Ativando… " + feitos + " de " + ids.length + ". Não feche esta tela.");
+        const r = await alApi({ itens: ids.slice(i, i + 10) });
+        if (!r.ok) { parou = (r.dados && r.dados.erro) || "falha de rede"; break; }
+        feitos += r.dados.ativados; falhas.push.apply(falhas, r.dados.falhas);
+      }
+      const ok = await alConferir();
+      if (!ok) { $("al-resultado").innerHTML = ""; }
+      vsMsg("al-msg", feitos + (feitos === 1 ? " login ativado" : " logins ativados") + " sem enviar e-mail." + (parou ? " Parou antes do fim (" + parou + "): toque em Conferir logins e continue de onde parou." : "") +
+        (falhas.length ? " Não ativados: " + falhas.map(function (f) { return f.nome + " (" + f.motivo + ")"; }).join("; ") + "." : ""), parou || falhas.length ? "err" : "ok");
+      $("al-msg").scrollIntoView({ block: "center" });
     }
 
     async function vincularLogins(aplicar) {

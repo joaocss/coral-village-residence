@@ -179,6 +179,7 @@ envio de e-mail. Rotas:
 | Contratos | `/api/contratos/{ingerir,chat}` | POST | Indexa/consulta contratos no RAG (nível `contrato`) | gestão |
 | Base IA | `/api/ia/{ingerir,documentos,excluir,chat}` | GET/POST | Base de conhecimento incremental da gestão | gestão |
 | Monitoramento | `/api/monitor/{acesso,dados}` | POST/GET | Loga acesso / agrega o dashboard | acesso: autenticado · dados: gestão |
+| Logins | `/api/admin/ativar-moradores` | POST | Sem `itens`, mostra a situação do login de cada morador; com `itens` (`id` e `email`, até 10), cria o acesso e liga ao cadastro **sem enviar e-mail** | síndico/subsíndico/superadmin |
 | Senha | `/api/senha/existe` | POST | "Esqueci a senha" — verifica e-mail cadastrado | Público |
 | WhatsApp | `/api/whatsapp`, `/api/whatsapp/{testar,assinar,assinar-campo}` | GET/POST | Webhook + utilitários (protótipo) | webhook: Meta · resto: síndico |
 | Legado | `/documentos/*` | GET | **Redireciona 302** para `documentos.html` | — |

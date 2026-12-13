@@ -76,7 +76,11 @@ Três etapas. A primeira está pronta para publicar; as outras duas ainda não c
    - "Entrega" saiu do formulário do morador (art. 13).
    - Cada unidade tem um evento por área e horário. Reserva recusada ou cancelada não bloqueia a entrada: a portaria vê o aviso e confirma com a administração.
    - O evento não cria reserva. Área sem reserva no portal aparece com aviso para a portaria (o art. 127 manda reservar o salão pelo aplicativo da administradora).
-2. **Ativar os logins de todos os moradores sem enviar e-mail** (pedido do João em 13/12; substitui o login facilitado). Um botão na aba Moradores confere a situação e cria os acessos que faltam; o morador cria a senha em Entrar > Esqueci minha senha. Quem já está ativo não muda; login desativado pela gestão aparece separado; proprietário que aluga pode ser desmarcado, porque veria as visitas do inquilino.
+2. **Logins dos moradores sem enviar e-mail** (pedido do João em 13/12; substitui o login facilitado). Feito no cartão "Logins dos moradores", na aba Moradores.
+   - Conferir mostra já ativos, prontos para ativar, sem e-mail, a conferir (e-mail repetido, escrito errado ou de login de outra unidade) e desativados pela gestão.
+   - Vêm desmarcados os cadastros de inquilino e dependente e os proprietários de unidade com inquilino cadastrado, e quem já teve o login excluído. As escolhas ficam guardadas no aparelho. Como a planilha só tem proprietários, quem aluga precisa ser desmarcado pela gestão.
+   - Login ativo passa a receber o e-mail de visita quando a portaria não escolhe o morador. O comunicado por e-mail já usa o cadastro, com ou sem login.
+   - Começar por um morador só e ir do "Primeiro acesso ou esqueci a senha" até o painel. Orientar um bloco por vez (limite de e-mails do Supabase e do Resend).
 3. **Recorrente pelo morador**: cadastrar e encerrar pelo portal.
 
 A branch local `reformulacao-etapas-1-2` ainda não conhece `eventos` e `convidados`: incluir as duas no isolamento por condomínio antes de publicá-la.

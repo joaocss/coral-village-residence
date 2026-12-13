@@ -1240,6 +1240,76 @@ function gerarSenha() {
   return s;
 }
 
+// Le a tabela inteira: o PostgREST corta em 1000 linhas por pedido.
+async function sbTudo(env, caminho) {
+  const linhas = [];
+  for (let de = 0; de < 10000; de += 1000) {
+    const parte = await sbGet(env, caminho + "&order=id&limit=1000&offset=" + de);
+    linhas.push.apply(linhas, parte);
+    if (parte.length < 1000) break;
+  }
+  return linhas;
+}
+const RE_EMAIL = /^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]{2,}$/;
+
+// Situacao do login de cada morador do cadastro. So entra em "ativar" quem tem um e-mail
+// que aparece uma unica vez: com e-mail repetido nao da para saber de quem e o acesso.
+async function situacaoDosLogins(env) {
+  const r = await Promise.all([
+    sbTudo(env, "moradores?select=id,nome,email,tipo,unidade_id,user_id,unidades(identificador,bloco_nome)"),
+    sbTudo(env, "perfis?select=id,email,papel,unidade_id,ativo")]);
+  const moradores = r[0], perfis = r[1], porId = {}, porEmail = {}, quantos = {}, comInquilino = {};
+  const limpo = function (e) { return String(e || "").trim().toLowerCase(); };
+  perfis.forEach(function (p) { porId[p.id] = p; const e = limpo(p.email); if (e && (!porEmail[e] || p.ativo)) porEmail[e] = p; });
+  moradores.forEach(function (m) {
+    const e = limpo(m.email); if (e) quantos[e] = (quantos[e] || 0) + 1;
+    if (m.tipo === "inquilino") comInquilino[m.unidade_id] = true;
+  });
+  const s = { ativos: [], ativar: [], desativados: [], sem_email: [], conferir: [] };
+  moradores.forEach(function (m) {
+    const email = limpo(m.email), p = porId[m.user_id] || porEmail[email], u = m.unidades || {};
+    const item = { id: m.id, nome: m.nome, email: email, tipo: m.tipo, unidade: u.identificador || "Sem unidade", bloco: u.bloco_nome || "", unidade_id: m.unidade_id, user_id: m.user_id };
+    if (p && !p.ativo) return s.desativados.push(item);
+    if (p && (p.papel !== "morador" || p.unidade_id === m.unidade_id)) return s.ativos.push(item);
+    if (p) { item.motivo = "o e-mail já é de um login de outra unidade"; return s.conferir.push(item); }
+    if (!email) return s.sem_email.push(item);
+    if (!RE_EMAIL.test(email)) { item.motivo = "e-mail escrito errado"; return s.conferir.push(item); }
+    if (quantos[email] > 1) { item.motivo = "o mesmo e-mail está em mais de um cadastro"; return s.conferir.push(item); }
+    if (!m.unidade_id) { item.motivo = "cadastro sem unidade"; return s.conferir.push(item); }
+    // Vem desmarcado: o dono que aluga veria as visitas do inquilino, e inquilino e
+    // dependente podem ter sido cadastrados por outro morador, com qualquer e-mail.
+    item.aviso = m.user_id ? "o login anterior foi excluído" : m.tipo !== "proprietario" ? "cadastro de " + m.tipo + ", confira o e-mail" : comInquilino[m.unidade_id] ? "a unidade tem inquilino" : "";
+    s.ativar.push(item);
+  });
+  return s;
+}
+
+// Cria o acesso sem nenhum e-mail: a senha e aleatoria e ninguem a ve. A pessoa cria a dela
+// em Entrar > Primeiro acesso ou esqueci a senha.
+async function ativarMorador(env, m) {
+  const cab = cabecalhoServico(env), base = env.SUPABASE_URL;
+  const cr = await fetch(base + "/auth/v1/admin/users", { method: "POST", headers: cab,
+    body: JSON.stringify({ email: m.email, password: gerarSenha() + gerarSenha() + gerarSenha() + "-aA7", email_confirm: true, user_metadata: { nome: m.nome } }) });
+  const cj = await cr.json().catch(function () { return {}; });
+  if (!cr.ok || !cj.id) {
+    const t = String(cj.msg || cj.error_description || cj.error || "");
+    return /registered|already|exists/i.test(t) || cj.error_code === "email_exists"
+      ? "já existe uma conta com esse e-mail sem perfil no portal" : "o Supabase recusou: " + (t || cr.status);
+  }
+  const pr = await fetch(base + "/rest/v1/perfis", { method: "POST", headers: Object.assign({}, cab, { Prefer: "return=minimal" }),
+    body: JSON.stringify({ id: cj.id, nome: m.nome, email: m.email, papel: "morador", unidade_id: m.unidade_id, ativo: true }) });
+  if (!pr.ok) {
+    // Conta sem perfil travaria a proxima tentativa.
+    const dl = await fetch(base + "/auth/v1/admin/users/" + cj.id, { method: "DELETE", headers: cab }).catch(function () { return { ok: false }; });
+    return "não foi possível salvar o perfil" + (dl.ok ? "" : "; apague a conta desse e-mail no Supabase antes de tentar de novo");
+  }
+  // O cadastro pode ainda apontar para um login que a gestao excluiu: troca pelo novo.
+  const li = await fetch(base + "/rest/v1/moradores?select=id&id=eq." + m.id + "&user_id=" + (m.user_id ? "eq." + m.user_id : "is.null"), { method: "PATCH",
+    headers: Object.assign({}, cab, { Prefer: "return=representation" }), body: JSON.stringify({ user_id: cj.id }) });
+  const ligados = li.ok ? await li.json().catch(function () { return []; }) : [];
+  return ligados.length ? "" : "login criado, mas não ligado ao cadastro: use Ver logins para ligar";
+}
+
 async function tratarAdmin(request, env, url) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   const gestor = await exigirAdmin(request, env);
@@ -1336,6 +1406,30 @@ async function tratarAdmin(request, env, url) {
     const pr = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?id=eq." + b.id, { method: "DELETE", headers: cabecalhoServico(env) });
     await apagarPushDoUsuario(env, b.id);
     return responderJson({ ok: pr.ok }, pr.ok ? 200 : 500, origem);
+  }
+
+  // Sem "itens" so mostra a situacao; com "itens" ativa ate 10 por vez (limite de chamadas do Worker).
+  if (url.pathname === "/api/admin/ativar-moradores" && request.method === "POST") {
+    let b; try { b = await request.json(); } catch (e) { b = {}; }
+    const s = await situacaoDosLogins(env);
+    if (!b || b.itens === undefined) return responderJson(Object.assign({ ok: true }, s), 200, origem);
+    if (!Array.isArray(b.itens) || !b.itens.length || b.itens.length > 10) return responderJson({ erro: "envie de 1 a 10 moradores por vez" }, 400, origem);
+    const pedidos = new Map(b.itens.map(function (i) { return [Number(i && i.id), String((i && i.email) || "")]; })), falhas = [], feitos = [];
+    for (const par of pedidos) {
+      // Vale a situacao de agora, e so com o e-mail que a gestao viu na tela: o morador
+      // pode ter trocado o e-mail de um dependente depois da conferencia.
+      const id = par[0], m = s.ativar.find(function (x) { return x.id === id && x.email === par[1]; });
+      const erro = m ? await ativarMorador(env, m).catch(function () { return "falha de rede"; }) : "a situação mudou: confira de novo";
+      if (!erro) feitos.push(id); else falhas.push({ id: id, nome: m ? m.nome : "Cadastro nº " + id, motivo: erro });
+    }
+    const ativados = feitos.length;
+    if (ativados) {
+      try {
+        await sbPost(env, "auditoria", { acao: "registrar", entidade: "login", ator_id: gestor.id, ator_nome: gestor.email || null, papel: gestor.papel,
+          descricao: ativados + (ativados === 1 ? " login de morador ativado" : " logins de morador ativados") + " sem envio de e-mail. Cadastros nº " + feitos.join(", ") }, "return=minimal");
+      } catch (e) { console.log("[ativar] auditoria: " + (e && e.message)); }
+    }
+    return responderJson({ ok: true, ativados: ativados, falhas: falhas }, 200, origem);
   }
 
   // Liga cada login de morador ao cadastro da unidade pelo e-mail. Sem "aplicar"
@@ -2004,6 +2098,10 @@ async function tratarCadastroSolicitar(request, env) {
     const ok = await verificarTurnstile(env, b.turnstileToken, request.headers.get("cf-connecting-ip"));
     if (!ok) return responderJson({ erro: "turnstile", turnstile: true, mensagem: "Não consegui validar que você não é um robô. Recarregue a página e tente de novo." }, 403, origem);
   }
+
+  // Com os logins ativados pela gestao, quem pede cadastro muitas vezes ja tem acesso.
+  if ((await perfisDoEmail(env, email)).some(function (p) { return p.ativo !== false; }))
+    return responderJson({ erro: "Este e-mail já tem acesso ao portal. Abra “Entrar” e toque em “Primeiro acesso ou esqueci a senha” para criar a sua senha." }, 400, origem);
 
   // Resolve a unidade pelo bloco + número.
   let unidadeId = null;
@@ -2765,6 +2863,15 @@ async function tratarOcorrenciaNotificar(request, env) {
 // Verifica se existe um login (perfil) com o e-mail informado — usado pelo
 // fluxo "esqueci minha senha" para dizer se há e-mail cadastrado. O envio do
 // link é feito no cliente (resetPasswordForEmail). Endpoint público.
+async function perfisDoEmail(env, email) {
+  if (/[*%,()\s]/.test(email)) return [];
+  const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?select=ativo,email&email=ilike." + encodeURIComponent(email),
+    { headers: cabecalhoServico(env) });
+  // O "_" ainda casa qualquer caractere no ilike: confirma a igualdade aqui.
+  return (r.ok ? await r.json() : []).filter(function (p) {
+    return String(p.email || "").trim().toLowerCase() === email;
+  });
+}
 async function tratarSenhaExiste(request, env) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return responderJson({ erro: "backend não configurado" }, 500, origem);
@@ -2775,12 +2882,7 @@ async function tratarSenhaExiste(request, env) {
     return responderJson({ erro: "informe um e-mail válido" }, 400, origem);
   if (!(await dentroDoLimite(env, request, "senha")))
     return responderJson({ erro: "limite", mensagem: "Muitas tentativas. Aguarde um minuto e tente de novo." }, 429, origem);
-  const r = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?select=ativo,email&email=ilike." + encodeURIComponent(email),
-    { headers: cabecalhoServico(env) });
-  // O "_" ainda casa qualquer caractere no ilike: confirma a igualdade aqui.
-  const linhas = (r.ok ? await r.json() : []).filter(function (p) {
-    return String(p.email || "").trim().toLowerCase() === email;
-  });
+  const linhas = await perfisDoEmail(env, email);
   if (!linhas.length) return responderJson({ existe: false }, 200, origem);
   const algumAtivo = linhas.some(function (p) { return p.ativo !== false; });
   return responderJson({ existe: true, ativo: algumAtivo }, 200, origem);

@@ -36,7 +36,7 @@ MANUAL_MORADOR = topo_pagina(
     <h2>Entrar e instalar o app</h2>
 """ + _passos([
     "Acesse <strong>Entrar</strong> no topo do site e use seu e-mail e senha.",
-    "No primeiro acesso, você recebe um convite por e-mail para <strong>definir a senha</strong>.",
+    "No primeiro acesso, toque em <strong>Primeiro acesso ou esqueci a senha</strong>, informe o e-mail do seu cadastro no condomínio e abra o link que chega nele para <strong>criar a senha</strong>.",
     "No celular, toque em <strong>“Adicionar à tela de início”</strong> (menu do navegador) para instalar o app.",
     "Dentro do painel, toque em <strong>🔔 Ativar avisos</strong> para receber notificações de comunicados e reservas.",
 ]) + """
@@ -127,6 +127,8 @@ MANUAL_GESTAO = topo_pagina(
         "Adicionar morador com nome, unidade e contato.",
         "Anexar <strong>foto</strong> (arquivo ou câmera) — exige marcar o <strong>consentimento LGPD</strong>.",
         "Importar em massa por planilha (.xlsx/.csv).",
+        "Ativar os acessos em <strong>Logins dos moradores</strong> (síndico e subsíndico): tocar em Conferir logins, desmarcar quem aluga o apartamento e ativar. <strong>Nenhum e-mail é enviado</strong>.",
+        "Orientar o morador a abrir o portal e tocar em <strong>Primeiro acesso ou esqueci a senha</strong>. Melhor avisar um bloco por vez, porque o envio de e-mails tem limite.",
     ]),
     _card("calendario", "Aprovar reservas", [
         "Ver as solicitações e <strong>aprovar/recusar</strong> (recusa pede motivo).",
