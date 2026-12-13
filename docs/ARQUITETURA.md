@@ -323,6 +323,8 @@ db/visitas-correcoes.sql     # antes e depois das correções; redefine a reten�
 db/visitas-plantao.sql       # conferência de visitantes na troca de plantão
 db/visitas-recorrentes.sql   # visitantes recorrentes; redefine a retenção e visitas_apos
 db/eventos-convidados.sql    # festas com lista e autorização com período; redefine de novo as duas, rode por último
+db/melhorias-ciclo-1.sql     # trava de reserva, auditoria por gatilho, papéis do supervisor; rode por último
+                             # e de novo sempre que reaplicar um arquivo anterior
 ```
 
 **Testes do banco:** `bash db/testes/rodar.sh` sobe um Postgres do Supabase descartável no

@@ -57,6 +57,9 @@ async function trocar(arquivo, de, para) {
 // O jcenter foi desativado; o modelo do Bubblewrap ainda aponta para ele.
 await trocar('build.gradle', 'jcenter()', 'mavenCentral()');
 
+// O login mora no Chrome, mas o app nao deve entrar em backup automatico do aparelho.
+await trocar('app/src/main/AndroidManifest.xml', 'android:allowBackup="true"', 'android:allowBackup="false"');
+
 // A biblioteca cria um atalho "Site Settings", em ingles, que tira o do Coral Assist do menu.
 // enableSiteSettingsShortcut=false nao serve: o app fecha ao abrir (androidbrowserhelper 2.8.0).
 const abertura = `app/src/main/java/${manifesto.packageId.replaceAll('.', '/')}/LauncherActivity.java`;

@@ -1,6 +1,7 @@
 # Arquivos que NÃO devem ser servidos como site (só o site estático vai para o ar).
 .git
 .github
+.claude
 src
 functions
 rag

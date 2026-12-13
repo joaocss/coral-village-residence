@@ -2,12 +2,12 @@
 // Faz o app instalável funcionar: cacheia a "casca" (abre rápido/offline no básico),
 // nunca cacheia a API, e recebe as notificações push (etapa 2).
 // Trocar a versao limpa o cache antigo de quem ja tem o app instalado.
-const CACHE = "coral-v6";
+const CACHE = "coral-v7";
 // Enderecos sem extensao: o site redireciona /painel.html para /painel, e uma
 // resposta redirecionada guardada no cache nao serve para navegacao offline.
 const SHELL = [
   "/", "/entrar", "/painel", "/definir-senha", "/offline",
-  "/estilo.css", "/assets/site.js", "/assets/config.js", "/assets/moradores.js", "/assets/convidados.js", "/manifest.json",
+  "/estilo.css", "/assets/site.js", "/assets/config.js", "/assets/vendor/supabase.js", "/assets/moradores.js", "/assets/convidados.js", "/manifest.json",
   "/logo-simbolo.svg", "/favicon.svg", "/icon-192.png"
 ];
 
@@ -66,17 +66,29 @@ self.addEventListener("push", function (e) {
   const title = d.title || "Coral Village Residence";
   const options = {
     body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png",
-    data: { url: d.url || "/painel.html" }, tag: d.tag || undefined, renotify: !!d.tag
+    data: { url: d.url || "/painel" }, tag: d.tag || undefined, renotify: !!d.tag
   };
   e.waitUntil(self.registration.showNotification(title, options));
 });
 
+// O site redireciona /painel.html para /painel: compara so o caminho, sem .html.
+function semHtml(u) { return u.pathname.replace(/\.html$/, ""); }
+
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
-  const alvo = (e.notification.data && e.notification.data.url) || "/painel.html";
+  const bruto = (e.notification.data && e.notification.data.url) || "/painel";
+  const destino = new URL(bruto, self.location.origin);
+  const alvo = semHtml(destino) + destino.search + destino.hash;
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (lista) {
     for (var i = 0; i < lista.length; i++) {
-      if (lista[i].url.indexOf(alvo) > -1 && "focus" in lista[i]) return lista[i].focus();
+      const c = lista[i];
+      if (semHtml(new URL(c.url)) === semHtml(destino) && "focus" in c) {
+        return c.focus().then(function (janela) {
+          // Sem # nem ?, navegar recarregaria a pagina e apagaria o que a pessoa digitava.
+          if (!destino.hash && !destino.search) return undefined;
+          return janela && janela.navigate ? janela.navigate(alvo).catch(function () {}) : undefined;
+        });
+      }
     }
     if (clients.openWindow) return clients.openWindow(alvo);
   }));

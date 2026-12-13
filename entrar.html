@@ -42,6 +42,9 @@
   .voltar { display:block; text-align:center; margin-top:18px; font-size:13px; color:var(--suave); text-decoration:none; }
   .link { display:block; text-align:center; margin-top:14px; font-size:13px; color:var(--coral);
     font-weight:600; text-decoration:none; cursor:pointer; }
+  /* Botao com cara de link: desfaz o estilo do botao principal. */
+  button.link { width:100%; padding:0; background:none; border:none; border-radius:4px; font-family:inherit; }
+  button.link:focus-visible { outline:2px solid var(--coral); outline-offset:3px; }
 </style>
 </head>
 <body>
@@ -59,8 +62,8 @@
       <input id="senha" type="password" autocomplete="current-password" required>
     </div>
     <button type="submit" id="btn">Entrar</button>
-    <p class="erro" id="erro"></p>
-    <a class="link" id="esqueci">Primeiro acesso ou esqueci a senha</a>
+    <p class="erro" id="erro" role="alert"></p>
+    <button type="button" class="link" id="esqueci">Primeiro acesso ou esqueci a senha</button>
     <a class="voltar" href="index.html">← Voltar ao site</a>
     <a class="voltar" id="instalar-app" href="#" style="display:none">Instalar o app neste aparelho</a>
   </form>
@@ -150,7 +153,10 @@
         password: senhaEl.value
       });
       if (error) {
-        mostrar("E-mail ou senha incorretos.", false);
+        // Sem status, o pedido nem chegou ao servidor: não é senha errada.
+        mostrar(error.status === 400 ? "E-mail ou senha incorretos."
+          : error.status === 429 ? "Muitas tentativas seguidas. Espere alguns minutos e tente de novo."
+          : "Não foi possível entrar agora. Confira a conexão e tente de novo.", false);
         btn.disabled = false; btn.textContent = "Entrar";
       } else {
         location.replace("painel.html");

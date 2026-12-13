@@ -1,7 +1,12 @@
 # Cabecalhos aplicados pela Cloudflare a todos os arquivos do site (HTML, CSS, imagens).
 # Os arquivos estaticos nao passam pelo codigo do Worker, entao a protecao fica aqui.
+# A politica de script ainda esta em modo de relato (Report-Only): so acusa no console.
+# Vira bloqueio depois de uma rodada em homologacao sem violacao. Mesma lista em src/index.js.
 /*
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.web3forms.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'

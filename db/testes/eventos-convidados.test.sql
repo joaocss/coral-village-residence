@@ -15,7 +15,7 @@ insert into perfis (id, email, nome, papel, unidade_id, ativo) values
 insert into areas_comuns (id, nome, max_convidados) values (9701, 'Churrasqueira T', 3), (9702, 'Piscina T', 0), (9703, 'Salao T', null);
 insert into reservas (id, area_id, unidade_id, data, status) values
   (9711, 9701, 1, (now() at time zone 'America/Maceio')::date, 'confirmada'),
-  (9712, 9701, 2, (now() at time zone 'America/Maceio')::date, 'confirmada'),
+  (9712, 9701, 2, (now() at time zone 'America/Maceio')::date, 'solicitada'),
   (9713, 9701, 1, (now() at time zone 'America/Maceio')::date, 'recusada');
 
 create temp table marca (chave text primary key, id bigint);

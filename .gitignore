@@ -47,6 +47,11 @@ app-android/saida/
 *.aab
 *.apk
 
+# Agentes do Claude Code (o resto de .claude fica de fora)
+!/.claude/
+/.claude/*
+!/.claude/agents/
+
 # Logo e ícones
 !/logo*.svg
 !/logo.png

@@ -53,7 +53,7 @@ MANUAL_MORADOR = topo_pagina(
         "Acompanhar se a reserva foi <strong>aprovada</strong> ou recusada (você recebe e-mail).",
     ]),
     _card("chat", "Enquetes", [
-        "Votar nas enquetes abertas — <strong>seu voto é secreto</strong>.",
+        "Votar nas enquetes abertas. É uma <strong>consulta de opinião</strong>: cada login vota uma vez e o resultado não substitui a assembleia.",
         "A apuração é feita pela administração; você só confirma que já votou.",
     ]),
     _card("ferramenta", "Chamados", [

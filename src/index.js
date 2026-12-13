@@ -691,28 +691,30 @@ async function sbPost(env, caminho, corpo, prefer) {
   return prefer === "return=minimal" ? null : await r.json();
 }
 
-// Localiza o documento pelo título (case-insensitive) ou cria um novo.
-// O nível decide quem recebe os trechos no Coral Assist; reenviar o arquivo
-// com outro nível só troca o nível.
+// Localiza o documento pelo título (sem diferenciar maiúsculas) ou cria um novo.
+// O nível só muda depois que o texto novo for aceito (trocarNivelDocumentoIa):
+// antes, um arquivo escaneado que falhava deixava o texto antigo já liberado.
 async function acharOuCriarDocumentoIa(env, titulo, categoria, nivel) {
-  const q = "ia_documentos?select=id,id_versao_ativa,nivel_acesso&excluido_em=is.null&titulo=ilike." +
+  const q = "ia_documentos?select=id,titulo,id_versao_ativa,nivel_acesso&excluido_em=is.null&titulo=ilike." +
     encodeURIComponent(titulo);
-  const achados = await sbGet(env, q);
-  if (achados.length) {
-    const doc = achados[0];
-    if (doc.nivel_acesso !== nivel) {
-      const r = await fetch(env.SUPABASE_URL + "/rest/v1/ia_documentos?id=eq." + doc.id, {
-        method: "PATCH", headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=minimal" }),
-        body: JSON.stringify({ nivel_acesso: nivel })
-      });
-      if (!r.ok) throw new Error("supabase PATCH " + r.status);
-      doc.nivel_acesso = nivel;
-    }
-    return doc;
-  }
+  // No ilike, * % e _ casam qualquer caractere: "ata_2026_1" pegaria "ata-2026-1".
+  // Confirma a igualdade aqui.
+  const alvo = titulo.trim().toLowerCase();
+  const achados = (await sbGet(env, q)).filter(function (d) { return String(d.titulo || "").trim().toLowerCase() === alvo; });
+  if (achados.length) return achados[0];
   const criado = await sbPost(env, "ia_documentos",
     { titulo: titulo, categoria: categoria || "geral", nivel_acesso: nivel });
   return criado[0];
+}
+
+async function trocarNivelDocumentoIa(env, doc, nivel) {
+  if (doc.nivel_acesso === nivel) return;
+  const r = await fetch(env.SUPABASE_URL + "/rest/v1/ia_documentos?id=eq." + doc.id, {
+    method: "PATCH", headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=minimal" }),
+    body: JSON.stringify({ nivel_acesso: nivel })
+  });
+  if (!r.ok) throw new Error("supabase PATCH " + r.status);
+  doc.nivel_acesso = nivel;
 }
 
 // POST /api/ia/ingerir — recebe o TEXTO já extraído no navegador + hash do arquivo.
@@ -742,6 +744,7 @@ async function tratarIaIngerir(request, env) {
       doc.id + "&hash_arquivo=eq." + hashArquivo);
     const jaAtiva = iguais.find(function (v) { return v.status === "ativo"; });
     if (jaAtiva) {
+      await trocarNivelDocumentoIa(env, doc, nivel);
       return responderJson({ status: "duplicado", documento_id: doc.id,
         trechos: jaAtiva.qtd_trechos, mensagem: "Arquivo idêntico ao que já está ativo — nada foi alterado." }, 200, origem);
     }
@@ -796,11 +799,16 @@ async function tratarIaIngerir(request, env) {
     });
     await sbPost(env, "ia_trechos", linhas, "return=minimal");
 
+    // Para restringir, o nivel muda antes: se falhar, o texto interno nao sai como publico.
+    const niveis = ["publico", "morador", "gestao"];
+    if (niveis.indexOf(nivel) > niveis.indexOf(doc.nivel_acesso)) await trocarNivelDocumentoIa(env, doc, nivel);
+
     // P3 — publicação atômica: ativa a nova versão, desativa a anterior.
     const pub = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/ia_publicar_versao", {
       method: "POST", headers: cabecalhoServico(env), body: JSON.stringify({ p_versao_id: versao.id })
     });
     if (!pub.ok) throw new Error("publicar " + pub.status + " " + (await pub.text()).slice(0, 200));
+    await trocarNivelDocumentoIa(env, doc, nivel);
 
     // Atualiza contadores da versão (auditoria/observabilidade P2).
     await fetch(env.SUPABASE_URL + "/rest/v1/ia_versoes?id=eq." + versao.id, {
@@ -1231,6 +1239,38 @@ async function podeMexerNoLogin(env, gestor, alvoId) {
   return true;
 }
 
+// Auditoria das acoes sobre logins: so o Worker sabe quem pediu, porque ele fala com
+// o banco pela chave de servico. Sem CPF e sem e-mail completo. Falha so vai ao log.
+function mascararEmail(email) {
+  const e = String(email || "");
+  const i = e.indexOf("@");
+  return i < 1 ? "" : e.slice(0, 1) + "***" + e.slice(i);
+}
+async function auditarAcaoDeLogin(env, ator, acao, entidade, entidadeId, descricao) {
+  try {
+    // O nome vem de perfis: user_metadata a propria pessoa edita e assinaria por outra.
+    const quem = await perfilDoLogin(env, ator.id);
+    await sbPost(env, "auditoria", { acao: acao, entidade: entidade, entidade_id: entidadeId || null,
+      descricao: String(descricao).slice(0, 500), ator_id: ator.id,
+      ator_nome: (quem && quem.nome) || mascararEmail(ator.email) || null, papel: ator.papel || null }, "return=minimal");
+  } catch (e) { console.log("[auditoria] " + entidade + " " + acao + ": " + (e && e.message)); }
+}
+async function perfilDoLogin(env, id) {
+  try {
+    return (await sbGet(env, "perfis?select=nome,email,papel,ativo,unidade_id&id=eq." + encodeURIComponent(id)))[0] || null;
+  } catch (e) { return null; }
+}
+function rotuloDoLogin(id, perfil) {
+  return String(id).slice(0, 8) + " (" + ((perfil && (perfil.nome || mascararEmail(perfil.email))) || "sem perfil") + ")";
+}
+
+// Texto do Regimento Interno, art. 271, II e art. 268. O painel usa a mesma frase.
+const TEXTO_RECURSO_MULTA = "Cabe recurso ao Conselho Consultivo (Regimento Interno, art. 271, II). " +
+  "Ele deve ser digitado e assinado pelo condômino da unidade e entregue ao Supervisor do condomínio ou, " +
+  "na ausência dele, na portaria em horário comercial, em até 5 dias úteis do recebimento desta notificação. " +
+  "O prazo não pode ser prorrogado.";
+const TEXTO_RECURSO_ADVERTENCIA = "O Regimento Interno (art. 268) assegura o direito de recurso.";
+
 function gerarSenha() {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
   const arr = new Uint32Array(12);
@@ -1376,15 +1416,23 @@ async function tratarAdmin(request, env, url) {
       let det = ""; try { det = JSON.stringify(await pr.json()); } catch (e) {}
       return responderJson({ erro: "conta criada, mas falhou ao salvar o perfil — " + det }, 500, origem);
     }
+    await auditarAcaoDeLogin(env, gestor, "registrar", "login", null,
+      "Login criado " + (b.convite ? "por convite" : "com senha") + ": " + rotuloDoLogin(userId, { nome: b.nome, email: b.email }) +
+      ", papel " + b.papel + ", unidade " + (b.unidade_id || "nenhuma"));
     return responderJson({ ok: true, convite: !!b.convite, email: b.email, senha: senhaGerada }, 200, origem);
   }
 
   if (url.pathname === "/api/admin/atualizar" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
     if (!b.id || !RE_UUID.test(String(b.id))) return responderJson({ erro: "id ausente ou inválido" }, 400, origem);
+    b.id = String(b.id).toLowerCase();
     if (b.papel === "superadmin") return responderJson({ erro: "papel indisponível" }, 400, origem);
+    // Perder o proprio acesso por engano deixava so o superadmin para resolver.
+    if (b.id === gestor.id && (b.papel || b.ativo === false))
+      return responderJson({ erro: "você não pode mudar o seu próprio papel nem desativar o seu próprio login" }, 400, origem);
     if (b.papel === "sindico" && gestor.papel === "subsindico") return responderJson({ erro: "só o síndico pode atribuir o papel de síndico" }, 403, origem);
     if (!(await podeMexerNoLogin(env, gestor, b.id))) return responderJson({ erro: "você não pode alterar este login" }, 403, origem);
+    const antes = await perfilDoLogin(env, b.id);
     const patch = {};
     if (b.papel) patch.papel = b.papel;
     if (typeof b.ativo === "boolean") patch.ativo = b.ativo;
@@ -1393,18 +1441,30 @@ async function tratarAdmin(request, env, url) {
       method: "PATCH", headers: cabecalhoServico(env), body: JSON.stringify(patch)
     });
     if (r.ok && (patch.papel || patch.ativo === false)) await apagarPushDoUsuario(env, b.id);
+    if (r.ok) {
+      const mudancas = [];
+      if (patch.papel) mudancas.push("papel " + (antes ? antes.papel : "?") + " para " + patch.papel);
+      if (patch.ativo !== undefined) mudancas.push((patch.ativo ? "ativado" : "desativado"));
+      if (patch.unidade_id !== undefined && patch.unidade_id !== (antes ? antes.unidade_id : undefined)) mudancas.push("unidade " + (antes && antes.unidade_id || "nenhuma") + " para " + (patch.unidade_id || "nenhuma"));
+      await auditarAcaoDeLogin(env, gestor, "atualizar", "login", null,
+        "Login " + rotuloDoLogin(b.id, antes) + ": " + (mudancas.join("; ") || "sem alteração"));
+    }
     return responderJson({ ok: r.ok }, r.ok ? 200 : 500, origem);
   }
 
   if (url.pathname === "/api/admin/excluir" && request.method === "POST") {
     let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
     if (!b.id || !RE_UUID.test(String(b.id))) return responderJson({ erro: "id ausente ou inválido" }, 400, origem);
+    b.id = String(b.id).toLowerCase();
     if (b.id === gestor.id) return responderJson({ erro: "você não pode excluir o próprio login" }, 400, origem);
     if (!(await podeMexerNoLogin(env, gestor, b.id))) return responderJson({ erro: "você não pode excluir este login" }, 403, origem);
+    const antes = await perfilDoLogin(env, b.id);
     // apaga o usuário de autenticação (ignora se já não existir) e depois o perfil
     await fetch(env.SUPABASE_URL + "/auth/v1/admin/users/" + b.id, { method: "DELETE", headers: cabecalhoServico(env) });
     const pr = await fetch(env.SUPABASE_URL + "/rest/v1/perfis?id=eq." + b.id, { method: "DELETE", headers: cabecalhoServico(env) });
     await apagarPushDoUsuario(env, b.id);
+    if (pr.ok) await auditarAcaoDeLogin(env, gestor, "excluir", "login", null,
+      "Login excluído: " + rotuloDoLogin(b.id, antes) + (antes ? ", papel " + antes.papel : ""));
     return responderJson({ ok: pr.ok }, pr.ok ? 200 : 500, origem);
   }
 
@@ -1474,12 +1534,15 @@ async function tratarAdmin(request, env, url) {
     if (!destino) return responderJson({ erro: "morador sem e-mail cadastrado" }, 400, origem);
     if (!env.RESEND_API_KEY) return responderJson({ erro: "RESEND_API_KEY não configurada no Worker" }, 400, origem);
     const rotulo = b.tipo === "multa" ? "Multa" : "Advertência";
+    const artigo = String(b.artigo || "").trim().slice(0, 120);
     const valorLinha = (b.tipo === "multa" && b.valor) ? "<p><strong>Valor:</strong> R$ " + Number(b.valor).toFixed(2) + "</p>" : "";
     const html = "<p>Prezado(a) " + escHtml(b.nome || "morador") + ",</p>" +
       "<p>Registramos uma <strong>" + rotulo.toLowerCase() + "</strong> referente à sua unidade no Coral Village Residence:</p>" +
       "<p><strong>" + escHtml(b.titulo || "") + "</strong></p>" +
-      (b.descricao ? "<p>" + escHtml(b.descricao) + "</p>" : "") + valorLinha +
-      "<p>Em caso de dúvida ou recurso, procure a administração pelo WhatsApp " + TENANT.whatsapp + ".</p>" +
+      (b.descricao ? "<p>" + escHtml(b.descricao) + "</p>" : "") +
+      (artigo ? "<p><strong>Artigo violado:</strong> " + escHtml(artigo) + "</p>" : "") + valorLinha +
+      "<p>" + escHtml(b.tipo === "multa" ? TEXTO_RECURSO_MULTA : TEXTO_RECURSO_ADVERTENCIA) + "</p>" +
+      "<p>Em caso de dúvida, procure a administração pelo WhatsApp " + TENANT.whatsapp + ".</p>" +
       "<p>— Administração · Coral Village Residence</p>";
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -1517,7 +1580,7 @@ async function emailsPorPapel(env, papeis) {
   const r = await fetch(env.SUPABASE_URL +
     "/rest/v1/perfis?select=email&papel=in." + encodeURIComponent(lista) + "&ativo=eq.true",
     { headers: cabecalhoServico(env) });
-  if (!r.ok) return [];
+  if (!r.ok) { console.log("[email] consulta de " + papeis.join(",") + " falhou: " + r.status); return []; }
   const linhas = await r.json();
   return linhas.map(function (l) { return l.email; }).filter(Boolean);
 }
@@ -1958,27 +2021,64 @@ async function tratarReservaNotificar(request, env) {
   const evento = ["solicitada", "confirmada", "recusada"].indexOf(b.evento) === -1 ? "solicitada" : b.evento;
   const gestaoReserva = ["portaria", "supervisor", "sindico", "subsindico", "administradora", "superadmin"].indexOf(u.papel) >= 0;
   if (evento !== "solicitada" && !gestaoReserva) return responderJson({ erro: "sem permissão" }, 403, origem);
-  const destinoMorador = gestaoReserva ? await emailCadastrado(env, b.solicitante_email)
-    : (u.email ? String(u.email).toLowerCase() : null);
+
+  // O texto do aviso sai do banco, nunca do corpo: sem isso qualquer login
+  // ativo mandava e-mail com texto livre para a gestao pelo remetente oficial.
+  if (!/^\d{1,18}$/.test(String(b.reserva_id == null ? "" : b.reserva_id)))
+    return responderJson({ erro: "informe a reserva" }, 400, origem);
+  const campos = "id,data,hora_inicio,hora_fim,status,observacao,motivo_resposta,solicitado_por," +
+    "solicitante_nome,solicitante_email,areas_comuns(nome),unidades(identificador)";
+  let rv;
+  try {
+    rv = (await sbGet(env, "reservas?select=" + campos + ",avisos_enviados&id=eq." + b.reserva_id))[0];
+  } catch (e) {
+    // Sem db/reservas-avisos.sql a coluna nao existe: segue sem a trava de reenvio.
+    try { rv = (await sbGet(env, "reservas?select=" + campos + "&id=eq." + b.reserva_id))[0]; } catch (e2) { rv = null; }
+  }
+  if (!rv) return responderJson({ erro: "reserva não encontrada" }, 404, origem);
+  if (!gestaoReserva && rv.solicitado_por !== u.id) return responderJson({ erro: "sem permissão" }, 403, origem);
+  if (rv.status !== evento) return responderJson({ erro: "a reserva não está nessa situação" }, 400, origem);
+  // Um aviso por situacao: repetir a chamada nao reenvia o e-mail.
+  const jaEnviados = Array.isArray(rv.avisos_enviados) ? rv.avisos_enviados : [];
+  if (jaEnviados.indexOf(evento) >= 0) return responderJson({ ok: true, aviso: "aviso já enviado" }, 200, origem);
+  const temTrava = rv.avisos_enviados !== undefined;
+  const gravarTrava = async function (lista, filtro) {
+    const r = await fetch(env.SUPABASE_URL + "/rest/v1/reservas?id=eq." + rv.id + (filtro || ""), {
+      method: "PATCH", headers: Object.assign({}, cabecalhoServico(env), { Prefer: "return=representation" }),
+      body: JSON.stringify({ avisos_enviados: lista })
+    });
+    return r.ok ? await r.json() : [];
+  };
+  if (temTrava) {
+    // So marca se ainda nao estiver marcado: de duas chamadas juntas, uma fica sem linha.
+    const marcou = await gravarTrava(jaEnviados.concat([evento]), "&or=(avisos_enviados.is.null,avisos_enviados.not.cs.{" + evento + "})");
+    if (!marcou.length) return responderJson({ ok: true, aviso: "aviso já enviado" }, 200, origem);
+  }
+
+  const area = rv.areas_comuns ? rv.areas_comuns.nome : "";
+  const unidade = rv.unidades ? rv.unidades.identificador : "";
+  const dataBr = String(rv.data || "").slice(0, 10).split("-").reverse().join("/");
+  const hora = rv.hora_inicio ? String(rv.hora_inicio).slice(0, 5) + "–" + String(rv.hora_fim || "").slice(0, 5) : "Dia inteiro";
+  const destinoMorador = await emailCadastrado(env, rv.solicitante_email);
   const linha = function (rot, val) { return val ? "<p><strong>" + rot + ":</strong> " + escHtml(val) + "</p>" : ""; };
-  const detalhes = linha("Área", b.area) + linha("Unidade", b.unidade) + linha("Data", b.data) + linha("Horário", b.hora) +
-    linha("Solicitante", b.solicitante_nome);
+  const detalhes = linha("Área", area) + linha("Unidade", unidade) + linha("Data", dataBr) + linha("Horário", hora) +
+    linha("Solicitante", rv.solicitante_nome);
 
   if (evento === "solicitada") {
     // 1) Gestão + administradora aprovam.
     const gestores = Array.from(new Set(await emailsPorPapel(env, ["sindico", "subsindico", "supervisor", "administradora"])));
     if (gestores.length) {
       const htmlG = "<p>Uma nova <strong>solicitação de reserva</strong> aguarda aprovação:</p>" + detalhes +
-        (b.observacao ? "<p>" + escHtml(b.observacao) + "</p>" : "") +
+        (rv.observacao ? "<p>" + escHtml(rv.observacao) + "</p>" : "") +
         "<p><a href='" + TENANT.site + "/painel.html'>Abrir o painel para aprovar/recusar</a></p><p>— " + escHtml(TENANT.nome) + "</p>";
       await enviarEmail(env, gestores, "Nova solicitação de reserva — " + TENANT.nome, htmlG);
     }
     // Push (PWA) para a gestão inscrita.
     await enviarPushParaPapeis(env, ["sindico", "subsindico", "supervisor", "administradora"],
-      { title: "Nova reserva para aprovar", body: (b.area || "Reserva") + " · " + (b.unidade || ""), url: "/painel.html", tag: "reserva" });
+      { title: "Nova reserva para aprovar", body: (area || "Reserva") + " · " + unidade, url: "/painel.html", tag: "reserva" });
     // 2) Confirmação ao morador.
     if (destinoMorador) {
-      const htmlM = "<p>Olá " + escHtml(b.solicitante_nome || "morador") + ",</p>" +
+      const htmlM = "<p>Olá " + escHtml(rv.solicitante_nome || "morador") + ",</p>" +
         "<p>Recebemos a sua <strong>solicitação de reserva</strong>. Ela será analisada pela administração e você receberá o retorno por e-mail.</p>" +
         detalhes + "<p>— " + escHtml(TENANT.nome) + "</p>";
       await enviarEmail(env, destinoMorador, "Solicitação de reserva recebida — " + TENANT.nome, htmlM);
@@ -1991,18 +2091,110 @@ async function tratarReservaNotificar(request, env) {
   let assunto, corpo;
   if (evento === "confirmada") {
     assunto = "Reserva aprovada — " + TENANT.nome;
-    corpo = "<p>Olá " + escHtml(b.solicitante_nome || "morador") + ",</p>" +
+    corpo = "<p>Olá " + escHtml(rv.solicitante_nome || "morador") + ",</p>" +
       "<p>Sua <strong>reserva foi aprovada</strong>. ✅</p>" + detalhes + "<p>— " + escHtml(TENANT.nome) + "</p>";
   } else {
     assunto = "Reserva não aprovada — " + TENANT.nome;
-    corpo = "<p>Olá " + escHtml(b.solicitante_nome || "morador") + ",</p>" +
+    corpo = "<p>Olá " + escHtml(rv.solicitante_nome || "morador") + ",</p>" +
       "<p>Sua <strong>reserva não foi aprovada</strong>.</p>" + detalhes +
-      (b.motivo ? "<p><strong>Motivo:</strong> " + escHtml(b.motivo) + "</p>" : "") +
+      (rv.motivo_resposta ? "<p><strong>Motivo:</strong> " + escHtml(rv.motivo_resposta) + "</p>" : "") +
       "<p>Em caso de dúvida, fale com a administração pelo WhatsApp " + TENANT.whatsapp + ".</p><p>— " + escHtml(TENANT.nome) + "</p>";
   }
   const env_r = await enviarEmail(env, destinoMorador, assunto, corpo);
-  if (!env_r.ok) return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
+  if (!env_r.ok) {
+    // O e-mail nao saiu: solta a trava para a gestao poder tentar de novo.
+    if (temTrava) await gravarTrava(jaEnviados);
+    return responderJson({ erro: "falha no envio: " + env_r.detalhe }, 400, origem);
+  }
   return responderJson({ ok: true }, 200, origem);
+}
+
+// Avisos de chamado. Recebe so o id e o evento; titulo, prioridade e resposta saem do banco.
+//   aberto     -> push a sindico, subsindico e supervisor; e-mail so se a prioridade for urgente ou alta.
+//   respondido -> push e e-mail a quem abriu (so a gestao dispara).
+// Cada aviso fica marcado na auditoria: repetir a chamada nao reenvia.
+async function reservarAvisoDeChamado(env, ator, chamadoId, chave) {
+  const descricao = "Aviso de chamado " + chave;
+  const filtro = "auditoria?select=id&acao=eq.aviso&entidade=eq.chamado&entidade_id=eq." + chamadoId +
+    "&descricao=eq." + encodeURIComponent(descricao);
+  try {
+    if ((await sbGet(env, filtro + "&limit=1")).length) return null;
+    const minha = (await sbPost(env, "auditoria", { acao: "aviso", entidade: "chamado", entidade_id: Number(chamadoId),
+      descricao: descricao, ator_id: ator.id, ator_nome: mascararEmail(ator.email) || null, papel: ator.papel }))[0];
+    // Duas chamadas juntas gravam as duas: so a mais antiga envia.
+    const primeira = (await sbGet(env, filtro + "&order=id&limit=1"))[0];
+    if (primeira && primeira.id !== minha.id) return null;
+    return minha.id;
+  } catch (e) {
+    console.log("[chamado] marca de aviso: " + (e && e.message));
+    return 0;
+  }
+}
+async function tratarChamadoNotificar(request, env) {
+  const origem = env.ORIGEM_PERMITIDA || TENANT.site;
+  const u = await exigirPerfilAtivo(request, env);
+  if (!u) return responderJson({ erro: "acesso restrito a cadastro aprovado e ativo" }, 403, origem);
+  let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
+  b = b || {};
+  const evento = b.evento;
+  if (evento !== "aberto" && evento !== "respondido") return responderJson({ erro: "evento inválido" }, 400, origem);
+  if (!/^\d{1,18}$/.test(String(b.chamado_id == null ? "" : b.chamado_id))) return responderJson({ erro: "informe o chamado" }, 400, origem);
+  const gestao = ["sindico", "subsindico", "supervisor", "gestao", "superadmin"].indexOf(u.papel) >= 0;
+  if (evento === "respondido" && !gestao) return responderJson({ erro: "sem permissão" }, 403, origem);
+  let ch;
+  try {
+    ch = (await sbGet(env, "chamados?select=id,titulo,prioridade,status,resposta,aberto_por,unidades(identificador)&id=eq." + b.chamado_id))[0];
+  } catch (e) { ch = null; }
+  if (!ch) return responderJson({ erro: "chamado não encontrado" }, 404, origem);
+  if (evento === "aberto" && !gestao && ch.aberto_por !== u.id) return responderJson({ erro: "sem permissão" }, 403, origem);
+  const resposta = String(ch.resposta || "").trim();
+  if (evento === "respondido" && !resposta && ch.status !== "resolvido")
+    return responderJson({ erro: "o chamado ainda não tem resposta" }, 400, origem);
+
+  // Resposta nova (texto ou situacao diferente) gera novo aviso; a mesma chamada de novo, nao.
+  const chave = evento === "aberto" ? "aberto" :
+    "respondido " + (await hashHex(ch.status + "|" + resposta)).slice(0, 12);
+  const marca = await reservarAvisoDeChamado(env, u, ch.id, chave);
+  if (marca === null) return responderJson({ ok: true, avisados: 0, aviso: "aviso já enviado" }, 200, origem);
+
+  const unidade = ch.unidades ? ch.unidades.identificador : "";
+  const painel = "<p><a href='" + TENANT.site + "/painel.html'>Abrir o painel</a></p><p>— " + escHtml(TENANT.nome) + "</p>";
+  let avisados = 0;
+  if (evento === "aberto") {
+    const rotuloPrioridade = { urgente: "Urgente", alta: "Alta", media: "Média", baixa: "Baixa" }[ch.prioridade] || ch.prioridade;
+    const papeis = ["sindico", "subsindico", "supervisor"];
+    if (ch.prioridade === "urgente" || ch.prioridade === "alta") {
+      const gestores = Array.from(new Set(await emailsPorPapel(env, papeis)));
+      if (gestores.length) {
+        const html = "<p>Novo chamado com prioridade <strong>" + escHtml(rotuloPrioridade) + "</strong>:</p>" +
+          "<p><strong>" + escHtml(ch.titulo) + "</strong></p>" + (unidade ? "<p><strong>Unidade:</strong> " + escHtml(unidade) + "</p>" : "") + painel;
+        const envio = await enviarEmail(env, gestores, "Chamado " + rotuloPrioridade.toLowerCase() + " — " + TENANT.nome, html);
+        if (envio.ok) avisados += gestores.length; else console.log("[chamado] e-mail não enviado: " + String(envio.detalhe).slice(0, 200));
+      }
+    }
+    avisados += await enviarPushParaPapeis(env, papeis, { title: "Chamado " + rotuloPrioridade.toLowerCase() + (unidade ? " · " + unidade : ""),
+      body: ch.titulo, url: "/painel.html", tag: "chamado" });
+  } else {
+    const situacao = ch.status === "resolvido" ? "foi resolvido" : "recebeu uma resposta";
+    if (ch.aberto_por) {
+      const perfil = await perfilDoLogin(env, ch.aberto_por);
+      if (perfil && perfil.email) {
+        const html = "<p>Seu chamado <strong>" + escHtml(ch.titulo) + "</strong> " + situacao + ".</p>" +
+          (resposta ? "<p>" + escHtml(resposta.slice(0, 1000)) + "</p>" : "") +
+          "<p><a href='" + TENANT.site + "/painel.html'>Abrir o portal</a></p><p>— " + escHtml(TENANT.nome) + "</p>";
+        const envio = await enviarEmail(env, perfil.email, "Seu chamado " + situacao + " — " + TENANT.nome, html);
+        if (envio.ok) avisados++; else console.log("[chamado] e-mail não enviado: " + String(envio.detalhe).slice(0, 200));
+      }
+      avisados += await enviarPushParaUsuarios(env, [ch.aberto_por], { title: "Seu chamado " + situacao,
+        body: ch.titulo, url: "/painel.html", tag: "chamado" });
+    }
+  }
+  // Ninguem recebeu: solta a marca para uma nova tentativa poder avisar.
+  if (!avisados && marca) {
+    try { await fetch(env.SUPABASE_URL + "/rest/v1/auditoria?id=eq." + marca, { method: "DELETE", headers: cabecalhoServico(env) }); }
+    catch (e) { console.log("[chamado] soltar marca: " + (e && e.message)); }
+  }
+  return responderJson({ ok: true, avisados: avisados }, 200, origem);
 }
 
 // ------------------------------------------------------------------
@@ -2068,6 +2260,35 @@ async function notificarGestaoNovoCadastro(env, s, auto) {
   await enviarPushParaPapeis(env, ["sindico", "subsindico", "supervisor"],
     { title: auto ? "Autocadastro aprovado" : "Nova solicitação de cadastro",
       body: (s.nome || "") + " · " + und, url: "/painel.html", tag: "cadastro" });
+}
+
+// Grava o pedido pendente. Pedido igual a um pendente (mesmo e-mail e mesmo CPF) nao grava
+// nem avisa de novo, e a resposta e a mesma. Se so um dos dois bate, grava sem avisar e com
+// a observacao: pode ser quem corrigiu o e-mail ou alguem usando o CPF de outro. Com mais de 5 pendentes na ultima hora, grava
+// sem e-mail nem push: sem isso um anonimo gastava a cota diaria de e-mails do condominio.
+const TETO_AVISOS_CADASTRO_POR_HORA = 5;
+async function gravarPedidoPendente(env, base) {
+  let avisar = true;
+  try {
+    const pend = "cadastros_solicitacoes?select=email,cpf&status=eq.pendente";
+    const [doEmail, doCpf] = await Promise.all([
+      sbGet(env, pend + "&email=eq." + encodeURIComponent(base.email)),
+      sbGet(env, pend + "&cpf=eq." + encodeURIComponent(base.cpf))]);
+    if (doEmail.some(function (p) { return p.cpf === base.cpf; })) return;
+    if (doEmail.length || doCpf.length) {
+      avisar = false;
+      base = Object.assign({}, base, { motivo_match: (base.motivo_match ? base.motivo_match + ". " : "") +
+        "Há outro pedido pendente com o mesmo " + (doCpf.length ? "CPF" : "e-mail") + ": confira os dois antes de aprovar" });
+    }
+  } catch (e) { console.log("[cadastro] conferência de pedido repetido: " + (e && e.message)); }
+  try {
+    const desde = encodeURIComponent(new Date(Date.now() - 3600000).toISOString());
+    const recentes = await sbGet(env, "cadastros_solicitacoes?select=id&status=eq.pendente&criado_em=gte." + desde +
+      "&limit=" + (TETO_AVISOS_CADASTRO_POR_HORA + 1));
+    avisar = avisar && recentes.length <= TETO_AVISOS_CADASTRO_POR_HORA;
+  } catch (e) { console.log("[cadastro] conferência do teto de avisos: " + (e && e.message)); }
+  await sbPost(env, "cadastros_solicitacoes", Object.assign({ status: "pendente" }, base), "return=minimal");
+  if (avisar) await notificarGestaoNovoCadastro(env, base, false);
 }
 
 // POST /api/cadastro/solicitar (PÚBLICO): o morador se cadastra. Se CPF + unidade
@@ -2149,8 +2370,7 @@ async function tratarCadastroSolicitar(request, env) {
     }
     if (r.erro) {
       // Convite falhou (ex.: SMTP): não trava o morador — cai para pendente.
-      await sbPost(env, "cadastros_solicitacoes", Object.assign({ status: "pendente" }, base), "return=minimal");
-      await notificarGestaoNovoCadastro(env, base, false);
+      await gravarPedidoPendente(env, base);
       return responderJson({ ok: true, status: "pendente" }, 200, origem);
     }
     await fetch(env.SUPABASE_URL + "/rest/v1/moradores?id=eq." + moradorId, {
@@ -2163,8 +2383,7 @@ async function tratarCadastroSolicitar(request, env) {
     return responderJson({ ok: true, status: "auto_aprovado" }, 200, origem);
   }
 
-  await sbPost(env, "cadastros_solicitacoes", Object.assign({ status: "pendente" }, base), "return=minimal");
-  await notificarGestaoNovoCadastro(env, base, false);
+  await gravarPedidoPendente(env, base);
   return responderJson({ ok: true, status: "pendente" }, 200, origem);
 }
 
@@ -2180,7 +2399,7 @@ async function tratarCadastroDecidir(request, env) {
   }
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
   const decisao = b.decisao === "aprovar" ? "aprovar" : (b.decisao === "recusar" ? "recusar" : null);
-  if (!b.id || !decisao) return responderJson({ erro: "informe a solicitação e a decisão" }, 400, origem);
+  if (!/^\d{1,18}$/.test(String(b.id == null ? "" : b.id)) || !decisao) return responderJson({ erro: "informe a solicitação e a decisão" }, 400, origem);
 
   const linhas = await sbGet(env, "cadastros_solicitacoes?id=eq." + encodeURIComponent(b.id));
   const s = linhas[0];
@@ -2198,6 +2417,8 @@ async function tratarCadastroDecidir(request, env) {
         (b.motivo ? "<p><strong>Motivo:</strong> " + escHtml(b.motivo) + "</p>" : "") +
         "<p>Se achar que houve engano, fale com a administração pelo WhatsApp " + TENANT.whatsapp + ".</p><p>— " + escHtml(TENANT.nome) + "</p>");
     }
+    await auditarAcaoDeLogin(env, Object.assign({}, u, { papel: papel }), "recusar", "cadastro", s.id,
+      "Pedido de cadastro nº " + s.id + " recusado (" + (s.nome || "sem nome") + ", unidade " + (s.unidade_id || "não localizada") + ")");
     return responderJson({ ok: true, status: "recusado" }, 200, origem);
   }
 
@@ -2206,15 +2427,32 @@ async function tratarCadastroDecidir(request, env) {
   if (r.erro === "email_ja_tem_conta") return responderJson({ erro: "Este e-mail já possui conta." }, 400, origem);
   if (r.erro) return responderJson({ erro: "falha ao criar o convite: " + r.erro }, 400, origem);
 
-  let moradorId = s.morador_id;
+  let moradorId = s.morador_id, completarCpf = false;
+  // Cadastro importado sem CPF nao cruza no pedido: liga ao da mesma unidade com o mesmo
+  // e-mail e sem login, se houver so um, em vez de criar um segundo morador. Tipo ou CPF
+  // diferente e outra pessoa (filho que usa o e-mail do pai): cria cadastro proprio.
+  if (!moradorId && s.unidade_id && s.email) {
+    try {
+      const alvo = String(s.email).trim().toLowerCase();
+      const mesmos = (await sbGet(env, "moradores?select=id,email,cpf,tipo&user_id=is.null&unidade_id=eq." + encodeURIComponent(s.unidade_id)))
+        .filter(function (m) { return String(m.email || "").trim().toLowerCase() === alvo; });
+      const m = mesmos.length === 1 ? mesmos[0] : null;
+      const cpfDoCadastro = m ? soDigitos(m.cpf) : "";
+      if (m && (!cpfDoCadastro || cpfDoCadastro === soDigitos(s.cpf)) && (!s.tipo || s.tipo === m.tipo)) {
+        moradorId = m.id; completarCpf = !cpfDoCadastro && !!s.cpf;
+      }
+    } catch (e) { /* sem a busca, segue como antes: cria o morador */ }
+  }
   if (moradorId) {
+    const dados = { user_id: r.userId, email: s.email };
+    if (s.telefone) dados.telefone = s.telefone;
+    if (completarCpf) dados.cpf = s.cpf;
     await fetch(env.SUPABASE_URL + "/rest/v1/moradores?id=eq." + moradorId, {
-      method: "PATCH", headers: cabecalhoServico(env),
-      body: JSON.stringify({ user_id: r.userId, email: s.email, telefone: s.telefone || null })
+      method: "PATCH", headers: cabecalhoServico(env), body: JSON.stringify(dados)
     });
   } else if (s.unidade_id) {
     try {
-      const tipoMorador = (s.tipo === "inquilino") ? "inquilino" : "proprietario";
+      const tipoMorador = (s.tipo === "inquilino" || s.tipo === "dependente") ? s.tipo : "proprietario";
       const novo = await sbPost(env, "moradores", {
         unidade_id: s.unidade_id, tipo: tipoMorador, nome: s.nome, cpf: s.cpf,
         email: s.email, telefone: s.telefone || null, user_id: r.userId
@@ -2227,6 +2465,9 @@ async function tratarCadastroDecidir(request, env) {
     method: "PATCH", headers: cabecalhoServico(env),
     body: JSON.stringify({ status: "aprovado", morador_id: moradorId || null, decidido_por: u.id, decidido_em: new Date().toISOString() })
   });
+  await auditarAcaoDeLogin(env, Object.assign({}, u, { papel: papel }), "confirmar", "cadastro", s.id,
+    "Pedido de cadastro nº " + s.id + " aprovado (" + (s.nome || "sem nome") + ", unidade " + (s.unidade_id || "não localizada") +
+    ", tipo " + (s.tipo || "proprietario") + ", " + (moradorId ? "ligado ao cadastro nº " + moradorId : "sem cadastro de morador") + ")");
   return responderJson({ ok: true, status: "aprovado" }, 200, origem);
 }
 
@@ -2678,7 +2919,7 @@ async function rodarAlertasVencimento(env) {
   function limiteIso(dias) { return new Date(agora.getTime() + dias * 86400000).toISOString().slice(0, 10); }
   let manut = [], lic = [];
   try { manut = await sbGet(env, "manutencao_itens?select=sistema,acao,proximo_vencimento,responsavel_designado,alerta_dias&ativo=eq.true&proximo_vencimento=not.is.null&order=proximo_vencimento"); } catch (e) { console.log("[cron] manutencoes: " + e.message); }
-  try { lic = await sbGet(env, "licencas?select=nome,vencimento,status,alerta_dias&vencimento=not.is.null&order=vencimento"); } catch (e) { console.log("[cron] licencas: " + e.message); }
+  try { lic = await sbGet(env, "licencas?select=nome,vencimento,status,alerta_dias&vencimento=not.is.null&status=neq.dispensada&order=vencimento"); } catch (e) { console.log("[cron] licencas: " + e.message); }
   // Cada item é avisado dentro do SEU prazo de antecedência (default: manutenção 7, licença 30).
   manut = manut.filter(function (m) { var d = Number(m.alerta_dias); if (!(d >= 0)) d = 7; return String(m.proximo_vencimento).slice(0, 10) <= limiteIso(d); });
   lic = lic.filter(function (l) { var d = Number(l.alerta_dias); if (!(d >= 0)) d = 30; return String(l.vencimento).slice(0, 10) <= limiteIso(d); });
@@ -2710,7 +2951,9 @@ async function rodarAlertasVencimento(env) {
   }
   html += "<p><a href='" + TENANT.site + "/painel.html'>Abrir o painel</a></p><p>— " + escHtml(TENANT.nome) + "</p>";
   const destinos = Array.from(new Set(await emailsPorPapel(env, ["sindico", "subsindico", "supervisor"])));
-  if (destinos.length) await enviarEmail(env, destinos, "Manutenções e licenças a vencer — " + TENANT.nome, html);
+  if (!destinos.length) { console.log("[cron] alerta de vencimentos: nenhum destinatário (síndico, subsíndico ou supervisor ativo com e-mail)"); return; }
+  const envio = await enviarEmail(env, destinos, "Manutenções e licenças a vencer — " + TENANT.nome, html);
+  if (!envio.ok) console.log("[cron] alerta de vencimentos não enviado: " + String(envio.detalhe).slice(0, 200));
 }
 
 // Retenção dos dados de visitantes (LGPD): o banco apaga o que venceu e enfileira as
@@ -2832,7 +3075,7 @@ async function tratarOcorrenciaNotificar(request, env) {
   const u = await usuarioDoToken(request, env);
   if (!u || !u.id) return responderJson({ erro: "não autenticado" }, 401, origem);
   const papel = await papelDoUsuario(env, u.id);
-  if (["portaria", "sindico", "subsindico"].indexOf(papel) === -1)
+  if (["portaria", "supervisor", "sindico", "subsindico", "superadmin"].indexOf(papel) === -1)
     return responderJson({ erro: "sem permissão" }, 403, origem);
   if (!env.RESEND_API_KEY) return responderJson({ erro: "RESEND_API_KEY não configurada no Worker" }, 400, origem);
   let b; try { b = await request.json(); } catch (e) { return responderJson({ erro: "requisição inválida" }, 400, origem); }
@@ -2953,7 +3196,7 @@ async function tratarFinanceiroPerguntar(request, env) {
     "Taxa condominial ordinária: R$ " + FINANCEIRO.taxa.ordinaria.toFixed(2) + "\n" +
     "Taxa extra: R$ " + FINANCEIRO.taxa.extra.toFixed(2) + "\n" +
     "Fundo de reserva: " + FINANCEIRO.taxa.fundo + "; Investimentos: " + FINANCEIRO.taxa.investimentos + "\n" +
-    "Saldo em caixa: R$ " + FINANCEIRO.demonstrativo.saldo.toFixed(2) + "\n" +
+    "Saldo em 31/03/2026 (antes da receita e das despesas de abril): R$ " + FINANCEIRO.demonstrativo.saldo.toFixed(2) + "\n" +
     "Receita do mês: R$ " + FINANCEIRO.demonstrativo.receita.toFixed(2) + "\n" +
     "Total de despesas do mês: R$ " + totalDesp.toFixed(2) + "\n" +
     "Despesas por fornecedor (maior para menor):\n" + listaDesp;
@@ -3425,14 +3668,28 @@ async function tratarPushInscrever(request, env) {
   // O Worker faz POST para esse endereco a cada aviso: so servicos de push reais.
   if (!endpointDePushValido(sub.endpoint)) return responderJson({ erro: "inscrição inválida" }, 400, origem);
   const papel = u.papel;
-  const linha = { usuario_id: u.id, papel: papel, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth };
+  // criado_em novo: quem se reinscreve no mesmo aparelho volta a ser o mais recente.
+  const linha = { usuario_id: u.id, papel: papel, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth,
+    criado_em: new Date().toISOString() };
   const r = await fetch(env.SUPABASE_URL + "/rest/v1/push_inscricoes?on_conflict=endpoint", {
     method: "POST",
     headers: Object.assign({}, cabecalhoServico(env), { Prefer: "resolution=merge-duplicates,return=minimal" }),
     body: JSON.stringify(linha)
   });
   if (!r.ok) return responderJson({ erro: "falha ao salvar", detalhe: (await r.text()).slice(0, 200) }, 500, origem);
+  await manterUltimasInscricoes(env, u.id, 5);
   return responderJson({ ok: true }, 200, origem);
+}
+// Sem teto, um login registrava centenas de aparelhos falsos e o envio em fila
+// gastava o limite de chamadas do Worker antes de chegar aos aparelhos reais.
+async function manterUltimasInscricoes(env, usuarioId, maximo) {
+  try {
+    const sobras = await sbGet(env, "push_inscricoes?select=id&usuario_id=eq." + encodeURIComponent(usuarioId) +
+      "&order=criado_em.desc,id.desc&offset=" + maximo + "&limit=1000");
+    if (!sobras.length) return;
+    await fetch(env.SUPABASE_URL + "/rest/v1/push_inscricoes?id=in.(" + sobras.map(function (x) { return x.id; }).join(",") + ")",
+      { method: "DELETE", headers: cabecalhoServico(env) });
+  } catch (e) { console.log("[push] limpeza de inscrições: " + (e && e.message)); }
 }
 function endpointDePushValido(endpoint) {
   try {
@@ -3461,6 +3718,12 @@ async function tratarPushCancelar(request, env) {
   return responderJson({ ok: true }, 200, origem);
 }
 
+const POLITICA_DE_CONTEUDO = "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; " +
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; " +
+  "img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob:; " +
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.web3forms.com; " +
+  "frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'";
+
 // Rotas que recebem foto ou documento inteiro; as demais recebem so formulario.
 const ROTAS_COM_ARQUIVO = ["/api/encomenda/ler-etiqueta", "/api/veiculo/ler-placa", "/api/contratos/ingerir",
   "/api/ia/ingerir", "/api/financeiro/extrair", "/api/manutencao/extrair-doc", "/api/manutencao/doc-ingerir",
@@ -3475,7 +3738,7 @@ const ROTAS_IA_LIMITADAS = ["/api/ia/redigir", "/api/chamados/triar", "/api/enco
 // Rotas que disparam e-mail ou push com o remetente do condominio.
 const ROTAS_COM_EMAIL = ["/api/reserva/notificar", "/api/encomenda/notificar", "/api/cobranca/enviar",
   "/api/admin/notificar", "/api/juridico/notificar", "/api/ocorrencia/notificar", "/api/comunicado/enviar",
-  "/api/visita/avisar"];
+  "/api/visita/avisar", "/api/chamado/notificar"];
 
 async function barrarExcesso(request, env, caminho) {
   const origem = env.ORIGEM_PERMITIDA || TENANT.site;
@@ -3523,6 +3786,19 @@ export default {
     ctx.waitUntil(rodarRetencaoVisitas(env));
   },
   async fetch(request, env, ctx) {
+    try {
+      return await rotear(request, env, ctx);
+    } catch (e) {
+      const caminho = new URL(request.url).pathname;
+      if (caminho.indexOf("/api/") !== 0) throw e;
+      console.log("[erro] " + request.method + " " + caminho + ": " + String((e && e.stack) || e).slice(0, 800));
+      return responderJson({ erro: "Não foi possível concluir agora. Tente de novo em instantes." }, 500,
+        env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+  }
+};
+
+async function rotear(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/.well-known/assetlinks.json") return linksDoApp(env);
     if (url.pathname.indexOf("/api/") === 0 && request.method === "POST") {
@@ -3625,6 +3901,11 @@ export default {
     if (url.pathname === "/api/reserva/notificar") {
       if (request.method === "OPTIONS") return tratarOptions(env);
       if (request.method === "POST") return tratarReservaNotificar(request, env);
+      return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
+    }
+    if (url.pathname === "/api/chamado/notificar") {
+      if (request.method === "OPTIONS") return tratarOptions(env);
+      if (request.method === "POST") return tratarChamadoNotificar(request, env);
       return responderJson({ erro: "método não permitido" }, 405, env.ORIGEM_PERMITIDA || TENANT.site);
     }
     if (url.pathname === "/api/push/chave") {
@@ -3785,6 +4066,9 @@ export default {
     resposta.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
     resposta.headers.set("X-Content-Type-Options", "nosniff");
     resposta.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    resposta.headers.set("Strict-Transport-Security", "max-age=31536000");
+    resposta.headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), payment=(), usb=()");
+    // Em modo de relato: so acusa no console, nao bloqueia. Mesma lista em _headers.
+    resposta.headers.set("Content-Security-Policy-Report-Only", POLITICA_DE_CONTEUDO);
     return resposta;
-  }
-};
+}

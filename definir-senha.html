@@ -59,7 +59,7 @@
       <input id="senha2" type="password" autocomplete="new-password">
       <button type="submit" id="btn">Salvar senha</button>
     </div>
-    <p class="aviso" id="aviso"></p>
+    <p class="aviso" id="aviso" role="alert"></p>
   </form>
 
   <script src="assets/config.js"></script>
@@ -68,7 +68,7 @@
     const SUPABASE_URL = (window.CVCONFIG && window.CVCONFIG.SUPABASE_URL) || "https://ghavsszbgdpzdvzwyafu.supabase.co";
     const SUPABASE_KEY = (window.CVCONFIG && window.CVCONFIG.SUPABASE_KEY) || "sb_publishable_ufwM9EdPN6Ay7OZDfwSbfA_VqIHXd6I";
     const $ = function (id) { return document.getElementById(id); };
-    if (typeof supabase === "undefined") { $("estado").textContent = "Nao foi possivel carregar. Recarregue a pagina."; }
+    if (typeof supabase === "undefined") { $("estado").textContent = "Não foi possível carregar. Recarregue a página."; }
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let pronto = false;
@@ -77,16 +77,17 @@
       $("estado").style.display = "none";
       $("campos").style.display = "block";
     }
-    // msg pode vir do hash da URL: monta o texto por textContent, nunca innerHTML.
-    function expirar(msg) {
+    // Nao repassa a mensagem do Supabase: ela vem em ingles.
+    function expirar() {
       if (pronto) return;
       const estado = $("estado");
+      estado.setAttribute("role", "alert");
       const link = document.createElement("a");
       link.href = "entrar.html";
       link.textContent = "Entrar";
-      estado.textContent = (msg || "Link invalido ou expirado.") + " Solicite um novo link em ";
+      estado.textContent = "Link inválido ou expirado. Solicite um novo link em ";
       estado.appendChild(link);
-      estado.appendChild(document.createTextNode(" (Primeiro acesso ou esqueci a senha) ou com a administracao."));
+      estado.appendChild(document.createTextNode(" (Primeiro acesso ou esqueci a senha) ou com a administração."));
     }
 
     // Parametros: fluxo novo usa ?token_hash=...&type=invite (o supabase-js so
@@ -100,20 +101,26 @@
 
     async function iniciar() {
       // URLSearchParams ja decodifica; um segundo decodeURIComponent quebrava com "%" solto.
-      if (erroHash && !tokenHash) { expirar(erroHash); return; }
+      if (erroHash && !tokenHash) { expirar(); return; }
 
       if (tokenHash) {
         // Fluxo resistente a pre-scan de link
         const { error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: tipo });
         if (!error) { liberar(); return; }
-        expirar(error.message); return;
+        // Queda de rede nao gasta o link: pedir outro seria a toa.
+        if (navigator.onLine === false || error.name === "AuthRetryableFetchError") {
+          $("estado").setAttribute("role", "alert");
+          $("estado").textContent = "Sem conexão. Confira a internet e abra o link do e-mail de novo.";
+          return;
+        }
+        expirar(); return;
       }
 
       // Fallback: links antigos que ja vem com a sessao no hash (#access_token)
       const { data } = await sb.auth.getSession();
       if (data && data.session) { liberar(); return; }
       sb.auth.onAuthStateChange(function (_e, session) { if (session) liberar(); });
-      setTimeout(function () { expirar("Link invalido ou expirado."); }, 4000);
+      setTimeout(function () { expirar(); }, 4000);
     }
     iniciar();
 
@@ -122,11 +129,11 @@
       const aviso = $("aviso"); aviso.style.display = "none";
       const s1 = $("senha").value, s2 = $("senha2").value;
       if (s1.length < 6) { aviso.className = "aviso err"; aviso.textContent = "A senha precisa de ao menos 6 caracteres."; aviso.style.display = "block"; return; }
-      if (s1 !== s2) { aviso.className = "aviso err"; aviso.textContent = "As senhas nao coincidem."; aviso.style.display = "block"; return; }
+      if (s1 !== s2) { aviso.className = "aviso err"; aviso.textContent = "As senhas não coincidem."; aviso.style.display = "block"; return; }
       $("btn").disabled = true; $("btn").textContent = "Salvando…";
       const { error } = await sb.auth.updateUser({ password: s1 });
       if (error) {
-        aviso.className = "aviso err"; aviso.textContent = "Nao foi possivel salvar. Abra o link do e-mail novamente.";
+        aviso.className = "aviso err"; aviso.textContent = "Não foi possível salvar. Abra o link do e-mail novamente.";
         aviso.style.display = "block"; $("btn").disabled = false; $("btn").textContent = "Salvar senha";
       } else {
         aviso.className = "aviso ok"; aviso.textContent = "Senha definida! Redirecionando…"; aviso.style.display = "block";

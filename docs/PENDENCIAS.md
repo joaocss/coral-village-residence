@@ -1,6 +1,6 @@
 # Estado do projeto e pendências
 
-Atualizado em 09/12/2026. Para retomar o trabalho, comece por aqui.
+Atualizado em 13/12/2026. Para retomar o trabalho, comece por aqui.
 
 ## Onde estamos
 
@@ -21,6 +21,12 @@ Atualizado em 09/12/2026. Para retomar o trabalho, comece por aqui.
 Decisões tomadas: pacote do app `br.com.coralvillage.app`, nome "Coral Village Residence", conta pessoal na Google Play, confraria das 8h às 22h.
 
 Contas: Supabase do Coral na organização "Coral Village", projeto `coral-village` (perfil Escola do Chrome, `joao.sena.ufs@gmail.com`); Cloudflare na mesma conta; site e API no Cloudflare Workers (a Vercel não é usada).
+
+## Melhorias do ciclo 1 (13/12/2026)
+
+Análise completa pela ISO 25010, correções, testes e plano de ação em `docs/ANALISE-ISO25010-2026-12-13.md`. Regras do condomínio e o que o sistema garante em `docs/REGRAS-DE-NEGOCIO.md`. O especialista na regra de negócio é o agente `.claude/agents/especialista-condominio.md`.
+
+Para publicar: aplicar `db/melhorias-ciclo-1.sql` **antes** do push. Ele exige `visitas-recorrentes.sql` e `eventos-convidados.sql`, já aplicados. Quem reaplicar um SQL anterior precisa rodar este de novo.
 
 ## Registro de visitantes (08/12/2026)
 
@@ -66,7 +72,7 @@ A planilha da administradora foi importada: 240 proprietários em 191 das 192 un
 
 ## Autonomia do morador para liberar visitantes (13/12/2026)
 
-Três etapas. A primeira está pronta para publicar; as outras duas ainda não começaram.
+Três etapas. As duas primeiras estão no ar, com o SQL aplicado em 13/12; falta testar com dados reais. A terceira não começou.
 
 1. **Festas com lista e liberação de várias pessoas.** O morador cola a lista do WhatsApp e a portaria marca a chegada pelo nome, sem foto e sem documento (decisão do João em 13/12). A liberação comum aceita vários nomes, tem início e fim e pode valer para mais de uma entrada.
    - Depende de `db/eventos-convidados.sql`, aplicado **antes** do push. Sem ele, o cartão de festas não aparece e o resto continua funcionando.
@@ -90,7 +96,6 @@ Para depois:
 - Cadastrar os inquilinos. Enquanto faltarem, a encomenda deles não vincula pelo nome.
 - A portaria e o jurídico leem todas as colunas de `moradores` (`moradores_portaria_ler`, `moradores_juridico_ler`). Restringir antes de incluir o CPF.
 - Conferir o plano do Resend. O gratuito envia 100 e-mails por dia e 3.000 por mês: um comunicado por e-mail para todos (cerca de 240 pessoas) não sai inteiro e consome a cota dos avisos de encomenda, visita e recuperação de senha.
-- O cadastro público compara o CPF, que a planilha não tem: todo pedido cai em análise manual, e aprovar cria um segundo cadastro. Comparar também e-mail e unidade.
 - A régua de cobrança pega o primeiro morador da unidade, sem ordem. Preferir proprietário com e-mail.
 
 ## Auditoria do painel (08/12/2026)
